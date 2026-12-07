@@ -781,3 +781,69 @@
     transparent
   );
 }
+
+/* Hóa đơn: ticking several students and recording them as paid in full (BulkReceipt.tsx). */
+.billing-pick {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 10px 0.5rem 10px 0;
+  accent-color: #00236f;
+}
+.bulk-bar {
+  position: sticky;
+  top: calc(var(--topbar-h) + 0.5rem);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #c5cbe0;
+  border-radius: 12px;
+  background: #eff4ff;
+}
+.bulk-bar span {
+  margin-right: auto;
+}
+.bulk-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.bulk-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e2e7f2;
+  border-radius: 10px;
+}
+.bulk-who,
+.bulk-status {
+  display: grid;
+}
+.bulk-who small,
+.bulk-status small {
+  color: #5b6577;
+}
+.bulk-amount {
+  font-weight: 700;
+  text-align: right;
+}
+.bulk-status {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+.bulk-list li[data-status="done"] {
+  border-color: #b7e0c4;
+  background: #eaf8ef;
+}
+.bulk-list li[data-status="skipped"],
+.bulk-list li[data-status="uncertain"] {
+  border-color: #f0c36d;
+  background: #fff8e6;
+}

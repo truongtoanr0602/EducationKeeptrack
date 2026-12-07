@@ -11,6 +11,7 @@ import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
 import { toast } from "sonner";
 import { Popup } from "./ui/popup";
 import { Loading } from "./ui/loading";
+import { BulkReceipt } from "./BulkReceipt";
 
 const PAGE_SIZE = 20;
 const notReady: Record<string, string> = {
@@ -29,6 +30,16 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   // The row the receipt popup was opened from. Kept as a copy: a reload may drop the row once it is paid.
   const [receiptFor, setReceiptFor] = useState<DebtItem | null>(null);
   const [receiptLocked, setReceiptLocked] = useState(false);
+  // Students ticked for "Ghi nhận đã thu" in one go; kept as copies so paging does not drop them.
+  const [picked, setPicked] = useState<Map<string, DebtItem>>(new Map());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const toggle = (key: string, item: DebtItem) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      if (next.has(key)) next.delete(key);
+      else next.set(key, item);
+      return next;
+    });
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<Record<string, string>>({});
   // The contact phone of a profile is the parent's number: it opens the right Zalo chat.
@@ -106,6 +117,8 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             onChange={(e) => {
               setMonth(e.target.value);
               setPage(1);
+              // Debts belong to the month: a tick made for another month would record the wrong amount.
+              setPicked(new Map());
             }}
           />
         </label>
@@ -147,6 +160,33 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               kiểm tra.
             </p>
           ))}
+          {canWrite && picked.size > 0 && (
+            <div
+              className="bulk-bar"
+              role="group"
+              aria-label="Học sinh đã chọn"
+            >
+              <span>
+                Đã chọn <strong>{picked.size}</strong> ·{" "}
+                {money(
+                  [...picked.values()]
+                    .reduce((sum, x) => sum + BigInt(x.totalDebtVnd), 0n)
+                    .toString(),
+                )}
+              </span>
+              <button type="button" onClick={() => setPicked(new Map())}>
+                Bỏ chọn
+              </button>
+              <button
+                type="button"
+                className="primary"
+                aria-haspopup="dialog"
+                onClick={() => setBulkOpen(true)}
+              >
+                Ghi nhận đã thu đủ ({picked.size})
+              </button>
+            </div>
+          )}
           {view.items.length === 0 && (
             <section className="empty">
               <h2>Không có khoản nợ</h2>
@@ -162,6 +202,15 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               return (
                 <li key={key} className="billing-card">
                   <div className="billing-row">
+                    {canWrite && ready && (
+                      <input
+                        type="checkbox"
+                        className="billing-pick"
+                        aria-label={`Chọn ${item.name} (${item.className})`}
+                        checked={picked.has(key)}
+                        onChange={() => toggle(key, item)}
+                      />
+                    )}
                     <span className="billing-who">
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
@@ -225,6 +274,21 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             </div>
           )}
         </>
+      )}
+      {bulkOpen && (
+        <BulkReceipt
+          month={month}
+          items={[...picked.values()]}
+          onClose={(paid) => {
+            setBulkOpen(false);
+            setPicked((current) => {
+              const next = new Map(current);
+              for (const key of paid) next.delete(key);
+              return next;
+            });
+            void load();
+          }}
+        />
       )}
       {receiptFor && (
         <Popup
