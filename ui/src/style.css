@@ -128,7 +128,8 @@ textarea[aria-invalid="true"] {
   border-color: #ba1a1a;
 }
 .eyebrow {
-  font-size: 0.72rem;
+  /* 12.8px: the smallest size used for text a teacher has to read (UI/UX review, item 6). */
+  font-size: 0.8rem;
   letter-spacing: 0.15em;
   color: #4059aa;
   font-weight: 800;
