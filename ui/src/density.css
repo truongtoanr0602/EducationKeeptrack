@@ -740,3 +740,21 @@
     animation: none;
   }
 }
+
+/* ui/error-boundary.tsx: what stays on screen when a screen fails to render or to download. */
+.crash-screen {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 1.5rem;
+}
+.crash-screen h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.crash-screen p {
+  margin: 0;
+  color: #3b4660;
+}
