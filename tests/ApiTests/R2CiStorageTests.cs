@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using EducationKeeptrack.Reporting.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using R2Ci;
 
@@ -19,7 +20,7 @@ public sealed class R2CiStorageTests
         S3ReportStore Store(string prefix) => new(Options.Create(new ReportingOptions {
             Endpoint = config.Endpoint, Bucket = config.Bucket, AccessKey = config.AccessKey,
             SecretKey = config.SecretKey, KeyPrefix = prefix
-        }));
+        }), NullLogger<S3ReportStore>.Instance);
         using var owner = Store(state.Scope(own));
         using var neighbour = Store(state.Scope(other));
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));

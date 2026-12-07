@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using EducationKeeptrack.Reporting.Application;
 using EducationKeeptrack.Reporting.Infrastructure;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ public sealed class ReportStorageConfigurationTests
         using var store = new S3ReportStore(Options.Create(new ReportingOptions
         {
             Endpoint = endpoint, AccessKey = "test-access", SecretKey = "test-secret", Bucket = "test-bucket"
-        }));
+        }), NullLogger<S3ReportStore>.Instance);
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         var write = await Assert.ThrowsAsync<ReportStorageException>(() => store.PutAsync("reports/test.pdf", [1], timeout.Token));

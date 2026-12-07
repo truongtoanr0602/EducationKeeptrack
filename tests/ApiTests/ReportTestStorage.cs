@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -43,7 +44,7 @@ public sealed class ReportTestStorage : IAsyncDisposable
     public IReportObjectStore CreateStore()
     {
         // Configuration is required only for tests that actually use object storage.
-        var store = new S3ReportStore(Options.Create(options.Value));
+        var store = new S3ReportStore(Options.Create(options.Value), NullLogger<S3ReportStore>.Instance);
         lock (stores) stores.Add(store);
         used = true;
         return new ScopedStore(store, prefix);
