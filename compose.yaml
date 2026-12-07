@@ -42,6 +42,12 @@ services:
       Reporting__SecretKey: ${S3_SECRET_KEY:?Set S3_SECRET_KEY in .env}
       # Leave empty in production. It must equal the prefix the PDFs were stored under (see docs/verification/T30-r2-migration.md).
       Reporting__KeyPrefix: ${R2_KEY_PREFIX:-}
+      # Claude writes the monthly comment when set; empty keeps the built-in rule-based comment.
+      Reporting__AiComment__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Reporting__AiComment__Model: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+      # Claude proposes a grade from photographed work when set; empty keeps the simulation engine.
+      Learning__AiGrading__ApiKey: ${ANTHROPIC_API_KEY:-}
+      Learning__AiGrading__Model: ${ANTHROPIC_MODEL:-claude-opus-5-5}
       # Origin used in emailed links. Required (https) by compose.https.yaml; the default only suits a local HTTP demo.
       Identity__Email__PublicUrl: ${PUBLIC_URL:-http://127.0.0.1:8088}
       # SMTP is used when SMTP_HOST is set (STARTTLS, usually port 587); otherwise no email is delivered.
