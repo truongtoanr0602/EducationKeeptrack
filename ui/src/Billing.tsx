@@ -10,6 +10,7 @@ import { classHref } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
 import { toast } from "sonner";
 import { Popup } from "./ui/popup";
+import { Loading } from "./ui/loading";
 
 const PAGE_SIZE = 20;
 const notReady: Record<string, string> = {
@@ -131,7 +132,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           {error}
         </p>
       )}
-      {!view && !error && <p role="status">Đang tải…</p>}
+      {!view && !error && <Loading />}
       {view && (
         <>
           <p className="billing-total" role="status">

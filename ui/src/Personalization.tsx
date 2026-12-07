@@ -19,6 +19,7 @@ import {
   type Curriculum,
   type Material,
 } from "./personalization-api";
+import { Loading } from "./ui/loading";
 
 type Shared = {
   classroom: TeacherClass;
@@ -81,7 +82,7 @@ export function Personalization({ classroom, me, area, tab: requested }: { class
           {error} <button onClick={() => void reload()}>Tải lại</button>
         </p>
       )}
-      {!curriculum && !error && <p role="status">Đang tải…</p>}
+      {!curriculum && !error && <Loading />}
       {curriculum && (
         <div className="tab-panel">
           {tab === "curriculum" && (
@@ -531,7 +532,7 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
         </div>
         {!active.length && <p className="hint">Thêm kỹ năng trong chương trình lớp trước khi thêm học liệu.</p>}
         {!formOpen && messages}
-        {items === null && <p role="status">Đang tải…</p>}
+        {items === null && <Loading />}
         {items && shown.length === 0 && <p className="muted">Chưa có học liệu.</p>}
         <ul className="item-list">
           {shown.map((m) => (
@@ -593,7 +594,7 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
         {error} <button onClick={() => void load()}>Tải lại</button>
       </p>
     );
-  if (!profile) return <p role="status">Đang tải…</p>;
+  if (!profile) return <Loading />;
   const rule = profile.rule!;
   return (
     <div className="stack">

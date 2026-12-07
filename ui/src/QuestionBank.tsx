@@ -30,6 +30,7 @@ import {
 } from "./rich-stem";
 import "./bank.css";
 import "./rich-stem.css";
+import { Loading } from "./ui/loading";
 
 // The editor (Tiptap) is large: it is a chunk of its own, loaded only when a typed fill-in is being written.
 const RichStemEditor = lazy(() => import("./RichStemEditor"));
@@ -257,7 +258,7 @@ export function QuestionBankTab({ classroom, canWrite, denied }: Props) {
         {error} <button onClick={() => void load()}>Tải lại</button>
       </p>
     );
-  if (!bank) return <p role="status">Đang tải…</p>;
+  if (!bank) return <Loading />;
   return (
     <div className="stack">
       <section className="card" aria-label="Ngân hàng câu hỏi">

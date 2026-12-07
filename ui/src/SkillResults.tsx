@@ -10,6 +10,7 @@ import {
   type SkillResultRow,
   type SkillResultStatus,
 } from "./personalization-api";
+import { Loading } from "./ui/loading";
 
 // T29: per-skill results of an assessment, kept separate from the two overall indicators.
 export function SkillResults({
@@ -75,7 +76,7 @@ export function SkillResults({
         {error} <button onClick={() => void load()}>Tải lại</button>
       </p>
     );
-  if (!data || !curriculum) return <p role="status">Đang tải kết quả theo kỹ năng…</p>;
+  if (!data || !curriculum) return <Loading label="Đang tải kết quả theo kỹ năng…" />;
   if (!curriculum.configured)
     return (
       <section className="card skill-results">

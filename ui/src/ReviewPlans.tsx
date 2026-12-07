@@ -23,6 +23,7 @@ import {
   type PlanSummary,
   type ReviewPlan,
 } from "./personalization-api";
+import { Loading } from "./ui/loading";
 
 type Props = { classroom: TeacherClass; curriculum: Curriculum; canWrite: boolean; denied: (e: unknown) => void };
 const MAX_GOALS = 2;
@@ -846,7 +847,7 @@ function Progress({ base, planId, version, denied }: { base: string; planId: str
         So sánh kết quả theo kỹ năng đã xác nhận trước và từ đầu tuần ôn. Cải thiện không mặc định là do kế hoạch; mức đạt vẫn theo quy tắc của lớp.
       </p>
       {error && <p className="error" role="alert">{error}</p>}
-      {!progress && !error && <p role="status">Đang tải…</p>}
+      {!progress && !error && <Loading />}
       {progress && (
         <div className="table-wrap" tabIndex={0}>
           <table className="data-table">

@@ -18,6 +18,7 @@ import {
   type TodayView,
 } from "./today-api";
 import { formatDate } from "./format-date";
+import { Loading } from "./ui/loading";
 
 const TodayCalendar = lazy(() => import("./TodayCalendar"));
 
@@ -371,7 +372,7 @@ export function Today({ me }: { me: Me }) {
               {error}
             </p>
           )}
-          {!view && !error && <p role="status">Đang tải…</p>}
+          {!view && !error && <Loading />}
           {view && view.sessions.length === 0 && (
             <section className="empty">
               <h2>Không có buổi học nào</h2>

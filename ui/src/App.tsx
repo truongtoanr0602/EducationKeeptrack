@@ -76,6 +76,7 @@ import {
   useRoute,
   type Route,
 } from "./router";
+import { Loading } from "./ui/loading";
 
 const emptyDraft: CreateClassDraft = { name: "", subject: "", description: "" };
 
@@ -307,7 +308,7 @@ export function App() {
   // re-read because confirming an email or resetting a password revokes existing sessions.
   if (link)
     return (
-      <Suspense fallback={<p role="status">Đang tải…</p>}>
+      <Suspense fallback={<Loading />}>
         <TokenAction
           link={link}
           onDone={(text) => {
@@ -325,13 +326,13 @@ export function App() {
     );
   if (!me && screen === "register")
     return (
-      <Suspense fallback={<p role="status">Đang tải…</p>}>
+      <Suspense fallback={<Loading />}>
         <Register onBack={() => setScreen("login")} />
       </Suspense>
     );
   if (!me && screen === "forgot")
     return (
-      <Suspense fallback={<p role="status">Đang tải…</p>}>
+      <Suspense fallback={<Loading />}>
         <ForgotPassword onBack={() => setScreen("login")} />
       </Suspense>
     );
@@ -494,7 +495,7 @@ export function App() {
           </div>
         )}
         <main className="workspace" id="screen" tabIndex={-1}>
-          <Suspense fallback={<p role="status">Đang tải…</p>}>
+          <Suspense fallback={<Loading />}>
             {route.name !== "account" && <ServiceNotice access={me.access} />}
             {message && (
               <p role="status" className="notice success">
@@ -843,7 +844,7 @@ function ClassScreen({
         <Tuition classroom={classroom} me={me} refreshToken={0} />
       )}
       {area === "assessments" && <Learning classroom={classroom} me={me} />}
-      <Suspense fallback={<p role="status">Đang tải…</p>}>
+      <Suspense fallback={<Loading />}>
         {area === "personalization" && (
           <Personalization
             classroom={classroom}
