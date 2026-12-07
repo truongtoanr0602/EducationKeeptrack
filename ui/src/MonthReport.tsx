@@ -7,6 +7,7 @@ import { money } from "./tuition-api";
 import { loadMonth } from "./reports-api";
 import { useSwr } from "./swr";
 import { classHref } from "./router";
+import { Loading } from "./ui/loading";
 
 const notReady: Record<string, string> = {
   pending: "đang cập nhật học phí",
@@ -64,7 +65,7 @@ export function MonthReport({
           {error}
         </p>
       )}
-      {!data && !error && <p role="status">Đang tải…</p>}
+      {!data && !error && <Loading />}
       {data && attendance && moneyMonth && (
         <>
           <ul className="report-cards" aria-label="Số liệu tháng">

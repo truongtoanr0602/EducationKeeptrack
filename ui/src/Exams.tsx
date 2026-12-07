@@ -8,6 +8,7 @@ import { EssayGrading } from "./EssayGrading";
 import { QuestionPreview } from "./QuestionBank";
 import { errorText, learningPath, viDate, type Curriculum } from "./personalization-api";
 import "./bank.css";
+import { Loading } from "./ui/loading";
 
 type Props = { classroom: TeacherClass; curriculum: Curriculum; canWrite: boolean; denied: (e: unknown) => void };
 
@@ -263,7 +264,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
       setBusy(false);
     }
   }
-  if (!exam) return <div className="stack"><button onClick={onBack}>← Danh sách đề</button>{error ? <p className="error" role="alert">{error}</p> : <p role="status">Đang tải…</p>}</div>;
+  if (!exam) return <div className="stack"><button onClick={onBack}>← Danh sách đề</button>{error ? <p className="error" role="alert">{error}</p> : <Loading />}</div>;
   const link = examLink(exam.publicToken);
   const done = exam.seats.filter((s) => s.attemptStatus === "submitted" || s.attemptStatus === "auto_submitted").length;
   const waiting = exam.seats.reduce((sum, s) => sum + s.pendingEssays, 0);

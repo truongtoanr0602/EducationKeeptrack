@@ -3,6 +3,7 @@ import { api, ApiError, type Me } from "./api";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
 import { classHref, href } from "./router";
 import { formatDate } from "./format-date";
+import { Loading } from "./ui/loading";
 
 type StudentClass = {
   classId: string;
@@ -60,7 +61,7 @@ export function StudentDetail({
           {error}
         </p>
       )}
-      {!student && !error && <p role="status">Đang tải…</p>}
+      {!student && !error && <Loading />}
       {student && (
         <>
           <div className="page-heading compact">

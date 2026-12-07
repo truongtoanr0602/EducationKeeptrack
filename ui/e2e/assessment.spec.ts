@@ -35,19 +35,18 @@ test("teacher independently grades both levels, confirms and reloads history", a
   // The class was created via the API; refresh the app's class list.
   await page.reload();
   const learning = page.getByRole("region", { name: "Đánh giá học tập" });
-  await learning
-    .getByLabel("Tên bài đánh giá", { exact: true })
-    .fill("Phân số");
-  await learning
-    .getByLabel("Ngày đánh giá", { exact: true })
-    .fill("2026-10-05");
-  await expect(learning.getByLabel("Cách chấm mặc định")).toHaveValue("manual");
-  await expect(
-    learning.getByText("AI chưa khả dụng", { exact: true }).first(),
-  ).toBeVisible();
+  // The new-assessment form opens in a dialog over the page.
   await learning
     .getByRole("button", { name: "Tạo bài đánh giá", exact: true })
     .click();
+  const dialog = page.getByRole("dialog", { name: "Tạo bài đánh giá" });
+  await dialog.getByLabel("Tên bài đánh giá", { exact: true }).fill("Phân số");
+  await dialog.getByLabel("Ngày đánh giá", { exact: true }).fill("2026-10-05");
+  await expect(dialog.getByLabel("Cách chấm mặc định")).toHaveValue("manual");
+  await dialog
+    .getByRole("button", { name: "Tạo bài đánh giá", exact: true })
+    .click();
+  await expect(dialog).toHaveCount(0);
   const submission = learning.getByRole("article", {
     name: "Bài của An chấm bài",
   });

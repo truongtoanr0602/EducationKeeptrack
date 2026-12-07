@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import { pointsText } from "./bank-api";
 import "./bank.css";
+import { Loading } from "./ui/loading";
 
 type Response = {
   studentId: string;
@@ -146,7 +147,7 @@ export function EssayGrading({
         {error} <button onClick={() => void load()}>Tải lại</button>
       </p>
     );
-  if (!board) return <p role="status">Đang tải…</p>;
+  if (!board) return <Loading />;
   if (board.essays.length === 0)
     return <p className="muted">Đề này không có câu tự luận.</p>;
   const responses = essay?.responses ?? [];

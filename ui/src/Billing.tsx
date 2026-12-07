@@ -8,6 +8,9 @@ import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
 import { classHref } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
+import { Loading } from "./ui/loading";
 
 const PAGE_SIZE = 20;
 const notReady: Record<string, string> = {
@@ -23,7 +26,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const [month, setMonth] = useState(() => today().slice(0, 7));
   const [classId, setClassId] = useState("");
   const [page, setPage] = useState(1);
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  // The row the receipt popup was opened from. Kept as a copy: a reload may drop the row once it is paid.
+  const [receiptFor, setReceiptFor] = useState<DebtItem | null>(null);
+  const [receiptLocked, setReceiptLocked] = useState(false);
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<Record<string, string>>({});
   // The contact phone of a profile is the parent's number: it opens the right Zalo chat.
@@ -127,7 +132,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           {error}
         </p>
       )}
-      {!view && !error && <p role="status">Đang tải…</p>}
+      {!view && !error && <Loading />}
       {view && (
         <>
           <p className="billing-total" role="status">
@@ -151,7 +156,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           <ul className="billing-list" aria-label="Học sinh còn nợ">
             {view.items.map((item) => {
               const key = `${item.classId}/${item.studentId}`;
-              const open = openKey === key;
               const ready =
                 view.classes.find((c) => c.classId === item.classId)?.status ===
                 "ready";
@@ -168,9 +172,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                   </div>
                   <div className="billing-actions">
                     <button
-                      aria-expanded={open}
+                      aria-haspopup="dialog"
                       disabled={!canWrite || !ready}
-                      onClick={() => setOpenKey(open ? null : key)}
+                      onClick={() => setReceiptFor(item)}
                     >
                       Ghi nhận đã thu
                     </button>
@@ -200,21 +204,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                     </a>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
-                  {open && (
-                    <ReceiptForm
-                      classId={item.classId}
-                      studentId={item.studentId}
-                      version={item.version}
-                      suggested={item.totalDebtVnd}
-                      canWrite={canWrite && ready}
-                      canReplay={canWrite}
-                      onDenied={denied}
-                      onSaved={() => {
-                        setOpenKey(null);
-                        void load();
-                      }}
-                    />
-                  )}
                 </li>
               );
             })}
@@ -236,6 +225,34 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             </div>
           )}
         </>
+      )}
+      {receiptFor && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setReceiptFor(null);
+          }}
+          title={`Nhận tiền học phí: ${receiptFor.name}`}
+          description={`${receiptFor.className} · còn nợ ${money(receiptFor.totalDebtVnd)}`}
+          locked={receiptLocked}
+        >
+          <ReceiptForm
+            key={`${receiptFor.classId}/${receiptFor.studentId}`}
+            classId={receiptFor.classId}
+            studentId={receiptFor.studentId}
+            version={receiptFor.version}
+            suggested={receiptFor.totalDebtVnd}
+            canWrite={canWrite}
+            canReplay={canWrite}
+            onDenied={denied}
+            onLockChange={setReceiptLocked}
+            onSaved={() => {
+              toast.success("Khoản thu đã được ghi nhận.");
+              setReceiptFor(null);
+              void load();
+            }}
+          />
+        </Popup>
       )}
     </>
   );

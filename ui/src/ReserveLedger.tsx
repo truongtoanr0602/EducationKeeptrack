@@ -1,5 +1,7 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { api, ApiError } from "./api";
+import { Popup } from "./ui/popup";
 import { money } from "./tuition-api";
 import type { ReserveRequest, StudentReserve } from "./reserve-api";
 import { formatDate, formatMonth } from "./format-date";
@@ -27,6 +29,8 @@ export function ReserveLedgerBlock({
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
+  const [useOpen, setUseOpen] = useState(false);
+  const [useLocked, setUseLocked] = useState(false);
   const { reserve, movements } = student;
   const hasReserve =
     BigInt(reserve.approvedVnd) > 0n || student.uses.length > 0;
@@ -60,15 +64,36 @@ export function ReserveLedgerBlock({
         </p>
       ))}
       {canWrite && BigInt(reserve.remainingVnd) > 0n && payable.length > 0 && (
-        <UseForm
-          classId={classId}
-          studentId={student.studentId}
-          version={version}
-          periods={payable}
-          remaining={reserve.remainingVnd}
-          onDenied={onDenied}
-          onSaved={onChanged}
-        />
+        <button type="button" onClick={() => setUseOpen(true)}>
+          Khấu trừ bảo lưu vào học phí
+        </button>
+      )}
+      {/* A reload can leave nothing to pay; the form needs at least one period, so the popup goes with it. */}
+      {useOpen && payable.length > 0 && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setUseOpen(false);
+          }}
+          title={`Khấu trừ bảo lưu: ${student.name}`}
+          locked={useLocked}
+        >
+          <UseForm
+            classId={classId}
+            studentId={student.studentId}
+            version={version}
+            periods={payable}
+            remaining={reserve.remainingVnd}
+            onDenied={onDenied}
+            onLockChange={setUseLocked}
+            onStale={onChanged}
+            onSaved={() => {
+              toast.success("Đã khấu trừ bảo lưu vào học phí.");
+              setUseOpen(false);
+              onChanged();
+            }}
+          />
+        </Popup>
       )}
       {student.uses.length > 0 && (
         <ul aria-label="Các lần khấu trừ bảo lưu">
@@ -102,6 +127,8 @@ function UseForm({
   periods,
   remaining,
   onDenied,
+  onLockChange,
+  onStale,
   onSaved,
 }: {
   classId: string;
@@ -110,6 +137,10 @@ function UseForm({
   periods: StudentReserve["periods"];
   remaining: string;
   onDenied: (error: ApiError) => void;
+  // Keeps the popup open while a deduction may already have committed, so the retry reuses its idempotency key.
+  onLockChange?: (locked: boolean) => void;
+  /** The ledger changed under the form (409): reload it, but keep the form and its message open. */
+  onStale: () => void;
   onSaved: () => void;
 }) {
   const [month, setMonth] = useState(periods[0].month);
@@ -160,7 +191,7 @@ function UseForm({
         setUncertain(false);
         setError(text(e));
         onDenied(e);
-        if (e.status === 409) onSaved();
+        if (e.status === 409) onStale();
       } else {
         setUncertain(true);
         setError(
@@ -172,14 +203,18 @@ function UseForm({
     }
   }
   const locked = busy || uncertain;
+  useEffect(() => {
+    onLockChange?.(locked);
+    return () => onLockChange?.(false);
+  }, [locked, onLockChange]);
   return (
     <form
       className="roster-form"
       aria-label="Khấu trừ bảo lưu vào học phí"
       onSubmit={submit}
       noValidate
+      aria-busy={busy}
     >
-      <h5>Khấu trừ bảo lưu vào học phí</h5>
       <p>
         Còn {money(remaining)} trong bảo lưu. Chỉ khấu trừ tối đa phần học phí
         kỳ đó còn phải trả.

@@ -7,6 +7,8 @@ import { SkillResults } from "./SkillResults";
 import { Progress } from "./Progress";
 import type { Assessment, AssessmentSummary } from "./learning-api";
 import { formatDate } from "./format-date";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
 
 export function Learning({
   classroom,
@@ -28,6 +30,8 @@ export function Learning({
   const [rubricEditing, setRubricEditing] = useState("");
   const [rubricMessage, setRubricMessage] = useState("");
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [access, setAccess] = useState(me.access);
   const [expired, setExpired] = useState(false);
@@ -47,8 +51,8 @@ export function Learning({
         );
   }, []);
 
-  function report(e: unknown) {
-    setError(
+  function report(e: unknown, show: (message: string) => void = setError) {
+    show(
       e instanceof ApiError
         ? Object.values(e.errors ?? {})
             .flat()
@@ -98,6 +102,7 @@ export function Learning({
     event.preventDefault();
     setBusy(true);
     setError("");
+    setCreateError("");
     try {
       const item = await api<Assessment>(path, "POST", {
         title,
@@ -111,8 +116,11 @@ export function Learning({
       setRubricEditing(item.rubric ?? "");
       setTitle("");
       setRubricInput("");
+      setCreating(false);
+      toast.success("Đã tạo bài đánh giá.");
     } catch (e) {
-      report(e);
+      // The message stays in the popup, next to the input it is about; the input is kept.
+      report(e, setCreateError);
     } finally {
       setBusy(false);
     }
@@ -163,59 +171,95 @@ export function Learning({
           }}
         />
       )}
-      <form
-        onSubmit={(event) => void create(event)}
-        className="assessment-create"
+      <button
+        type="button"
+        className="primary"
+        aria-haspopup="dialog"
+        disabled={!access.canWrite || expired}
+        onClick={() => {
+          setCreateError("");
+          setCreating(true);
+        }}
       >
-        <label>
-          Tên bài đánh giá
-          <input
-            required
-            maxLength={160}
-            value={title}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <label>
-          Ngày đánh giá
-          <input
-            required
-            type="date"
-            value={date}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Cách chấm mặc định
-          <select
-            value={defaultMethod}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setDefaultMethod(e.target.value)}
-          >
-            <option value="manual">Tự chấm</option>
-            <option value="ai">AI chấm bài</option>
-          </select>
-        </label>
-        <label style={{ gridColumn: "1 / -1" }}>
-          Đề bài / Hướng dẫn chấm ban đầu (tùy chọn)
-          <textarea
-            rows={2}
-            maxLength={5000}
-            placeholder="Nhập tiêu chí chấm, đáp án mẫu để AI đối chiếu..."
-            value={rubricInput}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setRubricInput(e.target.value)}
-          />
-        </label>
-        <button
-          className="primary"
-          disabled={busy || !access.canWrite || expired}
+        Tạo bài đánh giá
+      </button>
+      {creating && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setCreating(false);
+          }}
+          title="Tạo bài đánh giá"
+          locked={busy}
+          // The sign-in form shows in the page when the session ends; the typed input waits here.
+          suspended={expired}
         >
-          Tạo bài đánh giá
-        </button>
-      </form>
+          <form
+            onSubmit={(event) => void create(event)}
+            className="assessment-create"
+            aria-label="Tạo bài đánh giá"
+            aria-busy={busy}
+          >
+            <label>
+              Tên bài đánh giá
+              <input
+                required
+                maxLength={160}
+                value={title}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <label>
+              Ngày đánh giá
+              <input
+                required
+                type="date"
+                value={date}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            <label>
+              Cách chấm mặc định
+              <select
+                value={defaultMethod}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setDefaultMethod(e.target.value)}
+              >
+                <option value="manual">Tự chấm</option>
+                <option value="ai">AI chấm bài</option>
+              </select>
+            </label>
+            <label style={{ gridColumn: "1 / -1" }}>
+              Đề bài / Hướng dẫn chấm ban đầu (tùy chọn)
+              <textarea
+                rows={2}
+                maxLength={5000}
+                placeholder="Nhập tiêu chí chấm, đáp án mẫu để AI đối chiếu..."
+                value={rubricInput}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setRubricInput(e.target.value)}
+              />
+            </label>
+            {createError && (
+              <p
+                role="alert"
+                className="error"
+                style={{ gridColumn: "1 / -1" }}
+              >
+                {createError}
+              </p>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !access.canWrite || expired}
+            >
+              {busy ? "Đang tạo…" : "Tạo bài đánh giá"}
+            </button>
+          </form>
+        </Popup>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
