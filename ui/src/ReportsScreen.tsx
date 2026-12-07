@@ -4,6 +4,7 @@ import { useAccess } from "./access";
 import { Login } from "./Login";
 import { MonthlyReports } from "./MonthlyReports";
 import type { Enrollment, Student } from "./roster-api";
+import { Loading } from "./ui/loading";
 
 // Monthly PDF reports used to live under the roster; it is now its own screen.
 export function ReportsScreen({ classroom, me }: { classroom: TeacherClass; me: Me }) {
@@ -37,7 +38,7 @@ export function ReportsScreen({ classroom, me }: { classroom: TeacherClass; me: 
           {error}
         </p>
       )}
-      {students === null && !error && <p role="status">Đang tải…</p>}
+      {students === null && !error && <Loading />}
       {students && (
         <MonthlyReports
           classId={classroom.id}

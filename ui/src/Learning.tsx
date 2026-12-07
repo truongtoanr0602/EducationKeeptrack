@@ -6,6 +6,9 @@ import { SubmissionForm } from "./SubmissionForm";
 import { SkillResults } from "./SkillResults";
 import { Progress } from "./Progress";
 import type { Assessment, AssessmentSummary } from "./learning-api";
+import { formatDate } from "./format-date";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
 
 export function Learning({
   classroom,
@@ -27,6 +30,8 @@ export function Learning({
   const [rubricEditing, setRubricEditing] = useState("");
   const [rubricMessage, setRubricMessage] = useState("");
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [access, setAccess] = useState(me.access);
   const [expired, setExpired] = useState(false);
@@ -46,8 +51,8 @@ export function Learning({
         );
   }, []);
 
-  function report(e: unknown) {
-    setError(
+  function report(e: unknown, show: (message: string) => void = setError) {
+    show(
       e instanceof ApiError
         ? Object.values(e.errors ?? {})
             .flat()
@@ -97,6 +102,7 @@ export function Learning({
     event.preventDefault();
     setBusy(true);
     setError("");
+    setCreateError("");
     try {
       const item = await api<Assessment>(path, "POST", {
         title,
@@ -110,8 +116,11 @@ export function Learning({
       setRubricEditing(item.rubric ?? "");
       setTitle("");
       setRubricInput("");
+      setCreating(false);
+      toast.success("Đã tạo bài đánh giá.");
     } catch (e) {
-      report(e);
+      // The message stays in the popup, next to the input it is about; the input is kept.
+      report(e, setCreateError);
     } finally {
       setBusy(false);
     }
@@ -123,9 +132,13 @@ export function Learning({
     setError("");
     setRubricMessage("");
     try {
-      const updated = await api<Assessment>(`${path}/${assessment.id}/rubric`, "PUT", {
-        rubric: rubricEditing,
-      });
+      const updated = await api<Assessment>(
+        `${path}/${assessment.id}/rubric`,
+        "PUT",
+        {
+          rubric: rubricEditing,
+        },
+      );
       setAssessment(updated);
       setRubricEditing(updated.rubric ?? "");
       setRubricMessage("Đã lưu hướng dẫn chấm.");
@@ -140,11 +153,13 @@ export function Learning({
     <section aria-label="Đánh giá học tập" className="learning-panel">
       <h2>Đánh giá học tập</h2>
       <p>
-        Chọn hai mức độc lập cho từng học sinh. Hỗ trợ tải ảnh bài nộp, AI chấm bài đề xuất và giáo viên xác nhận kết quả.
+        Chọn hai mức độc lập cho từng học sinh. Hỗ trợ tải ảnh bài nộp, AI chấm
+        bài đề xuất và giáo viên xác nhận kết quả.
       </p>
       {!access.canWrite && (
         <p className="notice">
-          Chỉ xem đánh giá đã lưu; cần quyền sử dụng còn hạn để sửa hoặc xác nhận.
+          Chỉ xem đánh giá đã lưu; cần quyền sử dụng còn hạn để sửa hoặc xác
+          nhận.
         </p>
       )}
       {expired && (
@@ -156,59 +171,95 @@ export function Learning({
           }}
         />
       )}
-      <form
-        onSubmit={(event) => void create(event)}
-        className="assessment-create"
+      <button
+        type="button"
+        className="primary"
+        aria-haspopup="dialog"
+        disabled={!access.canWrite || expired}
+        onClick={() => {
+          setCreateError("");
+          setCreating(true);
+        }}
       >
-        <label>
-          Tên bài đánh giá
-          <input
-            required
-            maxLength={160}
-            value={title}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <label>
-          Ngày đánh giá
-          <input
-            required
-            type="date"
-            value={date}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Cách chấm mặc định
-          <select
-            value={defaultMethod}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setDefaultMethod(e.target.value)}
-          >
-            <option value="manual">Tự chấm</option>
-            <option value="ai">AI chấm bài</option>
-          </select>
-        </label>
-        <label style={{ gridColumn: "1 / -1" }}>
-          Đề bài / Hướng dẫn chấm ban đầu (tùy chọn)
-          <textarea
-            rows={2}
-            maxLength={5000}
-            placeholder="Nhập tiêu chí chấm, đáp án mẫu để AI đối chiếu..."
-            value={rubricInput}
-            disabled={busy || !access.canWrite || expired}
-            onChange={(e) => setRubricInput(e.target.value)}
-          />
-        </label>
-        <button
-          className="primary"
-          disabled={busy || !access.canWrite || expired}
+        Tạo bài đánh giá
+      </button>
+      {creating && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setCreating(false);
+          }}
+          title="Tạo bài đánh giá"
+          locked={busy}
+          // The sign-in form shows in the page when the session ends; the typed input waits here.
+          suspended={expired}
         >
-          Tạo bài đánh giá
-        </button>
-      </form>
+          <form
+            onSubmit={(event) => void create(event)}
+            className="assessment-create"
+            aria-label="Tạo bài đánh giá"
+            aria-busy={busy}
+          >
+            <label>
+              Tên bài đánh giá
+              <input
+                required
+                maxLength={160}
+                value={title}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <label>
+              Ngày đánh giá
+              <input
+                required
+                type="date"
+                value={date}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            <label>
+              Cách chấm mặc định
+              <select
+                value={defaultMethod}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setDefaultMethod(e.target.value)}
+              >
+                <option value="manual">Tự chấm</option>
+                <option value="ai">AI chấm bài</option>
+              </select>
+            </label>
+            <label style={{ gridColumn: "1 / -1" }}>
+              Đề bài / Hướng dẫn chấm ban đầu (tùy chọn)
+              <textarea
+                rows={2}
+                maxLength={5000}
+                placeholder="Nhập tiêu chí chấm, đáp án mẫu để AI đối chiếu..."
+                value={rubricInput}
+                disabled={busy || !access.canWrite || expired}
+                onChange={(e) => setRubricInput(e.target.value)}
+              />
+            </label>
+            {createError && (
+              <p
+                role="alert"
+                className="error"
+                style={{ gridColumn: "1 / -1" }}
+              >
+                {createError}
+              </p>
+            )}
+            <button
+              className="primary"
+              disabled={busy || !access.canWrite || expired}
+            >
+              {busy ? "Đang tạo…" : "Tạo bài đánh giá"}
+            </button>
+          </form>
+        </Popup>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -227,7 +278,7 @@ export function Learning({
           {!items.length && <option value="">Chưa có bài đánh giá</option>}
           {items.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.date} · {item.title}
+              {formatDate(item.date)} · {item.title}
             </option>
           ))}
         </select>
@@ -254,7 +305,8 @@ export function Learning({
               📖 Hướng dẫn chấm bài (Phiên bản {assessment.rubricVersion ?? 1})
             </h4>
             <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#666" }}>
-              Cung cấp đáp án hoặc tiêu chí chấm để AI phân tích và đề xuất kết quả cho từng bài nộp.
+              Cung cấp đáp án hoặc tiêu chí chấm để AI phân tích và đề xuất kết
+              quả cho từng bài nộp.
             </p>
             <textarea
               rows={3}
@@ -265,16 +317,30 @@ export function Learning({
               onChange={(e) => setRubricEditing(e.target.value)}
               style={{ width: "100%", boxSizing: "border-box" }}
             />
-            <div style={{ marginTop: "6px", display: "flex", gap: "10px", alignItems: "center" }}>
+            <div
+              style={{
+                marginTop: "6px",
+                display: "flex",
+                gap: "10px",
+                alignItems: "center",
+              }}
+            >
               <button
                 type="button"
-                disabled={busy || !access.canWrite || expired || rubricEditing === (assessment.rubric ?? "")}
+                disabled={
+                  busy ||
+                  !access.canWrite ||
+                  expired ||
+                  rubricEditing === (assessment.rubric ?? "")
+                }
                 onClick={() => void saveRubric()}
               >
                 Lưu hướng dẫn chấm
               </button>
               {rubricMessage && (
-                <span style={{ color: "green", fontSize: "13px" }}>{rubricMessage}</span>
+                <span style={{ color: "green", fontSize: "13px" }}>
+                  {rubricMessage}
+                </span>
               )}
             </div>
           </section>

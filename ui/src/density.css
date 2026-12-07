@@ -1,0 +1,849 @@
+/* Denser layouts for the roster, student list, monthly reports and statistics:
+   less scrolling, primary actions that stay in reach. */
+:root {
+  /* Fallbacks; chrome-size.ts replaces them with the measured heights. */
+  --topbar-h: 56px;
+  --bottom-tabs-h: 0px;
+}
+
+/* Sticky page header with its actions */
+.sticky-heading {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 4;
+  background: #fff;
+  padding: 0.6rem 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e2e7f2;
+}
+.sticky-heading h2 {
+  margin: 0.1rem 0;
+  font-size: 1.3rem;
+}
+.sticky-heading p {
+  margin: 0;
+}
+.sticky-heading .roster-actions {
+  justify-content: flex-end;
+}
+.list-search {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+.list-search input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Roster: one compact row per student instead of a tall card */
+.roster-list.compact {
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.roster .roster-list.compact .class-card {
+  min-height: 0;
+  padding: 0.6rem 0.9rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  box-shadow: none;
+}
+.roster-list.compact .roster-main {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.roster-list.compact .roster-main h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.roster-list.compact .roster-main .enrollment-status {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+}
+.roster-list.compact .roster-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.roster-list.compact .roster-info p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.roster-list.compact .class-card > .roster-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  flex-wrap: nowrap;
+}
+.roster-list.compact .class-card > .roster-actions button {
+  min-height: 36px;
+  white-space: nowrap;
+}
+.roster-list.compact .roster-info details {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.roster-list.compact .roster-info details[open] {
+  flex-basis: 100%;
+}
+@media (max-width: 760px) {
+  .sticky-heading {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .sticky-heading .roster-actions button {
+    flex: 1 1 calc(50% - 0.6rem);
+  }
+  .roster .roster-list.compact .class-card {
+    grid-template-columns: 1fr;
+  }
+  .roster-list.compact .class-card > .roster-actions {
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+    margin-top: 0.4rem;
+  }
+}
+
+/* Cross-class student list: multi-column grid, shorter tiles */
+.student-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+.student-grid .cross-class-link {
+  min-height: 48px;
+  padding: 8px 12px;
+}
+
+/* Statistics: toolbar, KPI cards, scrollable tables with sticky header */
+.stats-help {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+.stats-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: end;
+  justify-content: space-between;
+  margin: 0.75rem 0;
+}
+.stats-toolbar .stats-filter {
+  margin: 0;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid #c5c9d6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  background: #fff;
+}
+.segmented button + button {
+  border-left: 1px solid #c5c9d6;
+}
+.segmented button[aria-pressed="true"] {
+  background: #00236f;
+  color: #fff;
+}
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+.kpi-row > p {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e2e7f2;
+  border-radius: 10px;
+  background: #f8faff;
+  font-size: 0.85rem;
+}
+.table-scroll {
+  max-height: min(55vh, 520px);
+  overflow: auto;
+}
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  background: #f4f6fb;
+  z-index: 1;
+}
+.table-scroll td button {
+  min-height: 32px;
+  font-size: 0.85rem;
+}
+
+/* Monthly reports: keep scope and actions in reach, trim the preview */
+.sticky-scope {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 3;
+  background: #fff;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e2e7f2;
+}
+.monthly-reports {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+}
+.monthly-reports > p {
+  margin: 0.25rem 0 0.5rem;
+}
+.sticky-actions {
+  position: sticky;
+  bottom: var(--bottom-tabs-h);
+  z-index: 3;
+  background: #fff;
+  padding: 0.6rem 0;
+  border-top: 1px solid #e2e7f2;
+  margin-top: 0.75rem;
+}
+.report-draft fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0.5rem 0;
+}
+.report-draft fieldset > legend,
+.report-draft fieldset > p,
+.report-draft fieldset > div,
+.report-draft fieldset > label:has(textarea),
+.report-draft fieldset > button {
+  grid-column: 1 / -1;
+}
+.report-draft fieldset > button {
+  justify-self: start;
+}
+.report-preview iframe {
+  height: clamp(420px, 70vh, 820px);
+}
+@media (max-width: 760px) {
+  .report-draft fieldset {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Payments: figures, actions and history side by side instead of one long column */
+.pay-card {
+  min-height: 0;
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0.75rem 1.5rem;
+  align-items: start;
+}
+.pay-card h4 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.pay-summary,
+.pay-actions {
+  min-width: 0;
+}
+.pay-history {
+  grid-column: 1 / -1;
+  border-top: 1px solid #e2e7f2;
+  padding-top: 0.5rem;
+}
+.pay-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.pay-figures > p {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #e2e7f2;
+  border-radius: 8px;
+  background: #f8faff;
+  font-size: 0.85rem;
+}
+.pay-figures > .notice {
+  grid-column: 1 / -1;
+}
+.pay-summary ul,
+.pay-history ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+.pay-history ul {
+  list-style: none;
+  padding-left: 0;
+  max-height: 260px;
+  overflow: auto;
+}
+.pay-history li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #eef1f7;
+}
+.pay-history li p {
+  margin: 0.1rem 0;
+}
+.pay-actions > section {
+  margin-bottom: 0.6rem;
+}
+.pay-actions .roster-form {
+  max-width: none;
+  margin: 0;
+  padding: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.pay-actions .roster-form > h4,
+.pay-actions .roster-form > label:has(textarea),
+.pay-actions .roster-form > p,
+.pay-actions .roster-form > button {
+  grid-column: 1 / -1;
+}
+.pay-actions .roster-form > button {
+  justify-self: start;
+}
+.pay-actions .roster-form textarea {
+  min-height: 2.6rem;
+  height: 2.6rem;
+}
+@media (max-width: 960px) {
+  .pay-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Classes screen: compact cards, reachable "create class" */
+.class-grid.compact-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 0.75rem;
+}
+.compact-cards .class-card {
+  min-height: 0;
+  padding: 0.75rem 0.9rem;
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  box-shadow: none;
+}
+.compact-cards .class-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.compact-cards .class-card p {
+  margin: 0;
+}
+.compact-cards .card-links {
+  margin-top: 0.25rem;
+  gap: 0.4rem;
+}
+.compact-cards .card-links :is(button, a) {
+  min-height: 34px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+#all-students {
+  scroll-margin-top: calc(var(--topbar-h) + 4rem);
+  margin-top: 1.5rem;
+}
+@media (max-width: 760px) {
+  .sticky-heading .roster-actions {
+    flex-direction: column;
+  }
+  .sticky-heading .roster-actions button {
+    width: 100%;
+    flex: none;
+  }
+}
+.compact-cards .class-card .subject {
+  justify-self: start;
+}
+
+/* A bar this tall would cover too much of a phone screen. */
+@media (max-width: 760px) {
+  .sticky-scope {
+    position: static;
+  }
+}
+
+.receipt-toggle {
+  justify-self: start;
+}
+
+/* Forms shown inside a popup lose their own card chrome. */
+.popup-body .roster-form {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.popup-body .roster-form > :is(h2, h3, h4):first-child {
+  display: none;
+}
+
+.report-summary {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #e2e7f2;
+  border-radius: 10px;
+  background: #f8faff;
+}
+.report-summary p {
+  margin: 0.2rem 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.popup-body .report-preview iframe {
+  height: min(65vh, 720px);
+}
+.popup-body .report-draft fieldset {
+  grid-template-columns: 1fr;
+}
+
+.recipient-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0;
+}
+.recipient-summary p {
+  margin: 0;
+}
+.popup-body section[aria-label="Tài khoản nhận tiền"] > .card-heading > h4 {
+  display: none;
+}
+
+/* VietQR card: the frame teachers expect around the code, with the transfer details next to it. */
+.vietqr-card {
+  border: 2px solid #1a3a8f;
+  border-radius: 16px;
+  background: #fff;
+  padding: 0.75rem 1rem 1rem;
+  text-align: center;
+}
+.vietqr-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  margin-bottom: 0.4rem;
+}
+.vietqr-brand {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.vietqr-brand .viet {
+  color: #e31e24;
+}
+.vietqr-brand .qr {
+  color: #1a3a8f;
+}
+.vietqr-head small {
+  color: #5b6577;
+}
+.vietqr-card .payment-qr {
+  display: block;
+  margin: 0.25rem auto;
+  width: min(100%, 240px);
+}
+.vietqr-amount {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 0.95rem;
+  color: #5b6577;
+}
+.vietqr-amount strong {
+  display: block;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: #1a3a8f;
+}
+.vietqr-amount span {
+  display: block;
+}
+.vietqr-info {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+  border-top: 1px dashed #c5cbe0;
+  padding-top: 0.6rem;
+}
+.vietqr-info p {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9rem;
+  color: #0d1c2f;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vietqr-info p span {
+  flex: none;
+  min-width: 6.2rem;
+  color: #5b6577;
+  font-weight: 500;
+}
+
+/* Sessions: the list on the left, the chosen session on the right, so the screen is not half empty. */
+.sessions-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 0.75rem;
+}
+.sessions-pane {
+  min-width: 0;
+}
+.sessions-split .session-list {
+  margin: 0;
+  gap: 0.5rem;
+}
+.sessions-split .session-list li {
+  display: grid;
+  gap: 0.2rem;
+}
+.session-list .session-item {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  border-radius: 12px;
+  background: #fff;
+}
+.session-list .session-item[aria-pressed="true"] {
+  outline: none;
+  border-color: #00236f;
+  background: #eff4ff;
+  box-shadow: 0 0 0 2px rgb(0 35 111 / 0.18);
+}
+.session-item .si-day {
+  display: grid;
+  justify-items: center;
+  line-height: 1.1;
+  padding: 0;
+}
+.session-item .si-day b {
+  font-size: 1.35rem;
+  color: #00236f;
+}
+.session-item small {
+  color: #5b6577;
+  font-weight: 500;
+}
+.session-item .si-main {
+  display: grid;
+  padding: 0;
+  line-height: 1.25;
+}
+.session-item .si-time {
+  padding: 0;
+  font-weight: 700;
+}
+.session-item .si-badges {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0;
+}
+.si-badge {
+  padding: 0.1rem 0.55rem !important;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #eef1f8;
+  color: #3b4660;
+}
+.si-badge.planned {
+  background: #eff4ff;
+  color: #1a3a8f;
+}
+.si-badge.held {
+  background: #e6f4ea;
+  color: #1b6b3a;
+}
+.si-badge.cancelled {
+  background: #fdecec;
+  color: #a12626;
+}
+.si-badge.makeup {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.session-list .si-reason {
+  margin: 0 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+.sessions-detail .selected-session {
+  margin-top: 0;
+}
+.sessions-hint {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #5b6577;
+  border: 1px dashed #c5cbe0;
+  border-radius: 12px;
+  background: #fafbff;
+}
+@media (min-width: 1001px) {
+  .sessions-split .session-list {
+    position: sticky;
+    top: calc(var(--topbar-h) + 0.75rem);
+    max-height: calc(100vh - var(--topbar-h) - 1.5rem);
+    overflow-y: auto;
+    padding: 0.15rem;
+  }
+}
+@media (max-width: 1000px) {
+  .sessions-split {
+    grid-template-columns: 1fr;
+  }
+}
+/* Tuition: students on the left with what each owes, the chosen student's fees, payments and reserve on the right. */
+.fee-split {
+  display: grid;
+  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 0.75rem 0 1.5rem;
+}
+.fee-split:not(:has(.fee-master)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fee-master {
+  position: sticky;
+  top: calc(var(--topbar-h) + 0.75rem);
+  max-height: calc(100vh - var(--topbar-h) - 1.5rem);
+  overflow-y: auto;
+  padding: 0.15rem;
+}
+.fee-master ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.fee-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name debt" "fee debt";
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  border-radius: 12px;
+  background: #fff;
+}
+.fee-row[aria-pressed="true"] {
+  border-color: #00236f;
+  background: #eff4ff;
+  box-shadow: 0 0 0 2px rgb(0 35 111 / 0.18);
+}
+.fee-row .fr-name {
+  grid-area: name;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.fee-row .fr-fee {
+  grid-area: fee;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #5b6577;
+}
+.fee-row .fr-debt {
+  grid-area: debt;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #5b6577;
+}
+.fee-row .fr-debt.owes {
+  color: #a12626;
+}
+.fee-row .fr-debt.clear {
+  color: #1b6b3a;
+}
+.fee-detail {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 1000px) {
+  .fee-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fee-master {
+    position: static;
+    max-height: 40vh;
+  }
+}
+
+/* First-load placeholder (ui/loading.tsx): the status text and a few bars in the shape of the content to come. */
+.loading-block {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  max-width: 640px;
+}
+.loading-label {
+  color: #5b6577;
+  font-size: 0.9rem;
+}
+.skeleton-bar {
+  display: block;
+  height: 0.9rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceff5 25%, #f6f7fa 50%, #eceff5 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-bar:nth-of-type(2n) {
+  width: 82%;
+}
+.skeleton-bar:nth-of-type(3n) {
+  width: 64%;
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar {
+    animation: none;
+  }
+}
+
+/* ui/error-boundary.tsx: what stays on screen when a screen fails to render or to download. */
+.crash-screen {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 1.5rem;
+}
+.crash-screen h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.crash-screen p {
+  margin: 0;
+  color: #3b4660;
+}
+
+/* ui/scroll-strip.ts: a sideways-scrolling row of tabs fades out at an edge that hides more tabs. */
+.scroll-strip {
+  scrollbar-width: none;
+}
+.scroll-strip::-webkit-scrollbar {
+  display: none;
+}
+.scroll-strip[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.scroll-strip[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.scroll-strip[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+}
+
+/* Hóa đơn: ticking several students and recording them as paid in full (BulkReceipt.tsx). */
+.billing-pick {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 10px 0.5rem 10px 0;
+  accent-color: #00236f;
+}
+.bulk-bar {
+  position: sticky;
+  top: calc(var(--topbar-h) + 0.5rem);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #c5cbe0;
+  border-radius: 12px;
+  background: #eff4ff;
+}
+.bulk-bar span {
+  margin-right: auto;
+}
+.bulk-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.bulk-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1rem 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e2e7f2;
+  border-radius: 10px;
+}
+.bulk-who,
+.bulk-status {
+  display: grid;
+}
+.bulk-who small,
+.bulk-status small {
+  color: #5b6577;
+}
+.bulk-amount {
+  font-weight: 700;
+  text-align: right;
+}
+.bulk-status {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+.bulk-list li[data-status="done"] {
+  border-color: #b7e0c4;
+  background: #eaf8ef;
+}
+.bulk-list li[data-status="skipped"],
+.bulk-list li[data-status="uncertain"] {
+  border-color: #f0c36d;
+  background: #fff8e6;
+}

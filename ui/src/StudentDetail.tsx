@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
-import { aiVisible } from "./access";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
 import { classHref, href } from "./router";
+import { formatDate } from "./format-date";
+import { Loading } from "./ui/loading";
 
 type StudentClass = {
   classId: string;
@@ -50,7 +51,6 @@ export function StudentDetail({
       live = false;
     };
   }, [studentId]);
-  const ai = aiVisible(me.access);
   return (
     <>
       <p className="breadcrumb">
@@ -61,7 +61,7 @@ export function StudentDetail({
           {error}
         </p>
       )}
-      {!student && !error && <p role="status">Đang tải…</p>}
+      {!student && !error && <Loading />}
       {student && (
         <>
           <div className="page-heading compact">
@@ -101,8 +101,9 @@ export function StudentDetail({
                   <span className="billing-who">
                     <strong>{c.className}</strong>
                     <span>
-                      {c.subject} · {statusNames[c.status]} · từ {c.startDate}
-                      {c.endDate ? ` đến ${c.endDate}` : ""}
+                      {c.subject} · {statusNames[c.status]} · từ{" "}
+                      {formatDate(c.startDate)}
+                      {c.endDate ? ` đến ${formatDate(c.endDate)}` : ""}
                     </span>
                   </span>
                 </div>
@@ -125,18 +126,12 @@ export function StudentDetail({
                   >
                     Đánh giá
                   </a>
-                  {ai && (
-                    <a
-                      className="button-link"
-                      href={classHref(
-                        c.classId,
-                        "personalization",
-                        "competency",
-                      )}
-                    >
-                      Hồ sơ năng lực
-                    </a>
-                  )}
+                  <a
+                    className="button-link"
+                    href={classHref(c.classId, "program", "competency")}
+                  >
+                    Hồ sơ năng lực
+                  </a>
                 </div>
               </li>
             ))}

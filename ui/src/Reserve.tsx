@@ -16,6 +16,9 @@ import {
   type ReserveRequest,
   type StudentReserve,
 } from "./reserve-api";
+import { formatDate } from "./format-date";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
 
 const text = (e: unknown) =>
   e instanceof ApiError
@@ -31,11 +34,14 @@ export function Reserve({
   canWrite,
   onDenied,
   onChanged,
+  studentId,
 }: {
   classId: string;
   month: string;
   refreshToken: string;
   canWrite: boolean;
+  /** Show only this student; all students when omitted. */
+  studentId?: string | null;
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
@@ -81,17 +87,19 @@ export function Reserve({
           <p className="notice" data-testid="reserve-policy">
             {report.policy.message}
           </p>
-          {report.students.map((student) => (
-            <StudentReserveCard
-              key={student.studentId}
-              classId={classId}
-              student={student}
-              version={report.version}
-              canWrite={canWrite}
-              onDenied={onDenied}
-              onChanged={changed}
-            />
-          ))}
+          {report.students
+            .filter((student) => !studentId || student.studentId === studentId)
+            .map((student) => (
+              <StudentReserveCard
+                key={student.studentId}
+                classId={classId}
+                student={student}
+                version={report.version}
+                canWrite={canWrite}
+                onDenied={onDenied}
+                onChanged={changed}
+              />
+            ))}
         </>
       )}
     </section>
@@ -113,6 +121,8 @@ function StudentReserveCard({
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestLocked, setRequestLocked] = useState(false);
   const hasMoney = BigInt(student.collectedVnd) > 0n;
   if (!hasMoney && student.requests.length === 0) return null;
   return (
@@ -124,7 +134,7 @@ function StudentReserveCard({
         trong bảo lưu {money(student.reservedVnd)} · Có thể xét bảo lưu tối đa{" "}
         {money(student.availableVnd)}
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table>
           <caption>Nguồn tiền đã thu</caption>
           <thead>
@@ -141,7 +151,7 @@ function StudentReserveCard({
           <tbody>
             {student.sources.map((s) => (
               <tr key={s.receiptId}>
-                <td>{s.receivedOn}</td>
+                <td>{formatDate(s.receivedOn)}</td>
                 <td>{s.note ?? "—"}</td>
                 <td>{money(s.collectedVnd)}</td>
                 <td>{money(s.usedVnd)}</td>
@@ -187,13 +197,32 @@ function StudentReserveCard({
         </div>
       ))}
       {canWrite && BigInt(student.availableVnd) > 0n && (
-        <RequestForm
-          classId={classId}
-          studentId={student.studentId}
-          max={student.availableVnd}
-          onDenied={onDenied}
-          onSaved={onChanged}
-        />
+        <button type="button" onClick={() => setRequestOpen(true)}>
+          Ghi đề nghị bảo lưu
+        </button>
+      )}
+      {requestOpen && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setRequestOpen(false);
+          }}
+          title={`Đề nghị bảo lưu nghỉ ốm: ${student.name}`}
+          locked={requestLocked}
+        >
+          <RequestForm
+            classId={classId}
+            studentId={student.studentId}
+            max={student.availableVnd}
+            onDenied={onDenied}
+            onLockChange={setRequestLocked}
+            onSaved={() => {
+              toast.success("Đã ghi đề nghị bảo lưu.");
+              setRequestOpen(false);
+              onChanged();
+            }}
+          />
+        </Popup>
       )}
       {!canWrite && (
         <p className="notice">
@@ -210,12 +239,15 @@ function RequestForm({
   studentId,
   max,
   onDenied,
+  onLockChange,
   onSaved,
 }: {
   classId: string;
   studentId: string;
   max: string;
   onDenied: (error: ApiError) => void;
+  // Keeps the popup open while a request may already have committed, so the retry reuses its idempotency key.
+  onLockChange?: (locked: boolean) => void;
   onSaved: () => void;
 }) {
   const [from, setFrom] = useState(today);
@@ -284,14 +316,18 @@ function RequestForm({
     }
   }
   const locked = busy || uncertain;
+  useEffect(() => {
+    onLockChange?.(locked);
+    return () => onLockChange?.(false);
+  }, [locked, onLockChange]);
   return (
     <form
       className="roster-form"
       aria-label="Ghi đề nghị bảo lưu"
       onSubmit={submit}
       noValidate
+      aria-busy={busy}
     >
-      <h5>Ghi đề nghị bảo lưu nghỉ ốm</h5>
       <p>
         Tối đa {money(max)} (tiền đã thu, chưa dùng và chưa nằm trong bảo lưu
         hoặc đề nghị khác).
@@ -431,7 +467,10 @@ function RequestCard({
         <p>
           Lấy từ:{" "}
           {request.sources
-            .map((s) => `khoản nhận ${s.receivedOn} (${money(s.amountVnd)})`)
+            .map(
+              (s) =>
+                `khoản nhận ${formatDate(s.receivedOn)} (${money(s.amountVnd)})`,
+            )
             .join("; ")}
         </p>
       )}

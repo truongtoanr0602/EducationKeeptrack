@@ -40,13 +40,19 @@ test("teacher sees prepaid sources, records a sick-leave request and approves it
   await expect(summary).toContainText("Chưa dùng 450.000");
   await expect(summary).toContainText("Có thể xét bảo lưu tối đa 450.000");
 
-  const form = panel.getByRole("form", { name: "Ghi đề nghị bảo lưu" });
+  // The request form opens in a dialog; the page behind it is inert until it closes.
+  const open = panel.getByRole("button", { name: "Ghi đề nghị bảo lưu", exact: true });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: /^Đề nghị bảo lưu nghỉ ốm/ });
+  const form = dialog.getByRole("form", { name: "Ghi đề nghị bảo lưu" });
   await form.getByLabel("Lý do nghỉ").fill("Con ốm cả tuần");
   await form.getByLabel("Số tiền đề nghị bảo lưu (đồng)").fill("450001");
   await form.getByRole("button", { name: "Ghi đề nghị" }).click();
   await expect(form.getByRole("alert")).toContainText("tối đa 450000");
   await form.getByLabel("Số tiền đề nghị bảo lưu (đồng)").fill("450000");
   await form.getByRole("button", { name: "Ghi đề nghị" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Đã ghi đề nghị bảo lưu.")).toBeVisible();
   const request = panel.locator(".reserve-request[data-status='pending']");
   await expect(request).toContainText("Chờ quyết định");
 
@@ -56,10 +62,10 @@ test("teacher sees prepaid sources, records a sick-leave request and approves it
   await request.getByRole("button", { name: "Duyệt bảo lưu" }).click();
   const approved = panel.locator(".reserve-request[data-status='approved']");
   await expect(approved).toContainText("Đã duyệt bảo lưu");
-  await expect(approved).toContainText("Lấy từ: khoản nhận 2026-11-05");
+  await expect(approved).toContainText("Lấy từ: khoản nhận 05/11/2026");
   await expect(summary).toContainText("Đã nằm trong bảo lưu 450.000");
   await expect(summary).toContainText("Có thể xét bảo lưu tối đa 0");
-  await expect(form).toHaveCount(0); // nothing left to reserve
+  await expect(open).toHaveCount(0); // nothing left to reserve
   await approved.getByText("Lịch sử (2)").click();
   await expect(approved.getByText("Duyệt: Phụ huynh có giấy khám")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();

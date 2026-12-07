@@ -3,6 +3,7 @@ import { api } from "./api";
 import { useSwr } from "./swr";
 import type { Student } from "./roster-api";
 import { href } from "./router";
+import { Loading } from "./ui/loading";
 
 // Every student of the teacher in one searchable list (profiles are shared between classes).
 export function StudentList() {
@@ -21,9 +22,9 @@ export function StudentList() {
     );
   }, [students, query]);
   return (
-    <section aria-label="Tất cả học sinh">
+    <section id="all-students" aria-label="Tất cả học sinh">
       <h2 className="report-sub">Tất cả học sinh</h2>
-      <label className="field">
+      <label className="field list-search">
         Tìm học sinh
         <input
           type="search"
@@ -32,14 +33,19 @@ export function StudentList() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
+      {students && (
+        <p className="muted">
+          {shown.length}/{students.length} học sinh
+        </p>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      {!students && !error && <p role="status">Đang tải…</p>}
+      {!students && !error && <Loading />}
       {students && shown.length === 0 && <p>Không có học sinh phù hợp.</p>}
-      <ul className="cross-class" aria-label="Danh sách học sinh">
+      <ul className="cross-class student-grid" aria-label="Danh sách học sinh">
         {shown.map((s) => (
           <li key={s.id}>
             <a

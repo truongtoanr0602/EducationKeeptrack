@@ -11,6 +11,7 @@ import { money } from "./tuition-api";
 import { paymentStatus } from "./payments-api";
 import type { CashflowReport, PeriodReport } from "./statistics-api";
 import { CashflowChart, PeriodChart } from "./StatsCharts";
+import { formatDate, formatMonth } from "./format-date";
 
 type View = "cashflow" | "period";
 type Report =
@@ -22,11 +23,14 @@ export function CashflowStatistics({
   month,
   refreshToken,
   onDenied,
+  onSelectStudent,
 }: {
   classId: string;
   month: string;
   refreshToken: string;
   onDenied: (error: ApiError) => void;
+  /** Lets the tuition screen show the student a receipt belongs to before scrolling to it. */
+  onSelectStudent?: (student: { id?: string; name?: string }) => void;
 }) {
   const [initial] = useState(() => {
     const query = new URLSearchParams(window.location.search);
@@ -105,6 +109,16 @@ export function CashflowStatistics({
     const timer = window.setTimeout(() => void load(), 1500);
     return () => window.clearTimeout(timer);
   }, [report, loading, error, load]);
+  function jump(receiptId: string, who: { id?: string; name?: string }) {
+    onSelectStudent?.(who);
+    window.setTimeout(
+      () =>
+        document
+          .getElementById(`receipt-${receiptId}`)
+          ?.scrollIntoView({ block: "center" }),
+      50,
+    );
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     setFilters({ view, from, to, month: period });
@@ -119,59 +133,71 @@ export function CashflowStatistics({
       className="payments-workspace"
     >
       <h3>Thống kê thu tiền và công nợ</h3>
-      <p>
-        Theo lớp hiện tại. Ngày thực nhận theo giờ Việt Nam (Asia/Ho_Chi_Minh);
-        kỳ nghĩa vụ là tháng phát sinh học phí. Chỉ khoản nhận còn hiệu lực được
-        tính là thực thu. Dùng bảo lưu không phải tiền mới nhận.
-      </p>
-      <div className="form-actions">
-        <button
-          type="button"
-          aria-pressed={view === "cashflow"}
-          onClick={() => setView("cashflow")}
+      <details className="stats-help">
+        <summary>Cách tính số liệu</summary>
+        <p>
+          Theo lớp hiện tại. Ngày thực nhận theo giờ Việt Nam
+          (Asia/Ho_Chi_Minh); kỳ nghĩa vụ là tháng phát sinh học phí. Chỉ khoản
+          nhận còn hiệu lực được tính là thực thu. Dùng bảo lưu không phải tiền
+          mới nhận.
+        </p>
+      </details>
+      <div className="stats-toolbar">
+        <div className="segmented">
+          <button
+            type="button"
+            aria-pressed={view === "cashflow"}
+            onClick={() => setView("cashflow")}
+          >
+            Thực thu theo ngày nhận
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "period"}
+            onClick={() => setView("period")}
+          >
+            Công nợ theo kỳ học
+          </button>
+        </div>
+        <form
+          className="session-range stats-filter"
+          onSubmit={submit}
+          noValidate
         >
-          Thực thu theo ngày nhận
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === "period"}
-          onClick={() => setView("period")}
-        >
-          Công nợ theo kỳ học
-        </button>
+          {view === "cashflow" ? (
+            <>
+              <label>
+                Từ ngày thực nhận
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                Đến ngày thực nhận
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+            </>
+          ) : (
+            <label>
+              Kỳ nghĩa vụ
+              <input
+                type="month"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value)}
+              />
+            </label>
+          )}
+          <button className="primary" disabled={loading}>
+            Tải thống kê
+          </button>
+        </form>
       </div>
-      <form className="session-range" onSubmit={submit} noValidate>
-        {view === "cashflow" ? (
-          <>
-            <label>
-              Từ ngày thực nhận
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </label>
-            <label>
-              Đến ngày thực nhận
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </label>
-          </>
-        ) : (
-          <label>
-            Kỳ nghĩa vụ
-            <input
-              type="month"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value)}
-            />
-          </label>
-        )}
-        <button disabled={loading}>Tải thống kê</button>
-      </form>
       {loading && <p role="status">Đang tải thống kê…</p>}
       {error && (
         <p role="alert" className="error">
@@ -195,17 +221,20 @@ export function CashflowStatistics({
       {cash && (
         <>
           <p>
-            Thực thu từ {cash.from} đến {cash.to} (gồm hai ngày đầu/cuối).
+            Thực thu từ {formatDate(cash.from)} đến {formatDate(cash.to)} (gồm
+            hai ngày đầu/cuối).
           </p>
-          <p role="status" aria-label="Tổng thực thu">
-            Tổng thực thu: {money(cash.totalReceivedVnd)}
-          </p>
-          <p>
-            Tiền chưa phân bổ từ các khoản nhận trong khoảng:{" "}
-            {money(cash.totalUnallocatedVnd)}
-          </p>
+          <div className="kpi-row">
+            <p role="status" aria-label="Tổng thực thu">
+              Tổng thực thu: {money(cash.totalReceivedVnd)}
+            </p>
+            <p>
+              Tiền chưa phân bổ từ các khoản nhận trong khoảng:{" "}
+              {money(cash.totalUnallocatedVnd)}
+            </p>
+          </div>
           <CashflowChart report={cash} />
-          <div className="tuition-table-wrap">
+          <div className="tuition-table-wrap table-scroll" tabIndex={0}>
             <table aria-label="Chi tiết thực thu">
               <thead>
                 <tr>
@@ -218,7 +247,7 @@ export function CashflowStatistics({
               <tbody>
                 {cash.receipts.map((row) => (
                   <tr key={row.receipt.id}>
-                    <td>{row.receipt.receivedOn}</td>
+                    <td>{formatDate(row.receipt.receivedOn)}</td>
                     <td>{row.studentName}</td>
                     <td>{money(row.receipt.amountVnd)}</td>
                     <td>
@@ -226,7 +255,8 @@ export function CashflowStatistics({
                         type="button"
                         onClick={() => setSelected(row.receipt.id)}
                       >
-                        Đối chiếu khoản nhận {row.receipt.receivedOn}
+                        Đối chiếu khoản nhận{" "}
+                        {formatDate(row.receipt.receivedOn)}
                       </button>
                     </td>
                   </tr>
@@ -244,23 +274,21 @@ export function CashflowStatistics({
           <h4>Khoản nhận của {receipt.studentName}</h4>
           <p>Mã giao dịch: {receipt.receipt.id}</p>
           <p>
-            Ngày thực nhận: {receipt.receipt.receivedOn} · Số tiền:{" "}
+            Ngày thực nhận: {formatDate(receipt.receipt.receivedOn)} · Số tiền:{" "}
             {money(receipt.receipt.amountVnd)}
           </p>
           <p>Ghi chú: {receipt.receipt.note || "Không có"}</p>
           <p>
             Phân bổ:{" "}
             {receipt.receipt.allocations
-              .map((a) => `${a.month}: ${money(a.amountVnd)}`)
+              .map((a) => `${formatMonth(a.month)}: ${money(a.amountVnd)}`)
               .join("; ") || "Chưa phân bổ"}
           </p>
           <p>Tiền chưa phân bổ: {money(receipt.receipt.unallocatedVnd)}</p>
           <button
             type="button"
             onClick={() =>
-              document
-                .getElementById(`receipt-${receipt.receipt.id}`)
-                ?.scrollIntoView({ block: "center" })
+              jump(receipt.receipt.id, { name: receipt.studentName })
             }
           >
             Mở lịch sử khoản nhận tiền
@@ -270,26 +298,28 @@ export function CashflowStatistics({
       {debts && (
         <>
           <p>
-            Công nợ kỳ nghĩa vụ {debts.month}, gồm các khoản phân bổ trả kỳ này
-            bất kể ngày nhận tiền.
+            Công nợ kỳ nghĩa vụ {formatMonth(debts.month)}, gồm các khoản phân
+            bổ trả kỳ này bất kể ngày nhận tiền.
           </p>
-          <p role="status" aria-label="Tổng học phí kỳ">
-            Tổng học phí sau điều chỉnh: {money(debts.totalFeesVnd)}
-          </p>
-          <p role="status" aria-label="Tổng đã thanh toán kỳ">
-            Tổng đã thanh toán: {money(debts.totalPaidVnd)}
-          </p>
-          <p role="status" aria-label="Tổng công nợ kỳ">
-            Tổng còn nợ: {money(debts.totalDebtVnd)}
-          </p>
-          <p>Tiền giữ để đối chiếu kỳ: {money(debts.totalHeldVnd)}</p>
+          <div className="kpi-row">
+            <p role="status" aria-label="Tổng học phí kỳ">
+              Tổng học phí sau điều chỉnh: {money(debts.totalFeesVnd)}
+            </p>
+            <p role="status" aria-label="Tổng đã thanh toán kỳ">
+              Tổng đã thanh toán: {money(debts.totalPaidVnd)}
+            </p>
+            <p role="status" aria-label="Tổng công nợ kỳ">
+              Tổng còn nợ: {money(debts.totalDebtVnd)}
+            </p>
+            <p>Tiền giữ để đối chiếu kỳ: {money(debts.totalHeldVnd)}</p>
+          </div>
           <PeriodChart
             students={debts.students}
             totalFees={debts.totalFeesVnd}
             totalPaid={debts.totalPaidVnd}
             totalDebt={debts.totalDebtVnd}
           />
-          <div className="tuition-table-wrap">
+          <div className="tuition-table-wrap table-scroll" tabIndex={0}>
             <table aria-label="Chi tiết công nợ kỳ">
               <thead>
                 <tr>
@@ -327,7 +357,7 @@ export function CashflowStatistics({
       {student && (
         <section aria-label="Đối chiếu kỳ" className="class-card">
           <h4>
-            {student.name} · Kỳ {debts?.month}
+            {student.name} · Kỳ {formatMonth(debts?.month)}
           </h4>
           <p>
             Học phí sau điều chỉnh: {money(student.feesVnd)} · Đã thanh toán:{" "}
@@ -340,15 +370,12 @@ export function CashflowStatistics({
           <ul>
             {student.allocations.map((a) => (
               <li key={a.receiptId}>
-                {a.receivedOn} · Phân bổ vào kỳ: {money(a.amountVnd)}
+                {formatDate(a.receivedOn)} · Phân bổ vào kỳ:{" "}
+                {money(a.amountVnd)}
                 {a.note && ` · ${a.note}`} ·{" "}
                 <button
                   type="button"
-                  onClick={() =>
-                    document
-                      .getElementById(`receipt-${a.receiptId}`)
-                      ?.scrollIntoView({ block: "center" })
-                  }
+                  onClick={() => jump(a.receiptId, { id: student.studentId })}
                 >
                   Khoản nhận {a.receiptId}
                 </button>

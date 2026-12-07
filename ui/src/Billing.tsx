@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import type { Me, TeacherClass } from "./api";
+import { api, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
 import { loadDebts, type DebtItem, type DebtsView } from "./billing-api";
 import { useSwr } from "./swr";
 import { ReceiptForm } from "./ReceiptForm";
-import { today } from "./roster-api";
+import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
 import { classHref } from "./router";
-import { shareMonthlyReport } from "./share-report";
+import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
+import { Loading } from "./ui/loading";
+import { BulkReceipt } from "./BulkReceipt";
 
 const PAGE_SIZE = 20;
 const notReady: Record<string, string> = {
@@ -23,9 +27,25 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const [month, setMonth] = useState(() => today().slice(0, 7));
   const [classId, setClassId] = useState("");
   const [page, setPage] = useState(1);
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  // The row the receipt popup was opened from. Kept as a copy: a reload may drop the row once it is paid.
+  const [receiptFor, setReceiptFor] = useState<DebtItem | null>(null);
+  const [receiptLocked, setReceiptLocked] = useState(false);
+  // Students ticked for "Ghi nhận đã thu" in one go; kept as copies so paging does not drop them.
+  const [picked, setPicked] = useState<Map<string, DebtItem>>(new Map());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const toggle = (key: string, item: DebtItem) =>
+    setPicked((current) => {
+      const next = new Map(current);
+      if (next.has(key)) next.delete(key);
+      else next.set(key, item);
+      return next;
+    });
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<Record<string, string>>({});
+  // The contact phone of a profile is the parent's number: it opens the right Zalo chat.
+  const { data: students } = useSwr<Student[]>("students", () =>
+    api<Student[]>("/students"),
+  );
   const {
     data: view,
     error: failure,
@@ -42,29 +62,35 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     if (failure) denied(failure);
   }, [failure, denied]);
 
-  async function share(item: DebtItem, key: string) {
+  async function prepare(item: DebtItem, key: string, zalo: boolean) {
     setSharing(key);
     setShareNote((n) => ({ ...n, [key]: "" }));
+    // A new tab can only be opened straight from the click, not after the PDF has been prepared.
+    const tab = zalo ? window.open("about:blank", "_blank") : null;
+    if (tab) tab.opener = null;
     try {
-      const result = await shareMonthlyReport(
+      const file = await monthlyReportFile(
         item.classId,
         item.studentId,
         month,
         item.name,
       );
+      downloadFile(file);
+      if (tab)
+        tab.location.href = zaloUrl(
+          students?.find((s) => s.id === item.studentId)?.phone,
+        );
       setShareNote((n) => ({
         ...n,
-        [key]:
-          result === "shared"
-            ? "Đã mở bảng chia sẻ."
-            : result === "downloaded"
-              ? "Đã tải PDF về máy."
-              : "",
+        [key]: zalo
+          ? "Đã tải PDF về máy. Đính kèm file này trong cuộc trò chuyện Zalo để gửi."
+          : "Đã tải PDF về máy.",
       }));
     } catch (e) {
+      tab?.close();
       setShareNote((n) => ({
         ...n,
-        [key]: e instanceof Error ? e.message : "Không thể chia sẻ báo cáo.",
+        [key]: e instanceof Error ? e.message : "Không thể chuẩn bị báo cáo.",
       }));
       denied(e);
     } finally {
@@ -91,6 +117,8 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             onChange={(e) => {
               setMonth(e.target.value);
               setPage(1);
+              // Debts belong to the month: a tick made for another month would record the wrong amount.
+              setPicked(new Map());
             }}
           />
         </label>
@@ -117,7 +145,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           {error}
         </p>
       )}
-      {!view && !error && <p role="status">Đang tải…</p>}
+      {!view && !error && <Loading />}
       {view && (
         <>
           <p className="billing-total" role="status">
@@ -132,6 +160,33 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               kiểm tra.
             </p>
           ))}
+          {canWrite && picked.size > 0 && (
+            <div
+              className="bulk-bar"
+              role="group"
+              aria-label="Học sinh đã chọn"
+            >
+              <span>
+                Đã chọn <strong>{picked.size}</strong> ·{" "}
+                {money(
+                  [...picked.values()]
+                    .reduce((sum, x) => sum + BigInt(x.totalDebtVnd), 0n)
+                    .toString(),
+                )}
+              </span>
+              <button type="button" onClick={() => setPicked(new Map())}>
+                Bỏ chọn
+              </button>
+              <button
+                type="button"
+                className="primary"
+                aria-haspopup="dialog"
+                onClick={() => setBulkOpen(true)}
+              >
+                Ghi nhận đã thu đủ ({picked.size})
+              </button>
+            </div>
+          )}
           {view.items.length === 0 && (
             <section className="empty">
               <h2>Không có khoản nợ</h2>
@@ -141,13 +196,21 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           <ul className="billing-list" aria-label="Học sinh còn nợ">
             {view.items.map((item) => {
               const key = `${item.classId}/${item.studentId}`;
-              const open = openKey === key;
               const ready =
                 view.classes.find((c) => c.classId === item.classId)?.status ===
                 "ready";
               return (
                 <li key={key} className="billing-card">
                   <div className="billing-row">
+                    {canWrite && ready && (
+                      <input
+                        type="checkbox"
+                        className="billing-pick"
+                        aria-label={`Chọn ${item.name} (${item.className})`}
+                        checked={picked.has(key)}
+                        onChange={() => toggle(key, item)}
+                      />
+                    )}
                     <span className="billing-who">
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
@@ -158,18 +221,30 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                   </div>
                   <div className="billing-actions">
                     <button
-                      aria-expanded={open}
+                      aria-haspopup="dialog"
                       disabled={!canWrite || !ready}
-                      onClick={() => setOpenKey(open ? null : key)}
+                      onClick={() => setReceiptFor(item)}
                     >
                       Ghi nhận đã thu
                     </button>
                     <button
                       disabled={sharing !== null}
-                      onClick={() => void share(item, key)}
+                      onClick={() => void prepare(item, key, false)}
                     >
-                      {sharing === key ? "Đang chuẩn bị…" : "Gửi báo cáo PDF"}
+                      {sharing === key ? "Đang chuẩn bị…" : "Tải báo cáo PDF"}
                     </button>
+                    <button
+                      disabled={sharing !== null}
+                      onClick={() => void prepare(item, key, true)}
+                    >
+                      Gửi qua Zalo
+                    </button>
+                    <a
+                      className="button-link"
+                      href={`${location.pathname}?reportClass=${item.classId}&reportStudent=${item.studentId}&reportMonth=${month}${classHref(item.classId, "reports")}`}
+                    >
+                      Xem trước PDF
+                    </a>
                     <a
                       className="button-link"
                       href={classHref(item.classId, "tuition")}
@@ -178,21 +253,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                     </a>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
-                  {open && (
-                    <ReceiptForm
-                      classId={item.classId}
-                      studentId={item.studentId}
-                      version={item.version}
-                      suggested={item.totalDebtVnd}
-                      canWrite={canWrite && ready}
-                      canReplay={canWrite}
-                      onDenied={denied}
-                      onSaved={() => {
-                        setOpenKey(null);
-                        void load();
-                      }}
-                    />
-                  )}
                 </li>
               );
             })}
@@ -214,6 +274,49 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             </div>
           )}
         </>
+      )}
+      {bulkOpen && (
+        <BulkReceipt
+          month={month}
+          items={[...picked.values()]}
+          onClose={(paid) => {
+            setBulkOpen(false);
+            setPicked((current) => {
+              const next = new Map(current);
+              for (const key of paid) next.delete(key);
+              return next;
+            });
+            void load();
+          }}
+        />
+      )}
+      {receiptFor && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setReceiptFor(null);
+          }}
+          title={`Nhận tiền học phí: ${receiptFor.name}`}
+          description={`${receiptFor.className} · còn nợ ${money(receiptFor.totalDebtVnd)}`}
+          locked={receiptLocked}
+        >
+          <ReceiptForm
+            key={`${receiptFor.classId}/${receiptFor.studentId}`}
+            classId={receiptFor.classId}
+            studentId={receiptFor.studentId}
+            version={receiptFor.version}
+            suggested={receiptFor.totalDebtVnd}
+            canWrite={canWrite}
+            canReplay={canWrite}
+            onDenied={denied}
+            onLockChange={setReceiptLocked}
+            onSaved={() => {
+              toast.success("Khoản thu đã được ghi nhận.");
+              setReceiptFor(null);
+              void load();
+            }}
+          />
+        </Popup>
       )}
     </>
   );

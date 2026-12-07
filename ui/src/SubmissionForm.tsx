@@ -319,7 +319,7 @@ export function SubmissionForm({
                   style={{ fontSize: "11px", padding: "2px 6px", marginBottom: "4px" }}
                   onClick={async () => {
                     try {
-                      const res = await api<{ downloadUrl: string }[]>(`${path}/photos`);
+                      const res = await api<{ id: string; downloadUrl: string }[]>(`${path}/photos`);
                       const found = res.find((p) => p.id === photo.id);
                       if (found?.downloadUrl) setPreviewPhoto(found.downloadUrl);
                     } catch {

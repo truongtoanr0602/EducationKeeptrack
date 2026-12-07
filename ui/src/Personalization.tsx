@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useScrollStrip } from "./ui/scroll-strip";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
 import { Login } from "./Login";
 import { ReviewPlans } from "./ReviewPlans";
-import { classHref, personalTabs, type PersonalTab } from "./router";
+import { LessonsTab } from "./Lessons";
+import { QuestionBankTab } from "./QuestionBank";
+import { ExamsTab } from "./Exams";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
+import { classHref, personalTabs, programTabs, type ClassTab } from "./router";
 import {
   competencyStates,
   difficulties,
@@ -14,6 +20,7 @@ import {
   type Curriculum,
   type Material,
 } from "./personalization-api";
+import { Loading } from "./ui/loading";
 
 type Shared = {
   classroom: TeacherClass;
@@ -24,7 +31,9 @@ type Shared = {
   onCurriculum: (value: Curriculum) => void;
 };
 
-export function Personalization({ classroom, me, tab }: { classroom: TeacherClass; me: Me; tab: PersonalTab }) {
+// One frame for two class sections: "program" (curriculum, lessons, question bank, exams, competency; always shown)
+// and "personalization" (materials and review plans; hidden without AI access, ADR 0005).
+export function Personalization({ classroom, me, area, tab: requested }: { classroom: TeacherClass; me: Me; area: "program" | "personalization"; tab?: ClassTab }) {
   const { access, expired, denied, relogin, canWrite } = useAccess(me);
   const [curriculum, setCurriculum] = useState<Curriculum | null>(null);
   const [error, setError] = useState("");
@@ -43,16 +52,24 @@ export function Personalization({ classroom, me, tab }: { classroom: TeacherClas
   useEffect(() => {
     void reload();
   }, [reload]);
+  const program = area === "program";
+  const tabs: { id: ClassTab; label: string }[] = program ? programTabs : personalTabs;
+  // Without a tab in the link: exams once the class has a curriculum, otherwise the lessons tab to import one.
+  const tab: ClassTab = requested ?? (program ? (curriculum && !curriculum.configured ? "lessons" : "exams") : "materials");
+  const strip = useRef<HTMLUListElement>(null);
+  useScrollStrip(strip, `${area}/${tab}`);
   return (
-    <section className="panel personalization" aria-label="Cá nhân hoá học tập">
+    <section className="panel personalization" aria-label={program ? "Chương trình và kiểm tra" : "Cá nhân hoá học tập"}>
       <p className="lead">
-        Theo dõi kỹ năng của từng học sinh bằng kết quả đã xác nhận, rồi lập kế hoạch ôn tập tuần do giáo viên duyệt.
+        {program
+          ? "Chương trình theo buổi, ngân hàng câu hỏi và đề kiểm tra online; kết quả đã xác nhận cho biết từng em mạnh, yếu ở kỹ năng nào."
+          : "Học liệu theo kỹ năng và kế hoạch ôn tập tuần do giáo viên duyệt."}
       </p>
-      <nav aria-label="Mục cá nhân hoá">
-        <ul className="tabs">
-          {personalTabs.map((item) => (
+      <nav aria-label={program ? "Mục chương trình và kiểm tra" : "Mục cá nhân hoá"}>
+        <ul className="tabs scroll-strip" ref={strip}>
+          {tabs.map((item) => (
             <li key={item.id}>
-              <a href={classHref(classroom.id, "personalization", item.id)} aria-current={tab === item.id ? "page" : undefined}>
+              <a href={classHref(classroom.id, area, item.id)} aria-current={tab === item.id ? "page" : undefined}>
                 {item.label}
               </a>
             </li>
@@ -68,20 +85,27 @@ export function Personalization({ classroom, me, tab }: { classroom: TeacherClas
           {error} <button onClick={() => void reload()}>Tải lại</button>
         </p>
       )}
-      {!curriculum && !error && <p role="status">Đang tải…</p>}
+      {!curriculum && !error && <Loading />}
       {curriculum && (
         <div className="tab-panel">
           {tab === "curriculum" && (
             <CurriculumTab classroom={classroom} curriculum={curriculum} canWrite={canWrite} denied={denied} reload={reload} onCurriculum={setCurriculum} />
           )}
-          {tab !== "curriculum" && !curriculum.configured && (
+          {tab === "lessons" && (
+            <LessonsTab classroom={classroom} curriculum={curriculum} canWrite={canWrite} denied={denied} onImported={() => void reload()} />
+          )}
+          {tab !== "curriculum" && tab !== "lessons" && !curriculum.configured && (
             <div className="empty">
               <h2>Chưa có chương trình lớp</h2>
-              <p>Cấu hình bộ sách, quy tắc mức đạt và kỹ năng trước khi dùng mục này.</p>
-              <a className="button-link primary" href={classHref(classroom.id, "personalization", "curriculum")}>
+              <p>Cấu hình bộ sách, quy tắc mức đạt và kỹ năng trước khi dùng mục này, hoặc tải file Excel mẫu ở mục Buổi chương trình.</p>
+              <a className="button-link primary" href={classHref(classroom.id, "program", "lessons")}>
                 Cấu hình chương trình lớp
               </a>
             </div>
+          )}
+          {tab === "questions" && curriculum.configured && <QuestionBankTab classroom={classroom} canWrite={canWrite} denied={denied} />}
+          {tab === "exams" && curriculum.configured && (
+            <ExamsTab classroom={classroom} curriculum={curriculum} canWrite={canWrite} denied={denied} />
           )}
           {tab === "materials" && curriculum.configured && (
             <MaterialsTab classroom={classroom} curriculum={curriculum} canWrite={canWrite} denied={denied} reload={reload} onCurriculum={setCurriculum} />
@@ -208,6 +232,7 @@ const emptySkill: SkillDraft = { code: "", name: "", strand: "", taught: false, 
 function SkillsEditor({ classroom, curriculum, canWrite, denied, reload, onCurriculum }: Shared) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<SkillDraft>(emptySkill);
+  const [formOpen, setFormOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -232,18 +257,46 @@ function SkillsEditor({ classroom, curriculum, canWrite, denied, reload, onCurri
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await send(editing, draft)) {
-      setEditing(null);
-      setDraft(emptySkill);
+      toast.success(editing ? "Đã lưu kỹ năng." : "Đã thêm kỹ năng.");
+      close();
     }
   }
+  function open(skillId: string | null, value: SkillDraft) {
+    setError("");
+    setConflict(false);
+    setEditing(skillId);
+    setDraft(value);
+    setFormOpen(true);
+  }
+  function close() {
+    setFormOpen(false);
+    setEditing(null);
+    setDraft(emptySkill);
+  }
   const strands = [...new Set(curriculum.skills.map((s) => s.strand))];
+  // Messages about the form stay in the popup while it is open; row actions report under the table.
+  const messages = (
+    <>
+      {conflict && (
+        <ConflictNotice label="Tải lại kỹ năng" onReload={() => void reload().then(() => setConflict(false))} />
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
   return (
     <section className="card" aria-label="Kỹ năng của lớp">
-      <h2>Kỹ năng</h2>
+      <div className="card-heading">
+        <h2>Kỹ năng</h2>
+        <button type="button" className="primary" aria-haspopup="dialog" disabled={!canWrite || busy} onClick={() => open(null, emptySkill)}>
+          Thêm kỹ năng
+        </button>
+      </div>
       <p className="hint">
         Tách mạch nội dung thành kỹ năng có thể đánh giá riêng (ví dụ "Cộng qua 10 trong phạm vi 20"). Kỹ năng chưa dạy không bị kết luận là chưa đạt.
       </p>
-      <form className="skill-form" onSubmit={(e) => void submit(e)} aria-label={editing ? "Sửa kỹ năng" : "Thêm kỹ năng"}>
+      {formOpen && (
+        <Popup open onOpenChange={(next) => { if (!next) close(); }} title={editing ? "Sửa kỹ năng" : "Thêm kỹ năng"} locked={busy}>
+      <form className="skill-form" onSubmit={(e) => void submit(e)} aria-label={editing ? "Sửa kỹ năng" : "Thêm kỹ năng"} aria-busy={busy}>
         <label>
           Mã
           <input required maxLength={20} value={draft.code} disabled={!canWrite || busy} onChange={(e) => setDraft({ ...draft, code: e.target.value })} />
@@ -265,25 +318,23 @@ function SkillsEditor({ classroom, curriculum, canWrite, denied, reload, onCurri
           <input type="checkbox" checked={draft.taught} disabled={!canWrite || busy} onChange={(e) => setDraft({ ...draft, taught: e.target.checked })} />
           Đã dạy
         </label>
+        {messages}
         <div className="form-actions">
           <button className="primary" disabled={!canWrite || busy}>
-            {editing ? "Lưu kỹ năng" : "Thêm kỹ năng"}
+            {busy ? "Đang lưu…" : editing ? "Lưu kỹ năng" : "Thêm kỹ năng"}
           </button>
-          {editing && (
-            <button type="button" onClick={() => { setEditing(null); setDraft(emptySkill); }}>
-              Huỷ sửa
-            </button>
-          )}
+          <button type="button" disabled={busy} onClick={close}>
+            Huỷ
+          </button>
         </div>
       </form>
-      {conflict && (
-        <ConflictNotice label="Tải lại kỹ năng" onReload={() => void reload().then(() => setConflict(false))} />
+        </Popup>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {!formOpen && messages}
       {curriculum.skills.length === 0 ? (
         <p className="muted">Chưa có kỹ năng nào.</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="data-table">
             <thead>
               <tr>
@@ -305,7 +356,7 @@ function SkillsEditor({ classroom, curriculum, canWrite, denied, reload, onCurri
                     <button disabled={!canWrite || busy} onClick={() => void send(skill.id, { ...skill, taught: !skill.taught })}>
                       {skill.taught ? "Đánh dấu chưa dạy" : "Đánh dấu đã dạy"}
                     </button>
-                    <button disabled={!canWrite || busy} onClick={() => { setEditing(skill.id); setDraft({ ...skill }); }}>
+                    <button aria-haspopup="dialog" disabled={!canWrite || busy} onClick={() => open(skill.id, { ...skill })}>
                       Sửa
                     </button>
                     <button disabled={!canWrite || busy} onClick={() => void send(skill.id, { ...skill, archived: !skill.archived })}>
@@ -331,6 +382,7 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
   const [items, setItems] = useState<Material[] | null>(null);
   const [draft, setDraft] = useState<MaterialDraft>(empty);
   const [editing, setEditing] = useState<Material | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -357,9 +409,9 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
       setItems((list) => [...(list ?? []).filter((x) => x.id !== saved.id), saved].sort((a, b) => a.title.localeCompare(b.title, "vi")));
       setConflict(false);
       if (reset) {
-        setEditing(null);
-        setDraft(empty);
-      }
+        toast.success(editing ? "Đã lưu học liệu." : "Đã thêm học liệu.");
+        close();
+      } else toast.success("Đã duyệt học liệu.");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setConflict(true);
       else setError(errorText(e, "Không thể lưu học liệu. Nội dung đang nhập được giữ nguyên."));
@@ -373,11 +425,41 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
     return s ? `${s.code} · ${s.name}` : "Kỹ năng không còn trong chương trình";
   };
   const shown = (items ?? []).filter((x) => !filter || x.skillId === filter);
+  function open(material: Material | null) {
+    setError("");
+    setConflict(false);
+    setEditing(material);
+    setDraft(
+      material
+        ? { skillId: material.skillId, title: material.title, content: material.content, minutes: material.minutes, difficulty: material.difficulty }
+        : empty,
+    );
+    setFormOpen(true);
+  }
+  function close() {
+    setFormOpen(false);
+    setEditing(null);
+    setDraft(empty);
+  }
+  // Messages about the form stay in the popup while it is open; approving reports in the page.
+  const messages = (
+    <>
+      {conflict && (
+        <div className="full-row">
+          <ConflictNotice label="Tải lại học liệu" onReload={() => void load().then(() => setConflict(false))} />
+        </div>
+      )}
+      {error && <p className="error full-row" role="alert">{error}</p>}
+    </>
+  );
   return (
     <div className="stack">
+      {formOpen && (
+        <Popup open variant="side" onOpenChange={(next) => { if (!next) close(); }} title={editing ? "Sửa học liệu" : "Thêm học liệu"} locked={busy}>
       <form
-        className="card form-grid"
+        className="form-grid"
         aria-label={editing ? "Sửa học liệu" : "Thêm học liệu"}
+        aria-busy={busy}
         onSubmit={(e) => {
           e.preventDefault();
           void act(
@@ -386,7 +468,6 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
           );
         }}
       >
-        <h2>{editing ? "Sửa học liệu" : "Thêm học liệu"}</h2>
         {editing?.status === "approved" && (
           <p className="notice full-row">Sửa nội dung học liệu đã duyệt sẽ đưa học liệu về dự thảo để duyệt lại.</p>
         )}
@@ -422,27 +503,24 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
             ))}
           </select>
         </label>
+        {messages}
         <div className="full-row form-actions">
           <button className="primary" disabled={!canWrite || busy || !active.length}>
-            {editing ? "Lưu học liệu" : "Thêm học liệu"}
+            {busy ? "Đang lưu…" : editing ? "Lưu học liệu" : "Thêm học liệu"}
           </button>
-          {editing && (
-            <button type="button" onClick={() => { setEditing(null); setDraft(empty); }}>
-              Huỷ sửa
-            </button>
-          )}
+          <button type="button" disabled={busy} onClick={close}>
+            Huỷ
+          </button>
         </div>
-        {!active.length && <p className="hint full-row">Thêm kỹ năng trong chương trình lớp trước.</p>}
-        {conflict && (
-          <div className="full-row">
-            <ConflictNotice label="Tải lại học liệu" onReload={() => void load().then(() => setConflict(false))} />
-          </div>
-        )}
-        {error && <p className="error full-row" role="alert">{error}</p>}
       </form>
+        </Popup>
+      )}
       <section className="card" aria-label="Kho học liệu">
         <div className="card-heading">
           <h2>Kho học liệu</h2>
+          <button type="button" className="primary" aria-haspopup="dialog" disabled={!canWrite || busy || !active.length} onClick={() => open(null)}>
+            Thêm học liệu
+          </button>
           <label>
             Lọc theo kỹ năng
             <select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -455,7 +533,9 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
             </select>
           </label>
         </div>
-        {items === null && <p role="status">Đang tải…</p>}
+        {!active.length && <p className="hint">Thêm kỹ năng trong chương trình lớp trước khi thêm học liệu.</p>}
+        {!formOpen && messages}
+        {items === null && <Loading />}
         {items && shown.length === 0 && <p className="muted">Chưa có học liệu.</p>}
         <ul className="item-list">
           {shown.map((m) => (
@@ -474,13 +554,7 @@ function MaterialsTab({ classroom, curriculum, canWrite, denied }: Shared) {
                     Duyệt học liệu
                   </button>
                 )}
-                <button
-                  disabled={!canWrite || busy}
-                  onClick={() => {
-                    setEditing(m);
-                    setDraft({ skillId: m.skillId, title: m.title, content: m.content, minutes: m.minutes, difficulty: m.difficulty });
-                  }}
-                >
+                <button aria-haspopup="dialog" disabled={!canWrite || busy} onClick={() => open(m)}>
                   Sửa
                 </button>
               </div>
@@ -523,7 +597,7 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
         {error} <button onClick={() => void load()}>Tải lại</button>
       </p>
     );
-  if (!profile) return <p role="status">Đang tải…</p>;
+  if (!profile) return <Loading />;
   const rule = profile.rule!;
   return (
     <div className="stack">
