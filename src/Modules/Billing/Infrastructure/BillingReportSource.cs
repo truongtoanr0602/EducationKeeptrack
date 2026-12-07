@@ -40,7 +40,9 @@ public sealed class BillingReportSource(IBillingRepository repository, BillingDa
         if ((recipient?.Version ?? 0) != snapshot.RecipientVersion) throw new ReportSourceChangedException();
         if (recipient is null) return new("manual", null, null, amount, "", ["Chưa cấu hình thông tin thanh toán. Vui lòng liên hệ giáo viên."]);
         var content = $"HP{scope.Month:yyyyMM}{scope.StudentId:N}"[..24]; byte[]? qr = null;
-        try { qr = await generator.GenerateAsync(new(recipient.BankBin, recipient.BankName, recipient.AccountNo, recipient.AccountName, recipient.StaticQr is not null, recipient.Version), amount, content, ct); }
+        if (recipient.QrMode == "static" && QrImages.IsPng(recipient.StaticQr))
+            return new("static", recipient.StaticQr, snapshot.Recipient, amount, content, ["Mã QR tĩnh không kèm số tiền; vui lòng nhập đúng số tiền và nội dung chuyển khoản."]);
+        try { qr = await generator.GenerateAsync(new(recipient.BankBin, recipient.BankName, recipient.AccountNo, recipient.AccountName, recipient.StaticQr is not null, recipient.Version, recipient.QrMode), amount, content, ct); }
         catch (HttpRequestException) { } catch (IOException) { } catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
         if (QrImages.IsPng(qr)) return new("vietqr", qr, snapshot.Recipient, amount, content, []);
         if (QrImages.IsPng(recipient.StaticQr)) return new("static", recipient.StaticQr, snapshot.Recipient, amount, content, ["QR động không khả dụng; kiểm tra số tiền khi dùng QR tĩnh."]);

@@ -6,6 +6,7 @@ type Sample = {
   amountVnd: string;
   content: string;
   qrKind: "vietqr" | "static" | "manual";
+  qrMode?: "vietqr" | "static";
   qrDataUrl: string | null;
 };
 
@@ -103,7 +104,9 @@ export function SampleQr({
             alt="QR tĩnh của ngân hàng"
           />
           <figcaption role="status">
-            Chưa tạo được QR theo số tiền, nên đây là QR tĩnh bạn đã tải lên,{" "}
+            {sample.qrMode === "static"
+              ? "Bạn đã chọn QR tĩnh: đây là ảnh QR bạn tải lên, "
+              : "Chưa tạo được QR theo số tiền, nên đây là QR tĩnh bạn đã tải lên, "}
             <strong>không kèm số tiền</strong>.
           </figcaption>
         </figure>

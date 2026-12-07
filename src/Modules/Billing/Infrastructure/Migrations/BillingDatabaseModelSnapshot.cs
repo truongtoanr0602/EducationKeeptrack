@@ -164,6 +164,11 @@ namespace Billing.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("QrMode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<byte[]>("StaticQr")
                         .HasColumnType("bytea");
 
@@ -173,7 +178,10 @@ namespace Billing.Infrastructure.Migrations
 
                     b.HasKey("OwnerId");
 
-                    b.ToTable("PaymentRecipient", "billing");
+                    b.ToTable("PaymentRecipient", "billing", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentRecipient_QrMode", "\"QrMode\" IN ('vietqr', 'static') AND (\"QrMode\" = 'vietqr' OR \"StaticQr\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("EducationKeeptrack.Billing.Domain.PaymentReview", b =>

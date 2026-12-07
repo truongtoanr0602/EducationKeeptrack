@@ -5,13 +5,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EducationKeeptrack.Billing.Application;
 
-public record RecipientInput(string BankBin, string BankName, string AccountNo, string AccountName, string? StaticQrBase64, long Version);
-public record RecipientView(string BankBin, string BankName, string AccountNo, string AccountName, bool HasStaticQr, long Version);
+/// <summary>QrMode null keeps the saved mode ("vietqr" for a new recipient).</summary>
+public record RecipientInput(string BankBin, string BankName, string AccountNo, string AccountName, string? StaticQrBase64, long Version, string? QrMode = null);
+public record RecipientView(string BankBin, string BankName, string AccountNo, string AccountName, bool HasStaticQr, long Version, string QrMode = "vietqr");
 public record TransferInput(Guid StudentId, string Month, long Version, long RecipientVersion);
 public record TransferView(string BankBin, string BankName, string AccountNo, string AccountName, string AmountVnd,
-    string Content, string QrKind, string? QrDataUrl, string? StaticQrDataUrl, long Version, long RecipientVersion);
+    string Content, string QrKind, string? QrDataUrl, string? StaticQrDataUrl, long Version, long RecipientVersion, string QrMode = "vietqr");
 public record SampleQrInput(string? AmountVnd);
-public record SampleQrView(string AmountVnd, string Content, string QrKind, string? QrDataUrl);
+public record SampleQrView(string AmountVnd, string Content, string QrKind, string? QrDataUrl, string QrMode = "vietqr");
 public interface IVietQrGenerator
 {
     Task<byte[]?> GenerateAsync(RecipientView recipient, string amountVnd, string content, CancellationToken ct);
@@ -39,6 +40,7 @@ public sealed class PaymentQrService(BillingDatabase db, PaymentService payments
             catch (FormatException) { errors["staticQrBase64"] = ["Ảnh QR không hợp lệ."]; }
             if (image is not null && !QrImages.IsPng(image)) errors["staticQrBase64"] = ["Chọn ảnh PNG hợp lệ, tối đa 1 MB."];
         }
+        if (input.QrMode is not (null or "vietqr" or "static")) errors["qrMode"] = ["Chọn cách thanh toán: VietQR hoặc QR tĩnh."];
         if (errors.Count > 0) return new(null, BillingFailure.Invalid, Errors: errors);
         // Serializes both first creation and replacement for this teacher.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -52,6 +54,10 @@ public sealed class PaymentQrService(BillingDatabase db, PaymentService payments
         // null preserves the current image only for an unchanged recipient; empty removes it.
         if (input.StaticQrBase64 is null && sameAccount) image = recipient.StaticQr;
         recipient.StaticQr = image;
+        var mode = input.QrMode ?? recipient.QrMode;
+        if (mode == "static" && image is null)
+            return new(null, BillingFailure.Invalid, Errors: new() { ["staticQrBase64"] = ["Chế độ QR tĩnh cần ảnh QR ngân hàng. Tải ảnh QR lên hoặc chọn VietQR."] });
+        recipient.QrMode = mode;
         recipient.Version++;
         await db.SaveChangesAsync(ct); await transaction.CommitAsync(ct);
         return new(View(recipient));
@@ -69,14 +75,12 @@ public sealed class PaymentQrService(BillingDatabase db, PaymentService payments
             return Stale();
         if (student.TotalDebtVnd == "0") return new(null, BillingFailure.Invalid, Errors: new() { ["amount"] = ["Không còn dư nợ; không tạo yêu cầu chuyển khoản."] });
         var content = $"HP{input.Month.Replace("-", "")}{input.StudentId:N}"[..24];
-        var qr = await TryGenerateAsync(View(recipient), student.TotalDebtVnd, content, ct);
-        var kind = QrImages.IsPng(qr) ? "vietqr" : QrImages.IsPng(recipient.StaticQr) ? "static" : "manual";
-        qr = kind == "vietqr" ? qr : kind == "static" ? recipient.StaticQr : null;
+        var (kind, qr) = await ChooseAsync(recipient, student.TotalDebtVnd, content, ct);
         var after = await payments.ReportAsync(owner, classId, input.Month, ct);
         var current = await db.Set<PaymentRecipient>().AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == owner, ct);
         if (after.Value?.Status != "ready" || after.Value.Version != before.Value.Version || current?.Version != recipient.Version) return Stale();
         return new(new TransferView(recipient.BankBin, recipient.BankName, recipient.AccountNo, recipient.AccountName,
-            student.TotalDebtVnd, content, kind, DataUrl(qr), QrImages.IsPng(recipient.StaticQr) ? DataUrl(recipient.StaticQr) : null, before.Value.Version, recipient.Version));
+            student.TotalDebtVnd, content, kind, DataUrl(qr), QrImages.IsPng(recipient.StaticQr) ? DataUrl(recipient.StaticQr) : null, before.Value.Version, recipient.Version, recipient.QrMode));
     }
     // Fixed ASCII text that fits the 25 characters VietQR allows; the sample never refers to a student or a debt.
     public const string SampleContent = "EKT QR MAU";
@@ -93,10 +97,20 @@ public sealed class PaymentQrService(BillingDatabase db, PaymentService payments
             return new(null, BillingFailure.Invalid, Errors: new() { ["amountVnd"] = ["Nhập số tiền là số nguyên đồng dương, tối đa 13 chữ số."] });
         var recipient = await db.Set<PaymentRecipient>().AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == owner, ct);
         if (recipient is null) return new(null, BillingFailure.Invalid, Errors: new() { ["recipient"] = ["Chưa cấu hình tài khoản nhận tiền."] });
-        var qr = await TryGenerateAsync(View(recipient), amount, SampleContent, ct);
-        var kind = QrImages.IsPng(qr) ? "vietqr" : QrImages.IsPng(recipient.StaticQr) ? "static" : "manual";
-        qr = kind == "vietqr" ? qr : kind == "static" ? recipient.StaticQr : null;
-        return new(new SampleQrView(amount, SampleContent, kind, DataUrl(qr)));
+        var (kind, qr) = await ChooseAsync(recipient, amount, SampleContent, ct);
+        return new(new SampleQrView(amount, SampleContent, kind, DataUrl(qr), recipient.QrMode));
+    }
+
+    /// <summary>
+    /// The QR to show: the uploaded image when the teacher chose static mode; otherwise a VietQR with the amount,
+    /// falling back to the uploaded image and then to no image (the transfer details are always shown).
+    /// </summary>
+    private async Task<(string Kind, byte[]? Qr)> ChooseAsync(PaymentRecipient recipient, string amountVnd, string content, CancellationToken ct)
+    {
+        if (recipient.QrMode == "static" && QrImages.IsPng(recipient.StaticQr)) return ("static", recipient.StaticQr);
+        var qr = await TryGenerateAsync(View(recipient), amountVnd, content, ct);
+        if (QrImages.IsPng(qr)) return ("vietqr", qr);
+        return QrImages.IsPng(recipient.StaticQr) ? ("static", recipient.StaticQr) : ("manual", null);
     }
 
     private async Task<byte[]?> TryGenerateAsync(RecipientView recipient, string amountVnd, string content, CancellationToken ct)
@@ -108,7 +122,7 @@ public sealed class PaymentQrService(BillingDatabase db, PaymentService payments
     }
     private static string? DataUrl(byte[]? image) => image is null ? null : "data:image/png;base64," + Convert.ToBase64String(image);
     private static BillingResult<TransferView> Stale() => new(null, BillingFailure.Conflict, "Công nợ hoặc tài khoản đã thay đổi. Mã cũ lỗi thời; vui lòng tải lại và tạo mã mới.");
-    private static RecipientView View(PaymentRecipient r) => new(r.BankBin, r.BankName, r.AccountNo, r.AccountName, r.StaticQr is not null, r.Version);
+    private static RecipientView View(PaymentRecipient r) => new(r.BankBin, r.BankName, r.AccountNo, r.AccountName, r.StaticQr is not null, r.Version, r.QrMode);
 }
 
 public static class QrImages
