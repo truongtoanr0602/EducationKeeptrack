@@ -16,6 +16,7 @@ import {
   type ReserveRequest,
   type StudentReserve,
 } from "./reserve-api";
+import { formatDate } from "./format-date";
 
 const text = (e: unknown) =>
   e instanceof ApiError
@@ -31,11 +32,14 @@ export function Reserve({
   canWrite,
   onDenied,
   onChanged,
+  studentId,
 }: {
   classId: string;
   month: string;
   refreshToken: string;
   canWrite: boolean;
+  /** Show only this student; all students when omitted. */
+  studentId?: string | null;
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
@@ -81,17 +85,19 @@ export function Reserve({
           <p className="notice" data-testid="reserve-policy">
             {report.policy.message}
           </p>
-          {report.students.map((student) => (
-            <StudentReserveCard
-              key={student.studentId}
-              classId={classId}
-              student={student}
-              version={report.version}
-              canWrite={canWrite}
-              onDenied={onDenied}
-              onChanged={changed}
-            />
-          ))}
+          {report.students
+            .filter((student) => !studentId || student.studentId === studentId)
+            .map((student) => (
+              <StudentReserveCard
+                key={student.studentId}
+                classId={classId}
+                student={student}
+                version={report.version}
+                canWrite={canWrite}
+                onDenied={onDenied}
+                onChanged={changed}
+              />
+            ))}
         </>
       )}
     </section>
@@ -124,7 +130,7 @@ function StudentReserveCard({
         trong bảo lưu {money(student.reservedVnd)} · Có thể xét bảo lưu tối đa{" "}
         {money(student.availableVnd)}
       </p>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table>
           <caption>Nguồn tiền đã thu</caption>
           <thead>
@@ -141,7 +147,7 @@ function StudentReserveCard({
           <tbody>
             {student.sources.map((s) => (
               <tr key={s.receiptId}>
-                <td>{s.receivedOn}</td>
+                <td>{formatDate(s.receivedOn)}</td>
                 <td>{s.note ?? "—"}</td>
                 <td>{money(s.collectedVnd)}</td>
                 <td>{money(s.usedVnd)}</td>
@@ -431,7 +437,10 @@ function RequestCard({
         <p>
           Lấy từ:{" "}
           {request.sources
-            .map((s) => `khoản nhận ${s.receivedOn} (${money(s.amountVnd)})`)
+            .map(
+              (s) =>
+                `khoản nhận ${formatDate(s.receivedOn)} (${money(s.amountVnd)})`,
+            )
             .join("; ")}
         </p>
       )}

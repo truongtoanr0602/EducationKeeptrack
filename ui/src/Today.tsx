@@ -17,6 +17,7 @@ import {
   type TodaySession,
   type TodayView,
 } from "./today-api";
+import { formatDate } from "./format-date";
 
 const TodayCalendar = lazy(() => import("./TodayCalendar"));
 
@@ -327,7 +328,7 @@ export function Today({ me }: { me: Me }) {
         <div>
           <span className="eyebrow">BUỔI DẠY</span>
           <h1>Hôm nay</h1>
-          {current && <p>{current}</p>}
+          {current && <p>{formatDate(current)}</p>}
         </div>
       </div>
       <div className="today-nav" role="group" aria-label="Chọn ngày">
