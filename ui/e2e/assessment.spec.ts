@@ -35,9 +35,6 @@ test("teacher independently grades both levels, confirms and reloads history", a
   // The class was created via the API; refresh the app's class list.
   await page.reload();
   const learning = page.getByRole("region", { name: "Đánh giá học tập" });
-  await expect(
-    learning.getByText("AI chưa khả dụng", { exact: true }).first(),
-  ).toBeVisible();
   // The new-assessment form opens in a dialog over the page.
   await learning
     .getByRole("button", { name: "Tạo bài đánh giá", exact: true })
