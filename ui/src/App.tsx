@@ -77,6 +77,7 @@ import {
   type Route,
 } from "./router";
 import { Loading } from "./ui/loading";
+import { useScrollStrip } from "./ui/scroll-strip";
 
 const emptyDraft: CreateClassDraft = { name: "", subject: "", description: "" };
 
@@ -489,11 +490,7 @@ export function App() {
             </button>
           </div>
         </header>
-        {route.name === "class" && current && (
-          <div className="section-tabs">
-            <SectionNav route={route} label="Chuyển màn hình lớp" />
-          </div>
-        )}
+        {route.name === "class" && current && <SectionTabs route={route} />}
         <main className="workspace" id="screen" tabIndex={-1}>
           <Suspense fallback={<Loading />}>
             {route.name !== "account" && <ServiceNotice access={me.access} />}
@@ -632,6 +629,17 @@ export function App() {
           />
         </Suspense>
       )}
+    </div>
+  );
+}
+
+// On a phone the class sections scroll sideways above the screen; the current one is kept in view.
+function SectionTabs({ route }: { route: Extract<Route, { name: "class" }> }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useScrollStrip(strip, route.section);
+  return (
+    <div className="section-tabs scroll-strip" ref={strip}>
+      <SectionNav route={route} label="Chuyển màn hình lớp" />
     </div>
   );
 }

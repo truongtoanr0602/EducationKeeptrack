@@ -144,6 +144,9 @@
 /* margin:auto inside the flex column would shrink-wrap the screen to wide nowrap rows (tab strips). */
 .shell-main > .workspace {
   width: 100%;
+  /* Centred across only: in the column flex of .shell-main, margin:auto also centred short pages vertically,
+     so the heading jumped by a hundred pixels or more between a short tab and a long one. */
+  margin: 0 auto;
 }
 .workspace:focus {
   outline: none;

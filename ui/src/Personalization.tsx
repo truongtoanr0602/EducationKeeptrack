@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useScrollStrip } from "./ui/scroll-strip";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
 import { Login } from "./Login";
@@ -55,6 +56,8 @@ export function Personalization({ classroom, me, area, tab: requested }: { class
   const tabs: { id: ClassTab; label: string }[] = program ? programTabs : personalTabs;
   // Without a tab in the link: exams once the class has a curriculum, otherwise the lessons tab to import one.
   const tab: ClassTab = requested ?? (program ? (curriculum && !curriculum.configured ? "lessons" : "exams") : "materials");
+  const strip = useRef<HTMLUListElement>(null);
+  useScrollStrip(strip, `${area}/${tab}`);
   return (
     <section className="panel personalization" aria-label={program ? "Chương trình và kiểm tra" : "Cá nhân hoá học tập"}>
       <p className="lead">
@@ -63,7 +66,7 @@ export function Personalization({ classroom, me, area, tab: requested }: { class
           : "Học liệu theo kỹ năng và kế hoạch ôn tập tuần do giáo viên duyệt."}
       </p>
       <nav aria-label={program ? "Mục chương trình và kiểm tra" : "Mục cá nhân hoá"}>
-        <ul className="tabs">
+        <ul className="tabs scroll-strip" ref={strip}>
           {tabs.map((item) => (
             <li key={item.id}>
               <a href={classHref(classroom.id, area, item.id)} aria-current={tab === item.id ? "page" : undefined}>

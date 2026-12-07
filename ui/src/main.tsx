@@ -5,6 +5,7 @@ import "./styles.css";
 import { trackChromeSize } from "./chrome-size";
 import { Toaster } from "sonner";
 import { Loading } from "./ui/loading";
+import { ErrorBoundary } from "./ui/error-boundary";
 
 // Students open an exam by link (#/lam-bai/<token>) without an account (ADR 0006): that page never loads the
 // teacher shell or asks who is signed in.
@@ -24,12 +25,14 @@ trackChromeSize();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <Toaster position="top-center" richColors closeButton duration={3500} />
-    {examToken ? (
-      <Suspense fallback={<Loading />}>
-        <ExamTake token={examToken} />
-      </Suspense>
-    ) : (
-      <App />
-    )}
+    <ErrorBoundary>
+      {examToken ? (
+        <Suspense fallback={<Loading />}>
+          <ExamTake token={examToken} />
+        </Suspense>
+      ) : (
+        <App />
+      )}
+    </ErrorBoundary>
   </React.StrictMode>,
 );
