@@ -63,10 +63,31 @@ export function Popup({
 }: PopupProps) {
   const desktop = useDesktop();
   const hidden = suspended ? { display: "none" } : undefined;
+  // Once something is typed or chosen in the popup, reloading or closing the tab asks first: the page behind is
+  // inert, so those are the only ways out that would silently drop the input.
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!open) setDirty(false);
+  }, [open]);
+  useEffect(() => {
+    if (!open || !dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [open, dirty]);
   const body = (
     <>
       {description && <p className={descriptionClass}>{description}</p>}
-      <div className="popup-body mt-4">{children}</div>
+      <div
+        className="popup-body mt-4"
+        onInput={() => setDirty(true)}
+        onChange={() => setDirty(true)}
+      >
+        {children}
+      </div>
       {footer && (
         <div
           className={cn(
