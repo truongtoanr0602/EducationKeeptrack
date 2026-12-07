@@ -17,6 +17,8 @@ import {
   type StudentReserve,
 } from "./reserve-api";
 import { formatDate } from "./format-date";
+import { toast } from "sonner";
+import { Popup } from "./ui/popup";
 
 const text = (e: unknown) =>
   e instanceof ApiError
@@ -119,6 +121,8 @@ function StudentReserveCard({
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestLocked, setRequestLocked] = useState(false);
   const hasMoney = BigInt(student.collectedVnd) > 0n;
   if (!hasMoney && student.requests.length === 0) return null;
   return (
@@ -193,13 +197,32 @@ function StudentReserveCard({
         </div>
       ))}
       {canWrite && BigInt(student.availableVnd) > 0n && (
-        <RequestForm
-          classId={classId}
-          studentId={student.studentId}
-          max={student.availableVnd}
-          onDenied={onDenied}
-          onSaved={onChanged}
-        />
+        <button type="button" onClick={() => setRequestOpen(true)}>
+          Ghi đề nghị bảo lưu
+        </button>
+      )}
+      {requestOpen && (
+        <Popup
+          open
+          onOpenChange={(next) => {
+            if (!next) setRequestOpen(false);
+          }}
+          title={`Đề nghị bảo lưu nghỉ ốm: ${student.name}`}
+          locked={requestLocked}
+        >
+          <RequestForm
+            classId={classId}
+            studentId={student.studentId}
+            max={student.availableVnd}
+            onDenied={onDenied}
+            onLockChange={setRequestLocked}
+            onSaved={() => {
+              toast.success("Đã ghi đề nghị bảo lưu.");
+              setRequestOpen(false);
+              onChanged();
+            }}
+          />
+        </Popup>
       )}
       {!canWrite && (
         <p className="notice">
@@ -216,12 +239,15 @@ function RequestForm({
   studentId,
   max,
   onDenied,
+  onLockChange,
   onSaved,
 }: {
   classId: string;
   studentId: string;
   max: string;
   onDenied: (error: ApiError) => void;
+  // Keeps the popup open while a request may already have committed, so the retry reuses its idempotency key.
+  onLockChange?: (locked: boolean) => void;
   onSaved: () => void;
 }) {
   const [from, setFrom] = useState(today);
@@ -290,14 +316,18 @@ function RequestForm({
     }
   }
   const locked = busy || uncertain;
+  useEffect(() => {
+    onLockChange?.(locked);
+    return () => onLockChange?.(false);
+  }, [locked, onLockChange]);
   return (
     <form
       className="roster-form"
       aria-label="Ghi đề nghị bảo lưu"
       onSubmit={submit}
       noValidate
+      aria-busy={busy}
     >
-      <h5>Ghi đề nghị bảo lưu nghỉ ốm</h5>
       <p>
         Tối đa {money(max)} (tiền đã thu, chưa dùng và chưa nằm trong bảo lưu
         hoặc đề nghị khác).

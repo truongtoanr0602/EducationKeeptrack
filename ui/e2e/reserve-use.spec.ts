@@ -41,13 +41,18 @@ test("teacher deducts an approved reserve from the next month, reverses it and c
   await expect(balance).toContainText("Đã duyệt 450.000");
   await expect(balance).toContainText("Còn lại 450.000");
 
-  const form = panel.getByRole("form", { name: "Khấu trừ bảo lưu vào học phí" });
+  // The deduction form opens in a dialog; the page behind it is inert until it closes.
+  await panel.getByRole("button", { name: "Khấu trừ bảo lưu vào học phí", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /^Khấu trừ bảo lưu/ });
+  const form = dialog.getByRole("form", { name: "Khấu trừ bảo lưu vào học phí" });
   await form.getByLabel("Kỳ học phí").selectOption("2026-11");
   await form.getByLabel("Số tiền khấu trừ (đồng)").fill("500001");
   await form.getByRole("button", { name: "Khấu trừ", exact: true }).click();
   await expect(form.getByRole("alert")).toContainText("tối đa 500000");
   await form.getByLabel("Số tiền khấu trừ (đồng)").fill("450000");
   await form.getByRole("button", { name: "Khấu trừ", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("Đã khấu trừ bảo lưu vào học phí.")).toBeVisible();
   await expect(balance).toContainText("Đã khấu trừ vào học phí 450.000");
   await expect(balance).toContainText("Còn lại 0");
   await expect(panel.getByRole("list", { name: "Các lần khấu trừ bảo lưu" })).toContainText("Kỳ 11/2026");
