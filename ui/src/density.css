@@ -758,3 +758,26 @@
   margin: 0;
   color: #3b4660;
 }
+
+/* ui/scroll-strip.ts: a sideways-scrolling row of tabs fades out at an edge that hides more tabs. */
+.scroll-strip {
+  scrollbar-width: none;
+}
+.scroll-strip::-webkit-scrollbar {
+  display: none;
+}
+.scroll-strip[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+.scroll-strip[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+.scroll-strip[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+}
