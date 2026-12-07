@@ -22,7 +22,16 @@ public static class LearningModule
         if (config is not null) services.Configure<LearningStorageOptions>(config.GetSection("Learning"));
         services.AddSingleton<PhotoTokens>();
         services.AddSingleton<ILearningPhotoStore, S3LearningPhotoStore>();
-        services.AddScoped<IAiGradingEngine, SimulationAiGradingEngine>();
+        var aiGrading = config?.GetSection("Learning:AiGrading");
+        if (aiGrading is not null) services.Configure<AiGradingOptions>(aiGrading);
+        if (string.IsNullOrWhiteSpace(aiGrading?["ApiKey"]))
+            services.AddScoped<IAiGradingEngine, SimulationAiGradingEngine>();
+        else
+        {
+            services.AddKeyedSingleton("grading", new Anthropic.AnthropicClient { ApiKey = aiGrading["ApiKey"] });
+            services.AddScoped<IAiGradingEngine>(sp => new ClaudeAiGradingEngine(
+                sp.GetRequiredKeyedService<Anthropic.AnthropicClient>("grading"), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiGradingOptions>>()));
+        }
         services.AddScoped<ILearningRepository, LearningRepository>();
         services.AddScoped<LearningService>();
         services.AddScoped<ICurriculumRepository, CurriculumRepository>();

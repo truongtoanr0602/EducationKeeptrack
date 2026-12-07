@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   base64Bytes,
+  centreSquare,
+  cropToPngBase64,
   ImageRejected,
+  needsCrop,
   QR_ACCEPT,
+  readPicture,
   toPngBase64,
 } from "./png-image";
+import { QrCropper } from "./QrCropper";
 import { api, ApiError } from "./api";
 import { Popup } from "./ui/popup";
 import { money } from "./tuition-api";
@@ -23,6 +28,8 @@ export type Recipient = {
   accountNo: string;
   accountName: string;
   hasStaticQr: boolean;
+  /** "vietqr": a code with the amount per request (the static image is a fallback). "static": always the uploaded image. */
+  qrMode: "vietqr" | "static";
   version: number;
 };
 type Transfer = Recipient & {
@@ -55,6 +62,7 @@ export function RecipientSettings({
     bankName: "",
     accountNo: "",
     accountName: "",
+    qrMode: "vietqr" as Recipient["qrMode"],
     version: 0,
   });
   const [saved, setSaved] = useState<Recipient | null>(null);
@@ -66,8 +74,12 @@ export function RecipientSettings({
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [hasQr, setHasQr] = useState(false);
+  // The last picture chosen, kept so the teacher can crop it again; `required` when it is not usable as it is.
+  const [picture, setPicture] = useState<ImageBitmap | null>(null);
+  const [cropping, setCropping] = useState<{ required: boolean } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   function apply(r: Recipient) {
-    setDraft(r);
+    setDraft({ ...r, qrMode: r.qrMode ?? "vietqr" });
     setSaved(r);
     setHasQr(r.hasStaticQr);
     setImage(null);
@@ -103,7 +115,10 @@ export function RecipientSettings({
     saved.bankName !== draft.bankName ||
     saved.accountNo !== draft.accountNo ||
     saved.accountName !== draft.accountName.trim() ||
+    (saved.qrMode ?? "vietqr") !== draft.qrMode ||
     image !== null;
+  // What the server will hold after saving: a new picture, the kept one, or none ("" removes it).
+  const willHaveQr = image ? true : image === "" ? false : hasQr;
   const locked = !canWrite || busy || !loaded;
   const fieldError = (key: string) =>
     errors[key] && (
@@ -131,6 +146,9 @@ export function RecipientSettings({
           const found = accountErrors(draft);
           if (manual && !draft.bankName.trim())
             found.bankName = "Nhập tên ngân hàng.";
+          if (draft.qrMode === "static" && !willHaveQr)
+            found.staticQrBase64 =
+              "Chế độ QR tĩnh cần ảnh QR ngân hàng. Tải ảnh QR lên hoặc chọn VietQR.";
           setErrors(found);
           if (Object.keys(found).length) return;
           setBusy(true);
@@ -142,6 +160,7 @@ export function RecipientSettings({
                 bankName: draft.bankName.trim(),
                 accountName: draft.accountName.trim(),
                 staticQrBase64: image,
+                qrMode: draft.qrMode,
               }),
             );
           } catch (e) {
@@ -263,27 +282,65 @@ export function RecipientSettings({
           hàng.
         </small>
         {fieldError("accountName")}
+        <fieldset className="qr-mode" disabled={locked}>
+          <legend>Cách thanh toán hiển thị cho phụ huynh</legend>
+          <label>
+            <input
+              type="radio"
+              name="qr-mode"
+              value="vietqr"
+              checked={draft.qrMode === "vietqr"}
+              onChange={() => setDraft({ ...draft, qrMode: "vietqr" })}
+            />
+            VietQR: tạo mã kèm đúng số tiền và nội dung cho từng học sinh
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="qr-mode"
+              value="static"
+              checked={draft.qrMode === "static"}
+              onChange={() => setDraft({ ...draft, qrMode: "static" })}
+            />
+            QR tĩnh: luôn dùng ảnh QR ngân hàng bạn tải lên (phụ huynh tự nhập số tiền)
+          </label>
+        </fieldset>
+        <small className="hint">
+          {draft.qrMode === "vietqr"
+            ? "Nếu không tạo được VietQR, hệ thống dùng QR tĩnh (nếu có) hoặc chỉ hiện thông tin chuyển khoản."
+            : "QR tĩnh không kèm số tiền; số tiền và nội dung chuyển khoản vẫn được ghi rõ bên cạnh mã."}
+        </small>
         <label>
-          QR ngân hàng tĩnh (PNG hoặc JPG, tối đa 1 MB)
+          QR ngân hàng tĩnh (PNG, JPG hoặc WebP; ảnh không vuông sẽ phải cắt)
           <input
+            ref={fileInput}
             type="file"
             accept={QR_ACCEPT}
             disabled={!canWrite || busy}
+            aria-invalid={!!errors.staticQrBase64 || undefined}
+            aria-describedby="recipient-staticQrBase64-error"
             onChange={async (e) => {
               const input = e.target;
               const file = input.files?.[0];
               if (!file) return;
               setBusy(true);
               try {
-                const data = await toPngBase64(file);
-                if (base64Bytes(data) > 1048576) {
-                  setError(
-                    "Ảnh sau khi đổi sang PNG vượt 1 MB. Chọn ảnh QR nhỏ hơn.",
-                  );
-                  input.value = "";
+                const bitmap = await readPicture(file);
+                picture?.close();
+                setPicture(bitmap);
+                if (needsCrop(bitmap.width, bitmap.height)) {
+                  setCropping({ required: true });
                   return;
                 }
+                // A square PNG is kept byte for byte; anything else is redrawn as PNG.
+                let data = await toPngBase64(file);
+                if (base64Bytes(data) > 1048576)
+                  data = await cropToPngBase64(
+                    bitmap,
+                    centreSquare(bitmap.width, bitmap.height),
+                  );
                 setImage(data);
+                setErrors((current) => ({ ...current, staticQrBase64: "" }));
                 setError("");
               } catch (error) {
                 setError(
@@ -298,6 +355,16 @@ export function RecipientSettings({
             }}
           />
         </label>
+        {fieldError("staticQrBase64")}
+        {picture && image && (
+          <button
+            type="button"
+            disabled={!canWrite || busy}
+            onClick={() => setCropping({ required: false })}
+          >
+            Cắt lại ảnh QR
+          </button>
+        )}
         {(hasQr || image) && (
           <p>
             Đã có QR tĩnh riêng tư. Khi đổi người nhận, hãy tải QR tương ứng.
@@ -331,6 +398,23 @@ export function RecipientSettings({
         </div>
       </form>
       {error && <p role="alert">{error}</p>}
+      {cropping && picture && (
+        <QrCropper
+          bitmap={picture}
+          required={cropping.required}
+          onDone={(png) => {
+            setImage(png);
+            setErrors((current) => ({ ...current, staticQrBase64: "" }));
+            setError("");
+            setCropping(null);
+          }}
+          onCancel={() => {
+            // An uncropped picture that is not square cannot be used.
+            if (cropping.required && fileInput.current) fileInput.current.value = "";
+            setCropping(null);
+          }}
+        />
+      )}
       <SampleQr
         disabled={!canWrite || busy || !saved || dirty}
         reason={
@@ -371,6 +455,22 @@ export function PaymentQr({
   const [imageFailed, setImageFailed] = useState(false);
   const [useStatic, setUseStatic] = useState(false);
   const generation = useRef(0);
+  // The teacher chose the static QR: it is the code, not a fallback, so no error notice.
+  const chosenStatic =
+    transfer?.qrMode === "static" && transfer.qrKind === "static";
+  // VietQR was wanted but is not usable: the notice explains it and carries the static QR when there is one.
+  const fallback =
+    !!transfer &&
+    !chosenStatic &&
+    (transfer.qrKind !== "vietqr" || imageFailed || useStatic);
+  const fallbackQr =
+    fallback && !imageFailed
+      ? useStatic
+        ? transfer!.staticQrDataUrl
+        : transfer!.qrKind === "static"
+          ? transfer!.qrDataUrl
+          : null
+      : null;
   useEffect(() => {
     generation.current++;
     setTransfer(null);
@@ -473,18 +573,35 @@ export function PaymentQr({
             {transfer && (
               <>
                 <p>
-                  {transfer.qrKind === "vietqr" && !imageFailed && !useStatic
-                    ? "VietQR có số tiền và nội dung"
-                    : (transfer.qrKind === "static" || useStatic) &&
-                        !imageFailed
-                      ? "QR tĩnh — tự nhập số tiền và nội dung"
-                      : "Chuyển khoản thủ công — tự nhập đầy đủ thông tin"}
+                  {chosenStatic && !imageFailed
+                    ? "QR tĩnh của ngân hàng — phụ huynh tự nhập số tiền và nội dung"
+                    : !fallback
+                      ? "VietQR có số tiền và nội dung"
+                      : fallbackQr
+                        ? "QR tĩnh — tự nhập số tiền và nội dung"
+                        : "Chuyển khoản thủ công — tự nhập đầy đủ thông tin"}
                 </p>
-                {transfer.qrKind !== "vietqr" || imageFailed || useStatic ? (
-                  <p role="alert">
-                    Không có VietQR dùng được. Kiểm tra người nhận, tự nhập đúng
-                    số tiền và nội dung bên dưới.
-                  </p>
+                {fallback || (chosenStatic && imageFailed) ? (
+                  <div role="alert" className="qr-fallback">
+                    <p>
+                      Không có VietQR dùng được. Kiểm tra người nhận, tự nhập
+                      đúng số tiền và nội dung bên dưới.
+                    </p>
+                    {fallbackQr && (
+                      <figure>
+                        <img
+                          className="payment-qr"
+                          src={fallbackQr}
+                          alt="QR ngân hàng tĩnh"
+                          onError={() => setImageFailed(true)}
+                        />
+                        <figcaption>
+                          Dùng tạm QR tĩnh của ngân hàng:{" "}
+                          <strong>không kèm số tiền</strong>.
+                        </figcaption>
+                      </figure>
+                    )}
+                  </div>
                 ) : null}
                 <div className="vietqr-card">
                   <div className="vietqr-head">
@@ -494,25 +611,18 @@ export function PaymentQr({
                     </span>
                     <small>Quét mã bằng ứng dụng ngân hàng</small>
                   </div>
-                  {transfer.qrDataUrl && !imageFailed && (
+                  {!fallback && transfer.qrDataUrl && !imageFailed && (
                     <img
                       className="payment-qr"
-                      src={
-                        useStatic
-                          ? transfer.staticQrDataUrl!
-                          : transfer.qrDataUrl
-                      }
+                      src={transfer.qrDataUrl}
                       alt={
-                        transfer.qrKind === "vietqr" && !useStatic
-                          ? "VietQR chuyển khoản"
-                          : "QR ngân hàng tĩnh"
+                        chosenStatic
+                          ? "QR ngân hàng tĩnh"
+                          : "VietQR chuyển khoản"
                       }
                       onError={() => {
-                        if (
-                          transfer.qrKind === "vietqr" &&
-                          !useStatic &&
-                          transfer.staticQrDataUrl
-                        )
+                        // A broken VietQR falls back to the static QR, shown in the notice above.
+                        if (!chosenStatic && transfer.staticQrDataUrl)
                           setUseStatic(true);
                         else setImageFailed(true);
                       }}

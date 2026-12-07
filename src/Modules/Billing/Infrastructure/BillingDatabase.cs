@@ -36,6 +36,8 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
         recipient.Property(x => x.OwnerId).HasMaxLength(450);
         recipient.Property(x => x.BankBin).HasMaxLength(6); recipient.Property(x => x.BankName).HasMaxLength(100);
         recipient.Property(x => x.AccountNo).HasMaxLength(19); recipient.Property(x => x.AccountName).HasMaxLength(50);
+        recipient.Property(x => x.QrMode).HasMaxLength(10);
+        recipient.ToTable(t => t.HasCheckConstraint("CK_PaymentRecipient_QrMode", "\"QrMode\" IN ('vietqr', 'static') AND (\"QrMode\" = 'vietqr' OR \"StaticQr\" IS NOT NULL)"));
         recipient.Property(x => x.Version).IsConcurrencyToken();
         var ledger = model.Entity<TuitionLedger>(); ledger.HasKey(x => x.ClassId); ledger.Property(x => x.ClassId).ValueGeneratedNever();
         ledger.Property(x => x.OwnerId).HasMaxLength(450); ledger.Property(x => x.Version).IsConcurrencyToken(); ledger.HasIndex(x => x.NeedsRefresh);

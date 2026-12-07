@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -26,7 +27,7 @@ public sealed class ReportStorageUnavailableTests(TestApplication app) : IClassF
             Bucket = bucket, AccessKey = new string('0', 32), SecretKey = new string('0', 64)
         };
         using var failedHost = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.AddSingleton<IReportObjectStore>(new S3ReportStore(Options.Create(settings)))));
+            services.AddSingleton<IReportObjectStore>(new S3ReportStore(Options.Create(settings), NullLogger<S3ReportStore>.Instance))));
         var (owner, path, _, _, email) = await ReportingFixture.Setup(app);
         using (owner)
         using (var client = failedHost.CreateClient())
@@ -63,7 +64,7 @@ public sealed class ReportStorageUnavailableTests(TestApplication app) : IClassF
     {
         // Use the real adapter with missing configuration, not a successful in-memory storage replacement.
         using var host = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-            services.AddSingleton<IReportObjectStore>(new S3ReportStore(Options.Create(new ReportingOptions())))));
+            services.AddSingleton<IReportObjectStore>(new S3ReportStore(Options.Create(new ReportingOptions()), NullLogger<S3ReportStore>.Instance))));
         var (setup, path, _, _, email) = await ReportingFixture.Setup(app);
         setup.Dispose();
         using var client = host.CreateClient();

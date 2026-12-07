@@ -19,7 +19,15 @@ public static class ReportingModule
     {
         services.AddDbContext<ReportingDatabase>(o => o.UseNpgsql(connection, p => p.MigrationsHistoryTable("__EFMigrationsHistory", "reporting")));
         services.AddScoped<IReportingRepository, ReportingRepository>(); services.AddScoped<DraftService>(); services.AddScoped<ReportSourceCoordinator>(); services.AddScoped<PreviewService>(); services.AddScoped<ExportService>(); services.AddScoped<ExportFreshnessService>();
-        services.AddScoped<IAiCommentEngine, SimulationAiCommentEngine>();
+        var aiComment = config.GetSection("Reporting:AiComment");
+        services.Configure<AiCommentOptions>(aiComment);
+        if (string.IsNullOrWhiteSpace(aiComment["ApiKey"]))
+            services.AddScoped<IAiCommentEngine, SimulationAiCommentEngine>();
+        else
+        {
+            services.AddSingleton(new Anthropic.AnthropicClient { ApiKey = aiComment["ApiKey"] });
+            services.AddScoped<IAiCommentEngine, ClaudeAiCommentEngine>();
+        }
         services.Configure<ReportingOptions>(config.GetSection("Reporting"));
         services.AddSingleton<DownloadTokens>(); services.AddScoped<DownloadService>();
         services.AddSingleton<IReportHtmlTemplate, ReportHtmlTemplate>(); services.AddSingleton<IReportPdfRenderer, ChromiumPdfRenderer>(); services.AddSingleton<IReportObjectStore, S3ReportStore>();

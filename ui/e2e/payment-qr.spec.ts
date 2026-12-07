@@ -113,6 +113,7 @@ test("recipient preview and QR modes retain manual instructions without recordin
     await page.request.get("/api/billing/recipient")
   ).json();
   let kind = "vietqr";
+  let mode = "vietqr";
   let brokenImage = false;
   await page.route("**/transfer-request", (route) =>
     route.fulfill({
@@ -123,6 +124,7 @@ test("recipient preview and QR modes retain manual instructions without recordin
         amountVnd: "700000",
         content: "HP202610AN",
         qrKind: kind,
+        qrMode: mode,
         staticQrDataUrl:
           "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZWQAAAAASUVORK5CYII=",
         qrDataUrl: brokenImage
@@ -153,6 +155,10 @@ test("recipient preview and QR modes retain manual instructions without recordin
         : "Chuyển khoản thủ công — tự nhập đầy đủ thông tin",
     );
     await expect(qr.getByRole("alert")).toContainText("tự nhập đúng số tiền");
+    // The static QR sits inside the notice that VietQR is not usable.
+    await expect(
+      qr.getByRole("alert").getByRole("img", { name: "QR ngân hàng tĩnh" }),
+    ).toHaveCount(fallback === "static" ? 1 : 0);
     await expect(qr).toContainText("Số tiền chuyển: 700.000");
     await expect(qr).toContainText("Người nhận: NGUYEN VAN AN");
     await expect(qr).toContainText("Nội dung: HP202610AN");
@@ -167,10 +173,28 @@ test("recipient preview and QR modes retain manual instructions without recordin
     .click();
   await expect(qr).toContainText("QR tĩnh — tự nhập số tiền và nội dung");
   await expect(
-    qr.getByRole("img", { name: "QR ngân hàng tĩnh" }),
+    qr.getByRole("alert").getByRole("img", { name: "QR ngân hàng tĩnh" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(qr).toHaveCount(0);
+  // The teacher chose the static QR: it is the code itself, with no error notice.
+  kind = "static";
+  mode = "static";
+  brokenImage = false;
+  await request
+    .getByRole("button", { name: "Tạo yêu cầu chuyển khoản" })
+    .click();
+  await expect(qr).toContainText(
+    "QR tĩnh của ngân hàng — phụ huynh tự nhập số tiền và nội dung",
+  );
+  await expect(qr.getByRole("alert")).toHaveCount(0);
+  await expect(
+    qr.getByRole("img", { name: "QR ngân hàng tĩnh" }),
+  ).toBeVisible();
+  await expect(qr).toContainText("Số tiền chuyển: 700.000");
+  await page.keyboard.press("Escape");
+  await expect(qr).toHaveCount(0);
+  mode = "vietqr";
   await payments
     .getByRole("button", { name: "Tải lại công nợ", exact: true })
     .click();
