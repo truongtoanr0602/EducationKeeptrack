@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor GV as Giáo viên
+  participant UI as Giao diện
+  participant CL as Classroom API
+  participant CDB as schema classroom
+  participant D as ClassroomChangeDispatcher
+  participant BH as Billing module
+  participant BW as BillingWorker
+  participant BDB as schema billing
+  GV->>UI: Điểm danh,<br/>bấm Lưu
+  UI->>CL: PUT .../sessions/{sid}/attendance<br/>(CSRF, version)
+  CL->>CDB: Attendance + SessionChange<br/>trong 1 transaction
+  CL-->>UI: 200 (version mới)
+  loop mỗi 2 giây
+    D->>CDB: Lấy thay đổi chưa gửi<br/>theo thứ tự version
+    D->>BH: IClassroomChangeHandler<br/>.HandleAsync
+    BH->>BDB: Ghi Inbox,<br/>Ledger.NeedsRefresh
+    D->>CDB: Đặt DispatchedAt
+  end
+  loop mỗi 2 giây
+    BW->>BDB: Tìm lớp NeedsRefresh
+    BW->>BDB: Tính lại phí theo đơn giá hiệu lực,<br/>tăng Ledger.Version, ghi Outbox
+  end
+  GV->>UI: Mở trang<br/>Hóa đơn
+  UI->>BH: GET .../payments
+  Note over UI: status = ready → hiển thị số nợ mới

@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor GV as Giáo viên
+  actor HS as Học sinh
+  participant UI as Giao diện
+  participant EX as Learning: ExamService
+  participant ET as Learning: ExamTake API
+  participant DB as schema learning
+  GV->>UI: Tạo đề (số câu theo mức độ, kỹ năng)
+  UI->>EX: POST /exams → ExamGenerator rút câu
+  EX->>DB: Lưu Exam (draft) + ExamItems
+  GV->>UI: Mở đề
+  UI->>EX: POST /exams/{id}/open
+  EX->>DB: Tạo ExamSeats (mã riêng từng em), PublicToken
+  EX-->>UI: Đường link #/lam-bai/{token} + mã
+  HS->>ET: Mở link, chọn tên, nhập mã: POST /join
+  ET->>DB: Kiểm tra mã (khóa sau nhiều lần sai), bắt đầu lượt làm
+  loop mỗi câu
+    HS->>ET: PUT /attempt/answers/{order}
+    ET->>DB: Lưu đáp án (giới hạn 300 lượt/phút)
+  end
+  HS->>ET: POST /attempt/submit (hoặc tự nộp khi hết giờ)
+  ET->>DB: Chấm tự động trắc nghiệm, đếm câu tự luận chờ chấm
+  GV->>UI: Chấm tự luận, Đóng đề, Xác nhận kết quả
+  UI->>EX: POST /close, /confirm
+  EX->>DB: Ghi kết quả theo kỹ năng (SkillResults) → hồ sơ năng lực

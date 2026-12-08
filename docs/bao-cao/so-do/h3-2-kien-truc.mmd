@@ -1,0 +1,18 @@
+flowchart TB
+  B["Trình duyệt giáo viên / học sinh<br/>React + Vite · máy tính & điện thoại"]
+  subgraph VPS["VPS Ubuntu · Docker Compose"]
+    N["ui: nginx — TLS, file tĩnh, proxy /api"]
+    subgraph H["backend: ASP.NET Core .NET 10 — Modular Monolith"]
+      direction LR
+      I["Identity"] ~~~ SA["ServiceAccess"] ~~~ C["Classroom"] ~~~ BL["Billing"] ~~~ L["Learning"] ~~~ R["Reporting"]
+    end
+    CT["Contracts: interface & DTO dùng chung giữa các module<br/>Outbox + tiến trình nền (Dispatcher, BillingWorker)"]
+    DB[("PostgreSQL 18<br/>mỗi module một schema")]
+  end
+  S3[("Cloudflare R2 (S3)<br/>PDF báo cáo, ảnh bài làm")]
+  SMTP["SMTP — email xác minh"]
+  B -->|HTTPS| N --> H
+  H --- CT
+  H --> DB
+  H -->|PDF, ảnh| S3
+  H -->|email| SMTP

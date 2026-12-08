@@ -1,0 +1,16 @@
+flowchart TD
+  A([Bắt đầu]) --> B[Giáo viên tick các em còn nợ trên trang Hóa đơn]
+  B --> C[Bấm 'Ghi nhận đã thu đủ n', nhập ngày nhận, ghi chú]
+  C --> D{Còn em chưa xử lý?}
+  D -- Không --> Z[Hiện tổng kết x/n, bỏ tick các em đã ghi]
+  Z --> END([Kết thúc])
+  D -- Có --> E[Đọc lại công nợ lớp của em đó<br/>lấy version mới]
+  E --> F{Lớp sẵn sàng và số nợ<br/>không đổi từ lúc tick?}
+  F -- Không --> G[Đánh dấu 'Bỏ qua' kèm lý do] --> D
+  F -- Có --> H[Tạo khóa chống lặp cho em, POST khoản thu<br/>số tiền = số còn nợ]
+  H --> I{Kết quả}
+  I -- 2xx --> J[Đánh dấu 'Đã ghi nhận'] --> D
+  I -- 4xx (409...) --> G
+  I -- Mất phản hồi / 5xx --> K[Dừng, khóa popup,<br/>đánh dấu 'Chưa rõ']
+  K --> L[Giáo viên bấm 'Thử lại']
+  L --> M[Gửi lại với CÙNG khóa chống lặp<br/>server trả khoản thu cũ, không ghi trùng] --> J
