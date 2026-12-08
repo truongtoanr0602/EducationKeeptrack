@@ -82,7 +82,7 @@ Sticky bars (top bar, tab bar, save bar) must never cover content or the focused
 | Destructive or irreversible action | In-app confirm dialog that names the object and the consequence. `window.confirm` is never used. |
 | Loading over 300 ms | Skeleton bars in the shape of the content. The submit button shows a spinner and is disabled. |
 | Empty list | Illustration-free empty state: one sentence plus the primary action ("Chưa có lớp nào · Tạo lớp đầu tiên"). |
-| Server messages | `api.ts` shows ProblemDetails `detail`, then `title`, then `message`. A generic sentence appears only when the server gives none. |
+| Server messages | `api.ts` (`errorText`) shows `message`, then ProblemDetails `detail`, then the joined field `errors`, then a `title` only when it is Vietnamese (ASP.NET's default titles are English). When the server says nothing, the sentence depends on the status (403, 404, 409, 413, 429, 5xx). |
 
 Toast copy pattern: **past-tense verb + object + amount/name**, for example "Đã ghi 500.000 đ cho Châu" or "Đã huỷ phiếu 01/12 của An".
 
