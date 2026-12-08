@@ -39,6 +39,45 @@ function fetchCsrf(): Promise<string> {
 }
 const csrfExpired = "Phiên biểu mẫu đã hết hạn. Vui lòng thử lại.";
 
+type ErrorBody = {
+  message?: string;
+  detail?: string;
+  title?: string;
+  errors?: Record<string, string[]>;
+} & Record<string, unknown>;
+
+// What the teacher reads when a request fails (design-system MASTER §6). The server's own Vietnamese text wins:
+// `message`, then a ProblemDetails `detail`, then the field messages of a ValidationProblem joined together, then
+// a `title` the server wrote in Vietnamese (ASP.NET's default titles are English and are skipped). Only when the
+// server says nothing is a sentence chosen from the status code.
+export function errorText(status: number, body: ErrorBody, fallback?: string): string {
+  const text = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : undefined;
+  const fields = body.errors
+    ? [...new Set(Object.values(body.errors).flat().filter(Boolean))].join(" ")
+    : "";
+  const title = text(body.title);
+  return (
+    text(body.message) ??
+    text(body.detail) ??
+    (text(fields) ||
+      (title && /[^\u0000-\u007f]/.test(title) ? title : undefined) ||
+      fallback ||
+      statusText(status))
+  );
+}
+
+function statusText(status: number): string {
+  if (status === 401) return "Phiên đã hết hạn. Vui lòng đăng nhập lại.";
+  if (status === 403) return "Tài khoản của bạn không có quyền thực hiện thao tác này.";
+  if (status === 404) return "Không tìm thấy dữ liệu. Có thể dữ liệu đã bị xoá; hãy tải lại trang.";
+  if (status === 409) return "Dữ liệu vừa được thay đổi ở nơi khác. Hãy tải lại rồi thử lại.";
+  if (status === 413) return "Tệp quá lớn. Hãy chọn tệp nhỏ hơn.";
+  if (status === 429) return "Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.";
+  if (status >= 500) return "Máy chủ đang gặp sự cố. Dữ liệu chưa được lưu; vui lòng thử lại sau ít phút.";
+  return "Không thể hoàn tất yêu cầu. Vui lòng thử lại.";
+}
+
 async function send(
   path: string,
   method: string,
@@ -81,19 +120,8 @@ export async function api<T>(
     if (response.ok) clearCache();
   }
   if (!response.ok) {
-    const error = (await response.json().catch(() => ({}))) as {
-      message?: string;
-      errors?: Record<string, string[]>;
-    } & Record<string, unknown>;
-    throw new ApiError(
-      response.status,
-      error.message ??
-        (response.status === 401
-          ? "Phiên đã hết hạn. Vui lòng đăng nhập lại."
-          : "Không thể hoàn tất yêu cầu. Vui lòng thử lại."),
-      error.errors,
-      error,
-    );
+    const error = (await response.json().catch(() => ({}))) as ErrorBody;
+    throw new ApiError(response.status, errorText(response.status, error), error.errors, error);
   }
   return response.status === 204
     ? (undefined as T)
@@ -123,8 +151,13 @@ export async function upload<T>(path: string, file: Blob, fileName: string): Pro
   }
   if (response.ok) clearCache();
   if (!response.ok) {
-    const error = (await response.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> } & Record<string, unknown>;
-    throw new ApiError(response.status, error.message ?? "Không thể tải tệp lên. Vui lòng thử lại.", error.errors, error);
+    const error = (await response.json().catch(() => ({}))) as ErrorBody;
+    throw new ApiError(
+      response.status,
+      errorText(response.status, error, response.status < 500 ? "Không thể tải tệp lên. Vui lòng thử lại." : undefined),
+      error.errors,
+      error,
+    );
   }
   return (await response.json()) as T;
 }
