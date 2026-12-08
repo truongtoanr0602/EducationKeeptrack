@@ -1,8 +1,9 @@
 :root {
-  font-family: Manrope, system-ui, sans-serif;
-  color: #0d1c2f;
-  background: #f8f9ff;
+  font-family: var(--font-sans);
+  color: var(--color-foreground);
+  background: var(--color-background);
   font-synthesis: none;
+  font-variant-numeric: tabular-nums;
   line-height: 1.6;
 }
 * {
@@ -13,20 +14,20 @@ body {
 }
 h1,
 h2 {
-  font-family: Literata, Georgia, serif;
-  font-weight: 500;
-  line-height: 1.25;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 h1 {
-  font-size: 2.5rem;
-  margin: 0.7rem 0;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+  margin: 0.5rem 0;
 }
 h2 {
-  font-size: 1.65rem;
-  margin: 0.7rem 0;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3rem);
+  margin: 0.6rem 0;
 }
 p {
-  color: #444651;
+  color: var(--color-muted-foreground);
 }
 button,
 input,
@@ -41,29 +42,29 @@ a {
 }
 /* :where keeps this at element specificity so class-styled links keep their own hover colors. */
 a:where(:hover) {
-  color: #00236f;
+  color: var(--color-primary);
 }
 button {
   min-height: 44px;
   border: 1px solid #c5c5d3;
   border-radius: 8px;
   background: white;
-  color: #00236f;
+  color: var(--color-primary);
   padding: 0.65rem 1.2rem;
   font-weight: 700;
   cursor: pointer;
 }
 button:hover {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
 }
 button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 .primary {
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
-  border-color: #00236f;
+  border-color: var(--color-primary);
 }
 .primary:hover {
   background: #1e3a8a;
@@ -91,7 +92,7 @@ textarea {
   border: 1px solid #757682;
   border-radius: 7px;
   background: #fff;
-  color: #0d1c2f;
+  color: var(--color-foreground);
 }
 textarea {
   resize: vertical;
@@ -104,7 +105,7 @@ select {
   border: 1px solid #757682;
   border-radius: 7px;
   background: #fff;
-  color: #0d1c2f;
+  color: var(--color-foreground);
 }
 select:disabled {
   opacity: 0.6;
@@ -140,7 +141,7 @@ textarea[aria-invalid="true"] {
   min-height: 100dvh;
 }
 .login-intro {
-  background: #00236f;
+  background: var(--color-primary);
   color: white;
   padding: clamp(2rem, 7vw, 7rem);
   display: flex;
@@ -180,11 +181,11 @@ header {
   gap: 1rem;
   padding: 1.2rem 3rem;
   background: #fff;
-  border-bottom: 1px solid #e2e7f2;
+  border-bottom: 1px solid var(--color-border);
 }
 .brand {
-  font-family: Literata, Georgia, serif;
-  color: #00236f;
+  font-weight: 700;
+  color: var(--color-primary);
   font-size: 1.35rem;
   text-decoration: none;
 }
@@ -220,7 +221,7 @@ header {
 }
 .class-card {
   background: white;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 1.7rem;
   min-height: 220px;
@@ -229,8 +230,8 @@ header {
 }
 .subject {
   display: inline-block;
-  color: #00236f;
-  background: #eff4ff;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
   border-radius: 6px;
   padding: 0.25rem 0.6rem;
   font-size: 0.75rem;
@@ -255,7 +256,7 @@ header {
   font-size: 0.9rem;
 }
 .notice {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
   border: 1px solid #d5e3fd;
   padding: 1rem;
   border-radius: 8px;
@@ -276,7 +277,7 @@ dialog {
   max-width: calc(100% - 2rem);
   max-height: calc(100dvh - 2rem);
   overflow: auto;
-  color: #0d1c2f;
+  color: var(--color-foreground);
   box-shadow: 0 20px 90px #00236f33;
 }
 dialog::backdrop {
@@ -300,7 +301,7 @@ dialog::backdrop {
   margin-top: 1.8rem;
 }
 .hint {
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 .roster {
   margin-top: 2rem;
@@ -369,7 +370,7 @@ dialog::backdrop {
 }
 .enrollment-status.stopped {
   background: #eceef2;
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 .schedule-slot {
   border: 1px solid #b9becc;
@@ -494,7 +495,7 @@ dialog::backdrop {
   border: 1px solid #c5c5d3;
   border-radius: 999px;
   background: #fff;
-  color: #00236f;
+  color: var(--color-primary);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -517,8 +518,8 @@ dialog::backdrop {
   color: #fff;
 }
 .attendance-choice.unmarked input:checked + span {
-  background: #eff4ff;
-  border-color: #00236f;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 .attendance-absence {
   display: grid;
@@ -809,7 +810,7 @@ small {
   border: 0;
 }
 .muted {
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 .schedule-entry {
   border: 1px solid #b9becc;
@@ -836,9 +837,9 @@ small {
   border-radius: 999px;
 }
 .chip[aria-pressed="true"] {
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
-  border-color: #00236f;
+  border-color: var(--color-primary);
 }
 .time-row {
   display: grid;
@@ -899,8 +900,8 @@ small {
   font-weight: 700;
   font-size: 0.8rem;
   padding: 0.35rem 0;
-  background: #eff4ff;
-  color: #00236f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 .week-hours {
   position: relative;
@@ -909,7 +910,7 @@ small {
   position: absolute;
   right: 0.25rem;
   font-size: 0.65rem;
-  color: #555968;
+  color: var(--color-muted-foreground);
   transform: translateY(-0.45em);
 }
 .week-col {
@@ -927,7 +928,7 @@ small {
   padding: 2px 3px;
   overflow: hidden;
   border-radius: 4px;
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
   font-size: 0.65rem;
   line-height: 1.2;
@@ -970,8 +971,8 @@ small {
   height: 2.8rem;
 }
 .month-preview th {
-  background: #eff4ff;
-  color: #00236f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 .month-preview td.out {
   color: #9aa0b0;
@@ -986,7 +987,7 @@ small {
 }
 .session-time {
   display: block;
-  color: #00236f;
+  color: var(--color-primary);
   font-weight: 700;
 }
 .slot-list li {
@@ -1030,10 +1031,10 @@ small {
 }
 .bank-picker li span {
   font-size: 0.78rem;
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 .bank-picker li.active {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
 }
 .bank-picker li.other {
   border-top: 1px solid #e3e6ee;
@@ -1047,7 +1048,7 @@ small {
   margin: 1rem 0;
 }
 .sample-qr figcaption {
-  color: #444651;
+  color: var(--color-muted-foreground);
   font-size: 0.9rem;
 }
 

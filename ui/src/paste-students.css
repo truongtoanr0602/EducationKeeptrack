@@ -24,8 +24,8 @@
   vertical-align: top;
 }
 .paste-students th {
-  background: #eff4ff;
-  color: #00236f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 .paste-students td span {
   display: block;
@@ -40,7 +40,7 @@
   padding-left: 1.2rem;
 }
 .paste-students .muted {
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 @media (max-width: 560px) {
   .paste-students th:first-child,

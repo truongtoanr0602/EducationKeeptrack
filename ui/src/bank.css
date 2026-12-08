@@ -90,7 +90,7 @@
 }
 .lesson-no {
   font-weight: 700;
-  color: #00236f;
+  color: var(--color-primary);
 }
 .lesson-codes {
   font-size: 0.85rem;
@@ -143,8 +143,8 @@
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
-  background: #eff4ff;
-  color: #00236f;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
 }
 .level-nhan_biet {
   background: #e7f5ec;
@@ -207,7 +207,7 @@
 }
 .question-preview p {
   margin: 0.4rem 0;
-  color: #0d1c2f;
+  color: var(--color-foreground);
 }
 .question-stem {
   white-space: pre-wrap;
@@ -253,7 +253,7 @@
   padding: 1rem;
   border: 1px solid #c5c5d3;
   border-radius: 8px;
-  background: #f8f9ff;
+  background: var(--color-background);
   display: grid;
   gap: 0.75rem;
 }
@@ -393,7 +393,7 @@ span.band {
   box-shadow: 0 2px 10px rgba(13, 28, 47, 0.06);
 }
 .take-lead {
-  color: #0d1c2f;
+  color: var(--color-foreground);
 }
 .take-names {
   list-style: none;
@@ -439,11 +439,11 @@ span.band {
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 1rem;
-  color: #444651;
+  color: var(--color-muted-foreground);
 }
 .take-timer {
   font-weight: 700;
-  color: #00236f;
+  color: var(--color-primary);
 }
 .take-timer.warn {
   color: #b3261e;
@@ -474,7 +474,7 @@ span.band {
 }
 .take-stem {
   font-size: 1.35rem;
-  color: #0d1c2f;
+  color: var(--color-foreground);
   line-height: 2.2;
   white-space: pre-wrap;
 }
@@ -498,9 +498,9 @@ span.band {
   max-width: 100%;
 }
 .take-options button.chosen {
-  background: #00236f;
+  background: var(--color-primary);
   color: white;
-  border-color: #00236f;
+  border-color: var(--color-primary);
 }
 .take-blank {
   min-width: 3.4rem;
@@ -513,7 +513,7 @@ span.band {
 }
 .take-blank.filled {
   border-style: solid;
-  color: #00236f;
+  color: var(--color-primary);
 }
 .take-blank.selected {
   outline: 3px solid #f0a020;
@@ -562,7 +562,7 @@ span.band {
   color: #9b1c38;
 }
 .take-key {
-  color: #444651;
+  color: var(--color-muted-foreground);
 }
 
 

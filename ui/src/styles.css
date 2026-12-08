@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Literata:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap&subset=vietnamese");
 /* Cascade order: the existing hand-written CSS (legacy) sits below Tailwind, so utility classes on the new
    popup components win over bare element rules such as "button" or "input". Tailwind's preflight reset is
    not imported: it would restyle every screen that has not been converted yet. */
@@ -10,6 +10,42 @@
 @import "./account.css" layer(legacy);
 @import "./density.css" layer(legacy);
 @import "./theme.css" layer(legacy);
+
+/* Design tokens (design-system/education-keeptrack/MASTER.md §2–4). Components use these semantic names, never raw
+   hex; Tailwind turns them into utilities such as bg-primary or text-muted-foreground. The legacy variables in
+   theme.css are aliases of these, so screens that are not converted yet follow the same palette. */
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-primary: #00236f;
+  --color-primary-hover: #0b2f86;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #e0e7f5;
+  --color-primary-soft-foreground: #00236f;
+  --color-accent: #b45309;
+  --color-accent-foreground: #ffffff;
+  --color-background: #f5f7fb;
+  --color-card: #ffffff;
+  --color-foreground: #0f172a;
+  --color-muted: #eef2f8;
+  --color-muted-foreground: #475569;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-warning-bg: #fef3c7;
+  --color-warning-fg: #92400e;
+  --color-success-bg: #dcfce7;
+  --color-success-fg: #166534;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fee2e2;
+  --color-info-bg: #e0f2fe;
+  --color-info-fg: #075985;
+  --color-toast-bg: #0f172a;
+  --color-toast-action: #fcd34d;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+  --shadow-card: 0 2px 8px rgb(15 23 42 / 0.07);
+  --shadow-float: 0 6px 16px rgb(0 0 0 / 0.2);
+}
 
 @layer components {
   .popup-overlay[data-state="open"] {

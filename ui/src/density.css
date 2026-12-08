@@ -14,7 +14,7 @@
   background: #fff;
   padding: 0.6rem 0;
   margin-bottom: 1rem;
-  border-bottom: 1px solid #e2e7f2;
+  border-bottom: 1px solid var(--color-border);
 }
 .sticky-heading h2 {
   margin: 0.1rem 0;
@@ -156,7 +156,7 @@
   border-left: 1px solid #c5c9d6;
 }
 .segmented button[aria-pressed="true"] {
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
 }
 .kpi-row {
@@ -168,7 +168,7 @@
 .kpi-row > p {
   margin: 0;
   padding: 0.6rem 0.8rem;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   background: #f8faff;
   font-size: 0.85rem;
@@ -195,7 +195,7 @@
   z-index: 3;
   background: #fff;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #e2e7f2;
+  border-bottom: 1px solid var(--color-border);
 }
 .monthly-reports {
   margin-top: 0.5rem;
@@ -210,7 +210,7 @@
   z-index: 3;
   background: #fff;
   padding: 0.6rem 0;
-  border-top: 1px solid #e2e7f2;
+  border-top: 1px solid var(--color-border);
   margin-top: 0.75rem;
 }
 .report-draft fieldset {
@@ -256,7 +256,7 @@
 }
 .pay-history {
   grid-column: 1 / -1;
-  border-top: 1px solid #e2e7f2;
+  border-top: 1px solid var(--color-border);
   padding-top: 0.5rem;
 }
 .pay-figures {
@@ -268,7 +268,7 @@
 .pay-figures > p {
   margin: 0;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   background: #f8faff;
   font-size: 0.85rem;
@@ -398,7 +398,7 @@
 .report-summary {
   margin: 0.75rem 0;
   padding: 0.6rem 0.9rem;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   background: #f8faff;
 }
@@ -455,7 +455,7 @@
   color: #1a3a8f;
 }
 .vietqr-head small {
-  color: #5b6577;
+  color: var(--color-muted-foreground);
 }
 .vietqr-card .payment-qr {
   display: block;
@@ -465,7 +465,7 @@
 .vietqr-amount {
   margin: 0.4rem 0 0.6rem;
   font-size: 0.95rem;
-  color: #5b6577;
+  color: var(--color-muted-foreground);
 }
 .vietqr-amount strong {
   display: block;
@@ -488,14 +488,14 @@
   gap: 0.5rem;
   margin: 0;
   font-size: 0.9rem;
-  color: #0d1c2f;
+  color: var(--color-foreground);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .vietqr-info p span {
   flex: none;
   min-width: 6.2rem;
-  color: #5b6577;
+  color: var(--color-muted-foreground);
   font-weight: 500;
 }
 
@@ -532,8 +532,8 @@
 }
 .session-list .session-item[aria-pressed="true"] {
   outline: none;
-  border-color: #00236f;
-  background: #eff4ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
   box-shadow: 0 0 0 2px rgb(0 35 111 / 0.18);
 }
 .session-item .si-day {
@@ -544,10 +544,10 @@
 }
 .session-item .si-day b {
   font-size: 1.35rem;
-  color: #00236f;
+  color: var(--color-primary);
 }
 .session-item small {
-  color: #5b6577;
+  color: var(--color-muted-foreground);
   font-weight: 500;
 }
 .session-item .si-main {
@@ -574,7 +574,7 @@
   color: #3b4660;
 }
 .si-badge.planned {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
   color: #1a3a8f;
 }
 .si-badge.held {
@@ -600,7 +600,7 @@
   margin: 0;
   padding: 2rem 1rem;
   text-align: center;
-  color: #5b6577;
+  color: var(--color-muted-foreground);
   border: 1px dashed #c5cbe0;
   border-radius: 12px;
   background: #fafbff;
@@ -658,8 +658,8 @@
   background: #fff;
 }
 .fee-row[aria-pressed="true"] {
-  border-color: #00236f;
-  background: #eff4ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
   box-shadow: 0 0 0 2px rgb(0 35 111 / 0.18);
 }
 .fee-row .fr-name {
@@ -671,14 +671,14 @@
   grid-area: fee;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #5b6577;
+  color: var(--color-muted-foreground);
 }
 .fee-row .fr-debt {
   grid-area: debt;
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
-  color: #5b6577;
+  color: var(--color-muted-foreground);
 }
 .fee-row .fr-debt.owes {
   color: #a12626;
@@ -710,7 +710,7 @@
   max-width: 640px;
 }
 .loading-label {
-  color: #5b6577;
+  color: var(--color-muted-foreground);
   font-size: 0.9rem;
 }
 .skeleton-bar {
@@ -788,7 +788,7 @@
   width: 24px;
   height: 24px;
   margin: 10px 0.5rem 10px 0;
-  accent-color: #00236f;
+  accent-color: var(--color-primary);
 }
 .bulk-bar {
   position: sticky;
@@ -802,7 +802,7 @@
   padding: 0.6rem 0.8rem;
   border: 1px solid #c5cbe0;
   border-radius: 12px;
-  background: #eff4ff;
+  background: var(--color-primary-soft);
 }
 .bulk-bar span {
   margin-right: auto;
@@ -819,7 +819,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.1rem 0.75rem;
   padding: 0.5rem 0.7rem;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
 }
 .bulk-who,
@@ -828,7 +828,7 @@
 }
 .bulk-who small,
 .bulk-status small {
-  color: #5b6577;
+  color: var(--color-muted-foreground);
 }
 .bulk-amount {
   font-weight: 700;

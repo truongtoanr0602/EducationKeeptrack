@@ -9,7 +9,7 @@
   left: -999px;
   top: 0.5rem;
   z-index: 50;
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
   padding: 0.6rem 1rem;
   border-radius: 8px;
@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: 1.25rem;
   padding: 1.5rem 1rem;
-  background: #00236f;
+  background: var(--color-primary);
   color: #dce1ff;
 }
 .sidebar .brand {
@@ -81,7 +81,7 @@
 }
 .nav-link[aria-current="page"] {
   background: #fff;
-  color: #00236f;
+  color: var(--color-primary);
 }
 .sidebar-class {
   border-top: 1px solid #1e3a8a;
@@ -176,18 +176,18 @@
   border: 1px solid #c5c5d3;
   border-radius: 8px;
   background: #fff;
-  color: #00236f;
+  color: var(--color-primary);
   font-weight: 700;
   text-decoration: none;
 }
 .button-link:hover {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
 }
 .button-link.primary:hover {
   background: #1e3a8a;
 }
 .button-link.primary {
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
 }
 .sr-only {
@@ -210,7 +210,7 @@
   gap: 0.3rem;
   padding: 0.3rem;
   margin: 0 0 1.5rem;
-  background: #eff4ff;
+  background: var(--color-primary-soft);
   border-radius: 10px;
   overflow-x: auto;
 }
@@ -219,7 +219,7 @@
   white-space: nowrap;
   padding: 0.6rem 1rem;
   border-radius: 8px;
-  color: #00236f;
+  color: var(--color-primary);
   font-weight: 700;
   text-decoration: none;
 }
@@ -233,7 +233,7 @@
 }
 .card {
   background: #fff;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 1.4rem;
   min-width: 0;
@@ -262,7 +262,7 @@
   grid-column: 1 / -1;
 }
 .rule-fields {
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -302,7 +302,7 @@
   border: 1px solid #757682;
   border-radius: 7px;
   background: #fff;
-  color: #0d1c2f;
+  color: var(--color-foreground);
   max-width: 100%;
 }
 .panel label > select,
@@ -344,12 +344,12 @@ label.inline input {
 .data-table td {
   text-align: left;
   padding: 0.65rem;
-  border-bottom: 1px solid #e2e7f2;
+  border-bottom: 1px solid var(--color-border);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 .data-table th {
-  color: #444651;
+  color: var(--color-muted-foreground);
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -397,7 +397,7 @@ label.inline input {
   justify-content: space-between;
   gap: 1rem;
   align-items: flex-start;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 1rem;
   flex-wrap: wrap;
@@ -427,7 +427,7 @@ label.inline input {
   gap: 0.35rem;
   justify-items: start;
   padding: 0.9rem;
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   min-width: 180px;
 }
@@ -442,7 +442,7 @@ label.inline input {
   font-size: 0.85rem;
 }
 .chips [aria-pressed="true"] {
-  background: #00236f;
+  background: var(--color-primary);
   color: #fff;
 }
 .plan-sessions {
@@ -467,7 +467,7 @@ label.inline input {
 .goal-card,
 .activity,
 .skill-map {
-  border: 1px solid #e2e7f2;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 1rem;
   min-width: 0;
@@ -478,7 +478,7 @@ label.inline input {
   margin-top: 0.6rem;
 }
 .session-block {
-  border-top: 1px solid #e2e7f2;
+  border-top: 1px solid var(--color-border);
   padding: 1rem 0;
   display: grid;
   gap: 0.8rem;
@@ -496,7 +496,7 @@ label.inline input {
   font-size: 0.85rem;
 }
 .load-list li {
-  background: #eff4ff;
+  background: var(--color-primary-soft);
   padding: 0.25rem 0.7rem;
   border-radius: 999px;
 }
@@ -529,7 +529,7 @@ label.inline input {
   width: 6rem;
 }
 .skill-student {
-  border-top: 1px solid #e2e7f2;
+  border-top: 1px solid var(--color-border);
   padding-top: 0.8rem;
   margin-top: 0.8rem;
 }
@@ -604,8 +604,8 @@ label.inline input {
   }
   .section-tabs {
     display: block;
-    background: #f8f9ff;
-    border-bottom: 1px solid #e2e7f2;
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
     overflow-x: auto;
   }
   .section-tabs .section-nav {
@@ -615,13 +615,13 @@ label.inline input {
     width: max-content;
   }
   .section-tabs .nav-link {
-    color: #00236f;
+    color: var(--color-primary);
     white-space: nowrap;
     min-height: 40px;
     padding: 0.45rem 0.8rem;
   }
   .section-tabs .nav-link[aria-current="page"] {
-    background: #00236f;
+    background: var(--color-primary);
     color: #fff;
   }
   .form-grid,
@@ -687,7 +687,7 @@ label.inline input {
   }
   .bottom-tabs a[aria-current="page"] {
     font-weight: 700;
-    color: var(--primary, #1d4ed8);
+    color: var(--color-primary);
   }
   /* Keep content and any sticky save bar clear of the tab bar. */
   .shell-main > .workspace {
@@ -762,7 +762,7 @@ label.inline input {
   display: grid;
   gap: 6px;
   font-weight: 700;
-  color: #555968;
+  color: var(--color-muted-foreground);
 }
 .setup-progress > div {
   height: 6px;
@@ -773,7 +773,7 @@ label.inline input {
 .setup-progress i {
   display: block;
   height: 100%;
-  background: var(--primary, #1d4ed8);
+  background: var(--color-primary);
 }
 .setup-actions {
   display: flex;
@@ -851,7 +851,7 @@ label.inline input {
   place-items: center;
   font-weight: 700;
   border: 2px solid #b9becc;
-  color: #555968;
+  color: var(--color-muted-foreground);
   background: #fff;
 }
 .service-steps .done .mark {
@@ -860,11 +860,11 @@ label.inline input {
   color: #fff;
 }
 .service-steps .current .mark {
-  border-color: var(--primary, #1d4ed8);
-  color: var(--primary, #1d4ed8);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 .service-steps .todo strong {
-  color: #555968;
+  color: var(--color-muted-foreground);
   font-weight: 600;
 }
 .service-steps .row-actions {
@@ -880,7 +880,7 @@ label.inline input {
 .learning-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .learning-nav a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong, #b9c3da);
-  border-radius: 999px; background: #fff; color: var(--brand, #00236f); font-weight: 600; text-decoration: none;
+  border-radius: 999px; background: #fff; color: var(--brand, var(--color-primary)); font-weight: 600; text-decoration: none;
 }
 .learning-nav a:hover { background: var(--surface-soft, #f4f6fc); }
-.learning-nav a[aria-current="page"] { background: var(--brand, #00236f); border-color: var(--brand, #00236f); color: #fff; }
+.learning-nav a[aria-current="page"] { background: var(--brand, var(--color-primary)); border-color: var(--brand, var(--color-primary)); color: #fff; }
