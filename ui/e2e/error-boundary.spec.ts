@@ -27,5 +27,5 @@ test("a screen that fails to download shows a message and a reload button, not a
 
   await page.unroute(billingCode);
   await page.getByRole("button", { name: "Tải lại trang" }).click();
-  await expect(page.getByRole("heading", { name: "Hóa đơn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Học phí", exact: true })).toBeVisible();
 });

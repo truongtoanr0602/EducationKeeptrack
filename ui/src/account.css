@@ -43,7 +43,7 @@
 .notice .primary {
   margin-top: 0.6rem;
 }
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .quota-fields {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -56,7 +56,7 @@ dialog.create-flow {
 .create-flow .create-steps .failed .state {
   color: #ba1a1a;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   dialog.create-flow {
     width: 100%;
     max-width: none;
@@ -69,7 +69,7 @@ dialog.create-flow {
 .create-flow .generate-row label {
   flex: 1 1 14rem;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   /* Thumb reach: the main action on top, one button per line, so no label is squeezed. */
   .create-flow .dialog-actions {
     flex-direction: column-reverse;

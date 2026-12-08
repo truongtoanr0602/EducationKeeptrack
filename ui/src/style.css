@@ -597,7 +597,7 @@ dialog::backdrop {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .session-range > *,
   .session-status-form > * {
     flex: 1 1 100%;
@@ -667,7 +667,7 @@ small {
     animation: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .login {
     display: block;
   }
@@ -945,7 +945,7 @@ small {
 .week-block-end {
   display: none;
 }
-@media (min-width: 761px) {
+@media (min-width: 768px) {
   .week-block-end {
     display: inline;
   }

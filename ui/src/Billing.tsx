@@ -20,7 +20,7 @@ const notReady: Record<string, string> = {
   "needs-review": "có tiền cần đối chiếu",
 };
 
-// "Hóa đơn": who still owes tuition across every class, with a one-step way to record money received.
+// "Học phí" (was "Hóa đơn"): who still owes tuition across every class, with a one-step way to record money received.
 // Corrections, reserves and QR instructions stay on the class tuition screen, linked from each row.
 export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const { canWrite, denied } = useAccess(me);
@@ -103,8 +103,8 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     <>
       <div className="page-heading compact">
         <div>
-          <span className="eyebrow">HỌC PHÍ</span>
-          <h1>Hóa đơn</h1>
+          <span className="eyebrow">MỌI LỚP</span>
+          <h1>Học phí</h1>
           <p>Học sinh còn nợ học phí ở mọi lớp.</p>
         </div>
       </div>

@@ -89,7 +89,7 @@ async function pick(page: Page, classId: string, names: string[]) {
 async function openBilling(page: Page) {
   await page.evaluate(() => (window.location.hash = "#/billing"));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hóa đơn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Học phí", exact: true })).toBeVisible();
   await page.getByLabel("Tháng", { exact: true }).fill(month);
 }
 

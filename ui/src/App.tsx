@@ -9,6 +9,8 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
+import { LogOut, Plus } from "lucide-react";
+import { QuickActions } from "./QuickActions";
 import type { CreateClassDraft } from "./CreateClass";
 import { Login } from "./Login";
 import { Today } from "./Today";
@@ -82,24 +84,15 @@ import { useScrollStrip } from "./ui/scroll-strip";
 
 const emptyDraft: CreateClassDraft = { name: "", subject: "", description: "" };
 
-// Four cross-class areas plus "Thêm" (account and service); see ADR 0005.
+// Five task-centred areas (design-system MASTER §7): one entry point per job, bottom tabs on a phone and a tablet,
+// a left sidebar from 1024px.
 type MainTab = "today" | "classes" | "billing" | "reports" | "account";
-const mainTabs: {
-  name: MainTab;
-  label: string;
-  short: string;
-  icon: string;
-}[] = [
-  { name: "today", label: "Hôm nay", short: "Hôm nay", icon: "☀" },
-  { name: "classes", label: "Lớp & học sinh", short: "Lớp", icon: "⌂" },
-  { name: "billing", label: "Hóa đơn", short: "Hóa đơn", icon: "₫" },
-  { name: "reports", label: "Báo cáo", short: "Báo cáo", icon: "▤" },
-  {
-    name: "account",
-    label: "Thêm · Tài khoản & dịch vụ",
-    short: "Thêm",
-    icon: "◈",
-  },
+const mainTabs: { name: MainTab; label: string; short: string }[] = [
+  { name: "today", label: "Hôm nay", short: "Hôm nay" },
+  { name: "classes", label: "Lớp học", short: "Lớp" },
+  { name: "billing", label: "Học phí", short: "Học phí" },
+  { name: "reports", label: "Báo cáo", short: "Báo cáo" },
+  { name: "account", label: "Tài khoản & dịch vụ", short: "Tôi" },
 ];
 
 export function App() {
@@ -113,7 +106,7 @@ export function App() {
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [resume, setResume] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [screen, setScreen] = useState<"login" | "register" | "forgot">(
     "login",
   );
@@ -184,9 +177,9 @@ export function App() {
       window.removeEventListener("keydown", activity);
     };
   }, [me]);
-  // Close the mobile menu and move focus to the new screen after navigation.
+  // Close the quick actions and move focus to the new screen after navigation.
   useEffect(() => {
-    setMenuOpen(false);
+    setQuickOpen(false);
     document.getElementById("screen")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [
@@ -404,7 +397,7 @@ export function App() {
           : route.name;
   return (
     <div
-      className={`app-shell${menuOpen ? " menu-open" : ""}${route.name === "setup" ? " setup-mode" : ""}`}
+      className={`app-shell${route.name === "setup" ? " setup-mode" : ""}`}
     >
       <a className="skip-link" href="#screen">
         Bỏ qua điều hướng
@@ -460,14 +453,6 @@ export function App() {
       </aside>
       <div className="shell-main">
         <header className="topbar">
-          <button
-            className="menu-button"
-            aria-expanded={menuOpen}
-            aria-label="Mở menu"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            ☰
-          </button>
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
             {route.name === "class" ? (
               <a href={href({ name: "classes" })}>Lớp học</a>
@@ -485,11 +470,15 @@ export function App() {
               </>
             )}
           </nav>
-          <div className="topbar-account">
-            <button disabled={loggingOut} onClick={() => void logout()}>
-              Đăng xuất
+          {me.access.canWrite && (
+            <button
+              type="button"
+              className="quick-top primary"
+              onClick={() => setQuickOpen(true)}
+            >
+              <Plus size={18} aria-hidden="true" /> Tạo nhanh
             </button>
-          </div>
+          )}
         </header>
         {route.name === "class" && current && <SectionTabs route={route} />}
         <main className="workspace" id="screen" tabIndex={-1}>
@@ -512,6 +501,13 @@ export function App() {
                     <span className="eyebrow">{me.email.toUpperCase()}</span>
                     <h1>Tài khoản & dịch vụ</h1>
                   </div>
+                  <button
+                    type="button"
+                    disabled={loggingOut}
+                    onClick={() => void logout()}
+                  >
+                    <LogOut size={18} aria-hidden="true" /> Đăng xuất
+                  </button>
                 </div>
                 <AccountScreen
                   onExpired={sessionEnded}
@@ -591,13 +587,26 @@ export function App() {
           </a>
         ))}
       </nav>
-      {menuOpen && (
+      {me.access.canWrite && route.name !== "setup" && (
         <button
-          className="menu-backdrop"
-          aria-label="Đóng menu"
-          onClick={() => setMenuOpen(false)}
-        />
+          type="button"
+          className="quick-fab"
+          aria-label="Tạo nhanh"
+          onClick={() => setQuickOpen(true)}
+        >
+          <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
+        </button>
       )}
+      <QuickActions
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        classes={classes}
+        onCreateClass={() => {
+          setQuickOpen(false);
+          setDraft(emptyDraft);
+          setCreating(true);
+        }}
+      />
       {creating && (
         <Suspense fallback={null}>
           <CreateClass

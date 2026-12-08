@@ -10,8 +10,8 @@ const copy = {
     section: "sessions" as Section,
   },
   billing: {
-    title: "Hóa đơn",
-    eyebrow: "HỌC PHÍ",
+    title: "Học phí",
+    eyebrow: "MỌI LỚP",
     hint: "Chọn lớp để xem học phí còn nợ và ghi nhận thu tiền.",
     action: "Học phí & thu tiền",
     section: "tuition" as Section,

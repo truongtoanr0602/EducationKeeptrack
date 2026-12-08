@@ -68,7 +68,7 @@ test("teacher sees debts across classes, records a partial receipt and the debt 
   await page.evaluate(() => (window.location.hash = "#/billing"));
   // The class list is loaded at sign-in, so reload to see the class created through the API.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hóa đơn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Học phí", exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classroom.id);
   const card = page.getByRole("listitem").filter({ hasText: studentName });
   await expect(card).toContainText(className);

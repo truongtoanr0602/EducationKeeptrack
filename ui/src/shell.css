@@ -555,52 +555,17 @@ label.inline input {
 }
 
 /* Tablet and phone (incl. the 390px e2e project): off-canvas menu + horizontal screen tabs. */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .app-shell {
     display: block;
   }
+  /* Below 1024px the bottom tabs and the class section tabs do the sidebar's job. */
   .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(300px, 86vw);
-    z-index: 30;
-    transform: translateX(-105%);
-    visibility: hidden;
-    transition:
-      transform 0.2s ease,
-      visibility 0.2s;
-  }
-  .menu-open .sidebar {
-    transform: none;
-    visibility: visible;
-  }
-  .menu-open .menu-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    border: 0;
-    border-radius: 0;
-    background: #0d1c2f77;
-  }
-  .menu-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    padding: 0.4rem 0.7rem;
-    font-size: 1.2rem;
+    display: none;
   }
   .topbar {
     padding: 0.6rem 1rem;
     flex-wrap: nowrap;
-  }
-  .topbar-account {
-    display: flex;
-    margin-left: auto;
-  }
-  .sidebar-account {
-    display: none;
   }
   .section-tabs {
     display: block;
@@ -664,7 +629,7 @@ label.inline input {
 .cross-class-action {
   font-weight: 600;
 }
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .bottom-tabs {
     position: fixed;
     inset: auto 0 0 0;
@@ -689,9 +654,9 @@ label.inline input {
     font-weight: 700;
     color: var(--color-primary);
   }
-  /* Keep content and any sticky save bar clear of the tab bar. */
+  /* Keep content and any sticky save bar clear of the tab bar, and the last row clear of the "+" button. */
   .shell-main > .workspace {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--bottom-tabs-h, 64px) + 88px);
   }
 }
 
@@ -713,9 +678,9 @@ label.inline input {
 .today-student.absent button { border-color: #d5d9df; background: #eef0f3; }
 .today-actions { display: flex; gap: 8px; position: sticky; bottom: calc(var(--bottom-tabs-h, 57px) + 8px + env(safe-area-inset-bottom)); z-index: 2; background: #fff; padding: 8px 0; box-shadow: 0 -6px 8px -6px rgb(15 23 42 / 0.18); }
 .today-actions button { min-height: 48px; flex: 1; }
-@media (min-width: 961px) { .today-actions { bottom: 0; } }
+@media (min-width: 1024px) { .today-actions { bottom: 0; } }
 /* Class attendance save bar: same clearance from the bottom tab bar as "Hôm nay". */
-@media (max-width: 960px) { .attendance-actions { bottom: calc(68px + env(safe-area-inset-bottom)); } }
+@media (max-width: 1023px) { .attendance-actions { bottom: calc(68px + env(safe-area-inset-bottom)); } }
 
 /* Hóa đơn: debt cards */
 .billing-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
@@ -736,7 +701,7 @@ label.inline input {
 .report-cards strong { font-size: 1.35rem; }
 .report-cards small { color: #5b6573; }
 .report-sub { font-size: 1.05rem; margin: 20px 0 8px; }
-@media (min-width: 961px) { .report-cards { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1024px) { .report-cards { grid-template-columns: repeat(4, 1fr); } }
 
 /* First-run setup (#57): one task per screen, no navigation to wander off with. */
 .app-shell.setup-mode {
@@ -784,7 +749,7 @@ label.inline input {
 .setup-actions button {
   min-height: 44px;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .setup-actions {
     flex-direction: column-reverse;
   }
@@ -884,3 +849,102 @@ label.inline input {
 }
 .learning-nav a:hover { background: var(--surface-soft, #f4f6fc); }
 .learning-nav a[aria-current="page"] { background: var(--brand, var(--color-primary)); border-color: var(--brand, var(--color-primary)); color: #fff; }
+
+/* Quick actions (MASTER §7): a floating "+" above the tab bar on a phone or tablet, a header button from 1024px. */
+.quick-top {
+  display: none;
+}
+.quick-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--bottom-tabs-h, 64px) + 16px);
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  background: var(--color-accent);
+  color: var(--color-accent-foreground);
+  box-shadow: var(--shadow-float);
+  touch-action: manipulation;
+}
+.quick-fab:hover:not(:disabled) {
+  background: #92400e;
+}
+/* A screen with its own sticky save bar keeps that bar's buttons free. */
+.app-shell:has(.today-actions, .attendance-actions) .quick-fab,
+.app-shell.setup-mode .quick-fab {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .quick-fab {
+    display: none;
+  }
+  .quick-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+  }
+}
+.quick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.quick-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  font-weight: 500;
+}
+.quick-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+.quick-text {
+  display: grid;
+  gap: 2px;
+}
+.quick-text b {
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+.quick-text small {
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+}
+.quick-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: none;
+}

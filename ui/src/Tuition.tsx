@@ -156,7 +156,7 @@ export function Tuition({
   function pick(id: string) {
     setSelectedId(id);
     // On a phone the detail sits under the list: bring it into view.
-    if (window.matchMedia("(max-width: 1000px)").matches)
+    if (window.matchMedia("(max-width: 1023px)").matches)
       window.setTimeout(
         () =>
           document

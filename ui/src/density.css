@@ -93,7 +93,7 @@
 .roster-list.compact .roster-info details[open] {
   flex-basis: 100%;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .sticky-heading {
     position: static;
     flex-direction: column;
@@ -231,7 +231,7 @@
 .report-preview iframe {
   height: clamp(420px, 70vh, 820px);
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .report-draft fieldset {
     grid-template-columns: 1fr;
   }
@@ -319,7 +319,7 @@
   min-height: 2.6rem;
   height: 2.6rem;
 }
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .pay-card {
     grid-template-columns: 1fr;
   }
@@ -358,7 +358,7 @@
   scroll-margin-top: calc(var(--topbar-h) + 4rem);
   margin-top: 1.5rem;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .sticky-heading .roster-actions {
     flex-direction: column;
   }
@@ -372,7 +372,7 @@
 }
 
 /* A bar this tall would cover too much of a phone screen. */
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .sticky-scope {
     position: static;
   }
@@ -605,7 +605,7 @@
   border-radius: 12px;
   background: #fafbff;
 }
-@media (min-width: 1001px) {
+@media (min-width: 1024px) {
   .sessions-split .session-list {
     position: sticky;
     top: calc(var(--topbar-h) + 0.75rem);
@@ -614,7 +614,7 @@
     padding: 0.15rem;
   }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1023px) {
   .sessions-split {
     grid-template-columns: 1fr;
   }
@@ -692,7 +692,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
-@media (max-width: 1000px) {
+@media (max-width: 1023px) {
   .fee-split {
     grid-template-columns: minmax(0, 1fr);
   }

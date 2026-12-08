@@ -122,7 +122,7 @@ table tbody tr:hover td {
   border-radius: var(--radius);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   button {
     min-height: 44px;
   }
@@ -141,7 +141,7 @@ table tbody tr:hover td {
 }
 
 /* Phone: 44px touch targets and a one-row top bar (it was up to 128px: the breadcrumb wrapped to three lines). */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .topbar {
     min-height: 56px;
     gap: 0.5rem;
