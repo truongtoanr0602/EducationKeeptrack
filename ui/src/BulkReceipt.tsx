@@ -1,3 +1,4 @@
+import { paymentMethods, type PaymentMethod } from "./payments-api";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -32,6 +33,7 @@ export function BulkReceipt({
 }) {
   const [receivedOn, setReceivedOn] = useState(today);
   const [note, setNote] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("cash");
   const [status, setStatus] = useState<Record<string, BulkStatus>>({});
   const [running, setRunning] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -52,6 +54,7 @@ export function BulkReceipt({
       month,
       receivedOn,
       note,
+      method,
       keys: keys.current,
       onStatus: (key, value) => setStatus((s) => ({ ...s, [key]: value })),
     });
@@ -91,6 +94,27 @@ export function BulkReceipt({
             onChange={(e) => setReceivedOn(e.target.value)}
           />
         </label>
+        <fieldset
+          className="segmented"
+          // Fixed once anything was sent: a retry must resend the same request.
+          disabled={running || stopped || done.length > 0}
+        >
+          <legend>Hình thức nhận</legend>
+          <div className="segmented-track">
+            {paymentMethods.map((m) => (
+              <label key={m.value}>
+                <input
+                  type="radio"
+                  name="bulk-method"
+                  value={m.value}
+                  checked={method === m.value}
+                  onChange={() => setMethod(m.value)}
+                />
+                <span>{m.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label className="field">
           Ghi chú chung (không bắt buộc)
           <input

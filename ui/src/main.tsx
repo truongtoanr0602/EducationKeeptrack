@@ -27,7 +27,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <Toaster
       position="top-center"
-      closeButton
       duration={4000}
       offset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
       mobileOffset={{ top: "calc(env(safe-area-inset-top) + 8px)" }}

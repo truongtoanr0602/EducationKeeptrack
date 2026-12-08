@@ -222,11 +222,18 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           )}
           {view.items.length === 0 && (
             <section className="empty">
-              <h2>Không có khoản nợ</h2>
-              <p>Tất cả học sinh đã trả đủ học phí.</p>
+              <h2>{show === "all" ? "Chưa có học sinh" : "Không có khoản nợ"}</h2>
+              <p>
+                {show === "all"
+                  ? "Lớp đang chọn chưa có học sinh nào."
+                  : "Tất cả học sinh đã trả đủ học phí."}
+              </p>
             </section>
           )}
-          <ul className="billing-list" aria-label="Học sinh còn nợ">
+          <ul
+            className="billing-list"
+            aria-label={show === "all" ? "Học sinh" : "Học sinh còn nợ"}
+          >
             {view.items.map((item) => {
               const key = `${item.classId}/${item.studentId}`;
               const ready =

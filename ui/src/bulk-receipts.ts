@@ -1,3 +1,4 @@
+import type { PaymentMethod } from "./payments-api";
 import { api, ApiError } from "./api";
 import type { DebtItem } from "./billing-api";
 import type { PaymentsReport, Receipt } from "./payments-api";
@@ -32,6 +33,8 @@ export type BulkRun = {
   month: string;
   receivedOn: string;
   note: string;
+  /** Same for the whole batch; part of each saved request, so a retry resends it. */
+  method: PaymentMethod;
   /** Idempotency keys by student; kept by the caller so a retry reuses them. */
   keys: Map<string, string>;
   onStatus: (key: string, status: BulkStatus) => void;
@@ -93,6 +96,7 @@ export async function recordBulk(
           amountVnd: item.totalDebtVnd,
           receivedOn: run.receivedOn,
           note: run.note,
+          method: run.method,
           idempotencyKey: run.keys.get(key),
           version: report.version,
         });

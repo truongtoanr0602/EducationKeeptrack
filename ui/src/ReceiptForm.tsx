@@ -56,7 +56,10 @@ export function ReceiptForm({
 }) {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [reviewing, setReviewing] = useState(false);
-  const [amount, setAmount] = useState(suggested ?? "");
+  // Start from the debt when there is one; never from "0", which would read "Không đồng".
+  const [amount, setAmount] = useState(
+    suggested && suggested !== "0" ? suggested : "",
+  );
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

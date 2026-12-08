@@ -138,7 +138,7 @@ export function PaymentSheet({
       locked={locked}
       onOpenChange={(next) => !next && onClose()}
     >
-      <div ref={top} tabIndex={-1} className="sheet-focus" aria-label={title} />
+      <div ref={top} tabIndex={-1} className="sheet-focus" />
       {error && (
         <p role="alert" className="error">
           {error}
@@ -314,7 +314,6 @@ function ReceiptRow({
       type="button"
       className={cn("receipt-row", voided && "is-void")}
       onClick={onOpen}
-      aria-label={`${formatDate(receipt.receivedOn)}, ${money(receipt.amountVnd)}, ${receiptStatuses[receipt.status]}. Xem chi tiết`}
     >
       <span className="receipt-row-main">
         <b>{formatDate(receipt.receivedOn)}</b>
@@ -325,10 +324,13 @@ function ReceiptRow({
       </span>
       <span className="receipt-row-side">
         <span className="receipt-row-amount">{money(receipt.amountVnd)}</span>
-        {voided && (
+        {voided ? (
           <span className="chip chip-muted">
             {receiptStatuses[receipt.status]}
           </span>
+        ) : (
+          // Struck-through rows say their state; an active one says it only to a screen reader.
+          <span className="sr-only">{receiptStatuses[receipt.status]}</span>
         )}
       </span>
       <ChevronRight size={18} aria-hidden="true" />

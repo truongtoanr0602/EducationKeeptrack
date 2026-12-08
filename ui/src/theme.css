@@ -122,10 +122,9 @@ table tbody tr:hover td {
   border-radius: var(--radius);
 }
 
-@media (max-width: 767px) {
-  button {
-    min-height: 44px;
-  }
+/* 44px touch targets at every width (MASTER §10): a tablet or a touch laptop is still a finger. */
+button {
+  min-height: 44px;
 }
 
 /* Scrollable tables are focusable so the keyboard can scroll them; show where the focus is. */
