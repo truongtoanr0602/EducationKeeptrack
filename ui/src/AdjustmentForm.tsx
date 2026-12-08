@@ -171,11 +171,6 @@ export function AdjustmentForm({
           {error}
         </p>
       )}
-      {saved && (
-        <p role="status" className="notice success">
-          Đã lưu điều chỉnh.
-        </p>
-      )}
       <button
         className="primary"
         disabled={busy || !(canWrite || (uncertain && canReplay))}

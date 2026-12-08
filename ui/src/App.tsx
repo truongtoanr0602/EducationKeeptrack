@@ -1,3 +1,4 @@
+import { notify } from "./ui/notify";
 import {
   lazy,
   Suspense,
@@ -615,7 +616,7 @@ export function App() {
               setCreating(false);
               setDraft(emptyDraft);
               if (route.name === "setup") navigate({ name: "setup", step: 2 });
-              else setMessage("Đã tạo lớp thành công.");
+              else notify.success(`Đã tạo lớp ${item.name}.`);
             }}
             onExpired={(saved) => {
               setDraft(saved);

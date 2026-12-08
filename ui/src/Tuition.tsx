@@ -1,3 +1,4 @@
+import { notify } from "./ui/notify";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { today } from "./roster-api";
@@ -234,7 +235,7 @@ export function Tuition({
               onLockChange={setFormLocked}
               onSaved={(rates) => {
                 setPlan(rates);
-                setMessage("Đã lưu đơn giá.");
+                notify.success("Đã lưu đơn giá.");
                 setRateOpen(false);
                 void load(appliedMonth);
               }}

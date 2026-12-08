@@ -1,3 +1,4 @@
+import { confirmAction } from "./ui/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
 import {
@@ -302,7 +303,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
             <p>Đã nộp {done}/{exam.seats.length}. Bảng tự cập nhật mỗi 10 giây.</p>
             <div className="form-actions no-print">
               <button className="primary" disabled={!canWrite || busy}
-                onClick={() => { if (window.confirm("Đóng bài? Bài đang làm sẽ được nộp tự động.")) void act("close", {}); }}>Đóng bài</button>
+                onClick={async () => { if (await confirmAction({ title: "Đóng bài kiểm tra?", description: "Học sinh không vào làm được nữa. Bài đang làm sẽ được nộp tự động.", confirmLabel: "Đóng bài và nộp" })) void act("close", {}); }}>Đóng bài</button>
             </div>
           </>
         )}
@@ -314,7 +315,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
             </label>
             {exam.status === "closed" && (
               <button className="primary" disabled={!canWrite || busy || waiting > 0} aria-describedby={waiting > 0 ? "confirm-waits" : undefined}
-                onClick={() => { if (window.confirm("Xác nhận kết quả? Kết quả sẽ vào bài đánh giá, kết quả theo kỹ năng và hồ sơ năng lực.")) void act("confirm", {}); }}>
+                onClick={async () => { if (await confirmAction({ title: "Xác nhận kết quả bài kiểm tra?", description: "Kết quả sẽ vào bài đánh giá, kết quả theo kỹ năng và hồ sơ năng lực của từng học sinh.", confirmLabel: "Xác nhận kết quả" })) void act("confirm", {}); }}>
                 Xác nhận kết quả
               </button>
             )}
@@ -395,7 +396,7 @@ function SeatsBoard({ exam, canWrite, busy, onReset }: { exam: Exam; canWrite: b
                   <td className="no-print">
                     {(seat.locked || seat.attemptStatus !== "none") && (
                       <button disabled={!canWrite || busy}
-                        onClick={() => { if (window.confirm(`Cho ${seat.studentName} làm lại từ đầu? Bài đang có sẽ bị xoá.`)) onReset(seat.studentId); }}>
+                        onClick={async () => { if (await confirmAction({ title: `Cho ${seat.studentName} làm lại từ đầu?`, description: "Bài đang có của học sinh này sẽ bị xoá và không khôi phục được.", confirmLabel: "Xoá bài và cho làm lại", destructive: true })) onReset(seat.studentId); }}>
                         {seat.locked ? "Mở khoá" : "Cho làm lại"}
                       </button>
                     )}

@@ -196,8 +196,11 @@ test("the teacher scores two essays, the totals follow, and confirming waits unt
     board.getByRole("row").filter({ hasText: kids[1] }),
   ).toContainText("3/5");
   await expect(confirm).toBeEnabled();
-  page.once("dialog", (dialog) => void dialog.accept());
   await confirm.click();
+  await page
+    .getByRole("alertdialog", { name: "Xác nhận kết quả bài kiểm tra?" })
+    .getByRole("button", { name: "Xác nhận kết quả" })
+    .click();
   await expect(
     page.getByText("Kết quả đã vào bài đánh giá và hồ sơ năng lực."),
   ).toBeVisible();

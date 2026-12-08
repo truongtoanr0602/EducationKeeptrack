@@ -85,7 +85,6 @@ test("teacher imports the template, runs a 4-3-2-1 exam and sees results per ski
     page.getByRole("heading", { name: "Xem trước 10 câu" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Tạo đề (bản nháp)" }).click();
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Mở đề cho học sinh làm" }).click();
   const link = await page.getByLabel("Đường link làm bài").inputValue();
   const row = page.getByRole("row").filter({ hasText: student.name });
@@ -125,10 +124,19 @@ test("teacher imports the template, runs a 4-3-2-1 exam and sees results per ski
   // Close, confirm, and read the board by skill.
   await page.getByRole("button", { name: "Tải lại" }).click();
   await page.getByRole("button", { name: "Đóng bài" }).click();
+  // The app asks first, in its own dialog that names the consequence.
+  await page
+    .getByRole("alertdialog", { name: "Đóng bài kiểm tra?" })
+    .getByRole("button", { name: "Đóng bài và nộp" })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Kết quả theo kỹ năng" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Xác nhận kết quả" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Xác nhận kết quả bài kiểm tra?" })
+    .getByRole("button", { name: "Xác nhận kết quả" })
+    .click();
   await expect(
     page.getByText("Kết quả đã vào bài đánh giá và hồ sơ năng lực."),
   ).toBeVisible();

@@ -54,7 +54,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await page.unroute("**/api/billing/classes/*/rates");
   await rate.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
   await expect(
-    tuition.getByText("Đã lưu đơn giá.", { exact: true }),
+    page.getByText("Đã lưu đơn giá.", { exact: true }),
   ).toBeVisible();
   const classId = classIdOf(page);
   const enrollments = await (

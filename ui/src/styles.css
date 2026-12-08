@@ -132,3 +132,54 @@
     box-shadow: none;
   }
 }
+
+/* Destructive confirm button and toasts (MASTER §6). */
+@layer components {
+  button.danger,
+  button.primary.danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #fff;
+  }
+  button.danger:hover:not(:disabled) {
+    background: #991b1b;
+    border-color: #991b1b;
+  }
+  [data-sonner-toast].ekt-toast {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    border-radius: 12px;
+    background: var(--color-toast-bg);
+    color: #fff;
+    border: none;
+    box-shadow: var(--shadow-float);
+  }
+  [data-sonner-toast].ekt-toast [data-description] {
+    color: #cbd5e1;
+  }
+  [data-sonner-toast].ekt-toast [data-button] {
+    background: transparent;
+    color: var(--color-toast-action);
+    font-weight: 700;
+    min-height: 32px;
+    padding: 0 0.5rem;
+    box-shadow: none;
+    border: none;
+  }
+  [data-sonner-toast].ekt-toast[data-type="success"] [data-icon] {
+    color: #4ade80;
+  }
+  [data-sonner-toast].ekt-toast[data-type="error"] {
+    background: var(--color-danger-bg);
+    color: #7f1d1d;
+    border: 1px solid #fecaca;
+  }
+  [data-sonner-toast].ekt-toast[data-type="error"] [data-description] {
+    color: #7f1d1d;
+  }
+  [data-sonner-toast].ekt-toast [data-close-button] {
+    background: var(--color-card);
+    color: var(--color-foreground);
+    border-color: var(--color-border);
+  }
+}

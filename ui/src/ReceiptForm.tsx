@@ -176,11 +176,6 @@ export function ReceiptForm({
           {error}
         </p>
       )}
-      {saved && (
-        <p role="status" className="notice success">
-          Đã ghi nhận tiền.
-        </p>
-      )}
       <button
         className="primary"
         disabled={busy || !(canWrite || (uncertain && canReplay))}
