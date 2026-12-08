@@ -6,7 +6,7 @@ namespace EducationKeeptrack.Billing.Application;
 
 public record ReceiptCorrectionInput(string Action, string? Reason, Guid IdempotencyKey, long Version,
     [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal? AmountVnd = null,
-    DateOnly? ReceivedOn = null, string? Note = null)
+    DateOnly? ReceivedOn = null, string? Note = null, string? Method = null)
 {
     public Dictionary<string, string[]> Validate(Guid studentId)
     {
@@ -16,15 +16,15 @@ public record ReceiptCorrectionInput(string Action, string? Reason, Guid Idempot
         if (IdempotencyKey == Guid.Empty) errors["idempotencyKey"] = ["Thiếu khóa chống gửi lặp."];
         if (Version < 0) errors["version"] = ["Phiên bản không hợp lệ."];
         if (Action == "replace")
-            foreach (var error in new ReceiptInput(studentId, AmountVnd ?? 0, ReceivedOn ?? default, Note, IdempotencyKey, Version).Validate()) errors[error.Key] = error.Value;
-        if (Action == "cancel" && (AmountVnd is not null || ReceivedOn is not null || Note is not null))
+            foreach (var error in new ReceiptInput(studentId, AmountVnd ?? 0, ReceivedOn ?? default, Note, IdempotencyKey, Version, Method).Validate()) errors[error.Key] = error.Value;
+        if (Action == "cancel" && (AmountVnd is not null || ReceivedOn is not null || Note is not null || Method is not null))
             errors["action"] = ["Lệnh hủy không nhận thông tin thay thế."];
         return errors;
     }
 }
 
 public record ReceiptState(Guid Id, string AmountVnd, DateOnly ReceivedOn, string? Note, string Status,
-    string UnallocatedVnd, IReadOnlyList<AllocationView> Allocations);
+    string UnallocatedVnd, IReadOnlyList<AllocationView> Allocations, string? Method = null);
 public record CorrectionResult(Guid ReceiptId, Guid? ReplacementId, long Version,
     IReadOnlyList<ReceiptState> Before, IReadOnlyList<ReceiptState> After);
 public record ReceiptCorrectionView(string Reason, DateTimeOffset RecordedAt, string RecordedBy,
@@ -68,7 +68,9 @@ public sealed partial class PaymentService
             var before = States(affected);
             var now = clock.GetUtcNow();
             Receipt? replacement = input.Action == "replace"
-                ? new Receipt(owner, classId, new(original.StudentId, input.AmountVnd!.Value, input.ReceivedOn!.Value, input.Note, input.IdempotencyKey, input.Version), now)
+                ? new Receipt(owner, classId, new(original.StudentId, input.AmountVnd!.Value, input.ReceivedOn!.Value, input.Note, input.IdempotencyKey, input.Version,
+                    // A replacement keeps how the money arrived unless the teacher changes it.
+                    input.Method ?? original.Method), now)
                 : null;
             var carriedCredit = replacement is null ? 0 : Math.Min(original.UnallocatedVnd, replacement.AmountVnd);
             // Preserve period holds against surviving historical allocations. Holds have no
@@ -122,5 +124,5 @@ public sealed partial class PaymentService
 
     private static ReceiptState[] States(IEnumerable<Receipt> receipts) => receipts.OrderBy(x => x.Id).Select(x =>
         new ReceiptState(x.Id, Money(x.AmountVnd), x.ReceivedOn, x.Note, x.Status, Money(x.UnallocatedVnd),
-            x.Allocations.OrderBy(a => a.Period).Select(a => new AllocationView(Month(a.Period), Money(a.AmountVnd))).ToArray())).ToArray();
+            x.Allocations.OrderBy(a => a.Period).Select(a => new AllocationView(Month(a.Period), Money(a.AmountVnd))).ToArray(), x.Method)).ToArray();
 }

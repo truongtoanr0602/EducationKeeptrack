@@ -58,6 +58,7 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
         receipt.Property(x => x.CorrectionReason).HasMaxLength(1000);
         receipt.HasIndex(x => new { x.ClassId, x.CorrectionKey }).IsUnique();
         receipt.Property(x => x.OwnerId).HasMaxLength(450); receipt.Property(x => x.Note).HasMaxLength(1000);
+        receipt.Property(x => x.Method).HasMaxLength(10);
         receipt.Property(x => x.AmountVnd).HasPrecision(18, 0); receipt.Property(x => x.UnallocatedVnd).HasPrecision(18, 0);
         receipt.Property(x => x.ReservedVnd).HasPrecision(18, 0).HasDefaultValue(0m); receipt.Ignore(x => x.AvailableForReserveVnd);
         receipt.HasIndex(x => new { x.ClassId, x.IdempotencyKey }).IsUnique();
@@ -68,6 +69,7 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
         {
             table.HasCheckConstraint("CK_Receipt_Amount", "\"AmountVnd\" > 0");
             table.HasCheckConstraint("CK_Receipt_Unallocated", "\"UnallocatedVnd\" >= 0 AND \"UnallocatedVnd\" <= \"AmountVnd\"");
+            table.HasCheckConstraint("CK_Receipt_Method", "\"Method\" IS NULL OR \"Method\" IN ('cash', 'transfer')");
             table.HasCheckConstraint("CK_Receipt_Reserved", "\"ReservedVnd\" >= 0 AND \"ReservedVnd\" <= \"UnallocatedVnd\"");
         });
         var allocation = model.Entity<ReceiptAllocation>(); allocation.HasKey(x => new { x.ReceiptId, x.Period });

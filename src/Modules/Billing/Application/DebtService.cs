@@ -11,7 +11,8 @@ public record DebtsView(string Month, string TotalDebtVnd, int Count, int Page, 
 public sealed class DebtService(IBillingRepository repository, IClassroomBillingSource classroom)
 {
     public const int MaxPageSize = 100;
-    public async Task<BillingResult<DebtsView>> ListAsync(string owner, string month, Guid? classId, int page, int pageSize, CancellationToken ct)
+    /// <param name="includePaid">Also list students who owe nothing, so a receipt that cleared a debt can still be found and fixed.</param>
+    public async Task<BillingResult<DebtsView>> ListAsync(string owner, string month, Guid? classId, int page, int pageSize, CancellationToken ct, bool includePaid = false)
     {
         var errors = new Dictionary<string, string[]>();
         if (!DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)) errors["month"] = ["Tháng không hợp lệ."];
@@ -36,7 +37,7 @@ public sealed class DebtService(IBillingRepository repository, IClassroomBilling
             {
                 var own = scan.Balances.Where(x => x.StudentId == student.Id).ToArray();
                 var total = own.Sum(x => x.Debt);
-                if (total <= 0) continue;
+                if (total <= 0 && !includePaid) continue;
                 items.Add(new(item.Id, item.Name, item.Subject, student.Id, student.Name, Text(total),
                     Text(own.Where(x => x.Period == first).Sum(x => x.Debt)), Text(own.Where(x => x.Period < first).Sum(x => x.Debt)), version));
             }

@@ -246,6 +246,10 @@ namespace Billing.Infrastructure.Migrations
                     b.Property<Guid>("IdempotencyKey")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Method")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -297,6 +301,8 @@ namespace Billing.Infrastructure.Migrations
                     b.ToTable("Receipts", "billing", t =>
                         {
                             t.HasCheckConstraint("CK_Receipt_Amount", "\"AmountVnd\" > 0");
+
+                            t.HasCheckConstraint("CK_Receipt_Method", "\"Method\" IS NULL OR \"Method\" IN ('cash', 'transfer')");
 
                             t.HasCheckConstraint("CK_Receipt_Reserved", "\"ReservedVnd\" >= 0 AND \"ReservedVnd\" <= \"UnallocatedVnd\"");
 

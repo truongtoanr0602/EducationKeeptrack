@@ -4,8 +4,10 @@ namespace EducationKeeptrack.Billing.Domain;
 
 public record ReceiptInput(Guid StudentId,
     [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] decimal AmountVnd,
-    DateOnly ReceivedOn, string? Note, Guid IdempotencyKey, long Version)
+    DateOnly ReceivedOn, string? Note, Guid IdempotencyKey, long Version, string? Method = null)
 {
+    /// <summary>How the money arrived. Null on receipts recorded before the method was asked.</summary>
+    public static readonly string[] Methods = ["cash", "transfer"];
     public Dictionary<string, string[]> Validate()
     {
         var errors = new Dictionary<string, string[]>();
@@ -14,6 +16,7 @@ public record ReceiptInput(Guid StudentId,
             errors["amountVnd"] = ["Số tiền nhận phải là số nguyên đồng dương, tối đa 18 chữ số."];
         if (ReceivedOn == default) errors["receivedOn"] = ["Vui lòng nhập ngày nhận tiền."];
         if (Note?.Length > 1000) errors["note"] = ["Ghi chú tối đa 1000 ký tự."];
+        if (Method is not null && !Methods.Contains(Method)) errors["method"] = ["Chọn tiền mặt hoặc chuyển khoản."];
         if (IdempotencyKey == Guid.Empty) errors["idempotencyKey"] = ["Thiếu khóa chống gửi lặp."];
         if (Version < 0) errors["version"] = ["Phiên bản không hợp lệ."];
         return errors;
@@ -29,6 +32,7 @@ public sealed class Receipt
     public decimal AmountVnd { get; private set; }
     public DateOnly ReceivedOn { get; private set; }
     public string? Note { get; private set; }
+    public string? Method { get; private set; }
     public Guid IdempotencyKey { get; private set; }
     public DateTimeOffset RecordedAt { get; private set; }
     public decimal UnallocatedVnd { get; private set; }
@@ -48,10 +52,10 @@ public sealed class Receipt
     {
         OwnerId = owner; ClassId = classId; StudentId = input.StudentId;
         AmountVnd = input.AmountVnd; UnallocatedVnd = input.AmountVnd;
-        ReceivedOn = input.ReceivedOn; Note = input.Note?.Trim(); IdempotencyKey = input.IdempotencyKey; RecordedAt = now;
+        ReceivedOn = input.ReceivedOn; Note = input.Note?.Trim(); Method = input.Method; IdempotencyKey = input.IdempotencyKey; RecordedAt = now;
     }
     public bool Matches(ReceiptInput input) => StudentId == input.StudentId && AmountVnd == input.AmountVnd
-        && ReceivedOn == input.ReceivedOn && Note == input.Note?.Trim();
+        && ReceivedOn == input.ReceivedOn && Note == input.Note?.Trim() && Method == input.Method;
     public void Allocate(DateOnly period, decimal debt)
     {
         var amount = Math.Min(UnallocatedVnd, debt);

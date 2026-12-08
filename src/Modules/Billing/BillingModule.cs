@@ -63,8 +63,8 @@ public static class BillingModule
             return access.CanRead ? await next(context)
                 : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
         });
-        debts.MapGet("/", async (string month, Guid? classId, int? page, int? pageSize, HttpContext http, DebtService service) =>
-            Respond(await service.ListAsync(Owner(http), month, classId, page ?? 1, pageSize ?? 50, http.RequestAborted)));
+        debts.MapGet("/", async (string month, Guid? classId, int? page, int? pageSize, string? show, HttpContext http, DebtService service) =>
+            Respond(await service.ListAsync(Owner(http), month, classId, page ?? 1, pageSize ?? 50, http.RequestAborted, show == "all")));
         var summary = endpoints.MapGroup("/api/billing/summary").RequireAuthorization(policy => policy.RequireRole("Teacher"));
         summary.AddEndpointFilter(async (context, next) =>
         {

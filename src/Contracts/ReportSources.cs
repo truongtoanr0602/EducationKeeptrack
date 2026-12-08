@@ -21,7 +21,7 @@ public record ReportFeeLine(Guid SessionId, DateOnly Date, decimal? UnitPriceVnd
 [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
 public record ReportAdjustment(Guid Id, string Direction, decimal AmountVnd, string Reason);
 [JsonNumberHandling(JsonNumberHandling.WriteAsString | JsonNumberHandling.AllowReadingFromString)]
-public record ReportAllocation(Guid ReceiptId, DateOnly ReceivedOn, string Month, decimal AmountVnd);
+public record ReportAllocation(Guid ReceiptId, DateOnly ReceivedOn, string Month, decimal AmountVnd, string? Method = null);
 public record ReportRecipient(string BankBin, string BankName, string AccountNo, string AccountName);
 public record BillingReportSnapshot(string Stamp, string FinancialSourceStamp, string Status, long Version, long RecipientVersion, ReportFinance Finance,
     IReadOnlyList<ReportFeeLine> Fees, IReadOnlyList<ReportAdjustment> Adjustments, IReadOnlyList<ReportAllocation> Allocations, ReportRecipient? Recipient);

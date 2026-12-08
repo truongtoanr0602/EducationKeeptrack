@@ -6,7 +6,8 @@ namespace EducationKeeptrack.Billing.Application;
 
 public record AllocationView(string Month, string AmountVnd);
 public record ReceiptView(Guid Id, Guid StudentId, string AmountVnd, DateOnly ReceivedOn, string? Note,
-    DateTimeOffset RecordedAt, string UnallocatedVnd, IReadOnlyList<AllocationView> Allocations, string Status, ReceiptCorrectionView? Correction);
+    DateTimeOffset RecordedAt, string UnallocatedVnd, IReadOnlyList<AllocationView> Allocations, string Status, ReceiptCorrectionView? Correction,
+    string? Method = null);
 public record PeriodDebtView(string Month, string FeesVnd, string PaidVnd, string DebtVnd, string Status, string AllocationExcessVnd, string ReserveAppliedVnd = "0");
 public record StudentPaymentsView(Guid StudentId, string Name, string OldDebtVnd, string CurrentDebtVnd,
     string TotalDebtVnd, string UnallocatedVnd, string AllocationExcessVnd, IReadOnlyList<PeriodDebtView> Periods, IReadOnlyList<ReceiptView> Receipts);
@@ -81,7 +82,7 @@ public sealed partial class PaymentService(IBillingRepository repository, IClass
     internal static ReceiptView View(Receipt receipt) => new(receipt.Id, receipt.StudentId, Money(receipt.AmountVnd), receipt.ReceivedOn,
         receipt.Note, receipt.RecordedAt, Money(receipt.UnallocatedVnd), receipt.Allocations.OrderBy(x => x.Period).Select(x => new AllocationView(Month(x.Period), Money(x.AmountVnd))).ToArray(), receipt.Status,
         receipt.CorrectionKey is null ? null : new(receipt.CorrectionReason!, receipt.CorrectedAt!.Value, receipt.OwnerId, receipt.ReplacementId,
-            System.Text.Json.JsonSerializer.Deserialize<CorrectionResult>(receipt.CorrectionResult!)!));
+            System.Text.Json.JsonSerializer.Deserialize<CorrectionResult>(receipt.CorrectionResult!)!), receipt.Method);
     private static string Month(DateOnly date) => date.ToString("yyyy-MM", CultureInfo.InvariantCulture);
     private static string Money(decimal amount) => amount.ToString("0", CultureInfo.InvariantCulture);
 }
