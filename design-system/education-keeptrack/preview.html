@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Education Keeptrack — phương án A + C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Literata:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+  :root { --page:#f4f4f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); font-family:"Be Vietnam Pro",system-ui,sans-serif; color:#18181b; }
+  header.top { padding:28px 32px 8px; max-width:1400px; margin:0 auto; }
+  header.top h1 { margin:0 0 6px; font-size:24px; }
+  header.top p { margin:0; color:#52525b; max-width:780px; line-height:1.5; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(560px,1fr)); gap:28px; padding:24px 32px 48px; max-width:1400px; margin:0 auto; }
+  .option { background:#fff; border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .option h2 { margin:0 0 4px; font-size:20px; }
+  .option .why { margin:0 0 14px; color:#52525b; font-size:14px; line-height:1.5; }
+  .swatches { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+  .sw { width:44px; height:44px; border-radius:10px; border:1px solid rgba(0,0,0,.08); position:relative; }
+  .sw span { position:absolute; top:48px; left:0; font-size:10px; color:#71717a; white-space:nowrap; }
+  .meta { font-size:13px; color:#3f3f46; margin:26px 0 14px; line-height:1.6; }
+  .phones { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+  /* ---------- phone mock, themed by variables on .theme ---------- */
+  .phone { width:300px; height:610px; border-radius:34px; border:8px solid #18181b; background:var(--bg); overflow:hidden; position:relative; font-family:var(--font); color:var(--fg); font-size:14px; }
+  .phone .bar { height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; background:var(--card); border-bottom:1px solid var(--border); }
+  .phone .bar b { font-family:var(--head); font-size:17px; }
+  .phone .bar .ic { width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:var(--muted-fg); }
+  .phone .body { padding:12px; height:calc(100% - 52px - 62px); overflow:hidden; }
+  .chips { display:flex; gap:6px; margin-bottom:10px; }
+  .chip { padding:7px 11px; border-radius:999px; background:var(--card); border:1px solid var(--border); font-size:12.8px; color:var(--muted-fg); white-space:nowrap; }
+  .chip.on { background:var(--primary); border-color:var(--primary); color:var(--on-primary); }
+  .sum { background:var(--primary); color:var(--on-primary); border-radius:var(--r); padding:12px 14px; margin-bottom:10px; }
+  .sum small { opacity:.85; font-size:12.8px; }
+  .sum div { font-size:22px; font-weight:700; font-family:var(--head); }
+  .row { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:11px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; min-height:56px; box-shadow:var(--shadow); }
+  .row .n { font-weight:600; }
+  .row .s { font-size:12.8px; color:var(--muted-fg); }
+  .badge { font-size:12.8px; font-weight:600; padding:4px 8px; border-radius:8px; }
+  .debt { background:var(--warn-bg); color:var(--warn-fg); }
+  .ok { background:var(--ok-bg); color:var(--ok-fg); }
+  .tabs { position:absolute; bottom:0; left:0; right:0; height:62px; background:var(--card); border-top:1px solid var(--border); display:flex; }
+  .tabs div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12.8px; color:var(--muted-fg); }
+  .tabs div.on { color:var(--primary); font-weight:600; }
+  .tabs svg { width:22px; height:22px; }
+  .fab { position:absolute; right:14px; bottom:76px; width:52px; height:52px; border-radius:16px; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; box-shadow:0 6px 16px rgba(0,0,0,.2); font-size:26px; }
+
+  /* sheet */
+  .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--card); border-radius:20px 20px 0 0; padding:10px 14px 14px; }
+  .grab { width:40px; height:4px; border-radius:4px; background:var(--border); margin:0 auto 10px; }
+  .sheet h3 { margin:0 0 2px; font-family:var(--head); font-size:17px; }
+  .sheet .sub { font-size:12.8px; color:var(--muted-fg); margin-bottom:10px; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  .kpi { background:var(--muted); border-radius:10px; padding:7px 8px; }
+  .kpi small { display:block; font-size:12px; color:var(--muted-fg); }
+  .kpi b { font-size:13.5px; }
+  .lbl { font-size:13px; font-weight:600; margin-bottom:5px; }
+  .money { border:2px solid var(--primary); border-radius:12px; height:50px; display:flex; align-items:center; padding:0 12px; font-size:20px; font-weight:700; justify-content:space-between; }
+  .money span { font-size:14px; color:var(--muted-fg); font-weight:500; }
+  .words { font-size:12.8px; color:var(--muted-fg); margin:5px 0 8px; font-style:italic; }
+  .quick { display:flex; gap:6px; margin-bottom:10px; }
+  .quick div { flex:1; text-align:center; border:1px solid var(--border); border-radius:10px; padding:9px 0; font-size:12.8px; font-weight:600; }
+  .hist { border-top:1px solid var(--border); padding-top:8px; margin-bottom:10px; }
+  .hist .h { display:flex; justify-content:space-between; font-size:13px; padding:5px 0; }
+  .hist .x { text-decoration:line-through; color:var(--muted-fg); }
+  .btn { height:48px; border-radius:12px; background:var(--primary); color:var(--on-primary); display:grid; place-items:center; font-weight:600; }
+  .toast { position:absolute; left:12px; right:12px; top:62px; background:var(--fg); color:var(--card); border-radius:12px; padding:10px 12px; font-size:13px; display:flex; justify-content:space-between; align-items:center; gap:10px; box-shadow:0 8px 20px rgba(0,0,0,.25); }
+  .toast u { color:var(--toast-link); font-weight:700; text-decoration:none; white-space:nowrap; }
+
+  .theme-a { --font:"Be Vietnam Pro",sans-serif; --head:"Be Vietnam Pro",sans-serif; --primary:#00236F; --on-primary:#fff; --accent:#B45309; --on-accent:#fff; --bg:#F5F7FB; --card:#fff; --fg:#0F172A; --muted:#EEF2F8; --muted-fg:#475569; --border:#DCE3EE; --r:12px; --shadow:0 1px 2px rgba(15,23,42,.06); --warn-bg:#FEF3C7; --warn-fg:#92400E; --ok-bg:#DCFCE7; --ok-fg:#166534; --toast-link:#FCD34D; }
+  .theme-b { --font:"Plus Jakarta Sans",sans-serif; --head:"Plus Jakarta Sans",sans-serif; --primary:#0F766E; --on-primary:#fff; --accent:#EA580C; --on-accent:#fff; --bg:#F0FDFA; --card:#fff; --fg:#134E4A; --muted:#E6F4F1; --muted-fg:#3F5F5B; --border:#C4E8E1; --r:14px; --shadow:none; --warn-bg:#FFEDD5; --warn-fg:#9A3412; --ok-bg:#CCFBF1; --ok-fg:#115E59; --toast-link:#5EEAD4; }
+  .theme-c { --font:"Lexend",sans-serif; --head:"Lexend",sans-serif; --primary:#2563EB; --on-primary:#fff; --accent:#2563EB; --on-accent:#fff; --bg:#F8FAFC; --card:#fff; --fg:#1E293B; --muted:#EEF2F9; --muted-fg:#475569; --border:#E2E8F0; --r:16px; --shadow:0 2px 8px rgba(30,41,59,.07); --warn-bg:#FEE2E2; --warn-fg:#991B1B; --ok-bg:#DCFCE7; --ok-fg:#166534; --toast-link:#93C5FD; }
+  .theme-c .chip.on { background:#DBEAFE; color:#1E40AF; border-color:#BFDBFE; }
+  .theme-ac { --primary:#00236F; --on-primary:#fff; --accent:#00236F; --on-accent:#fff; --bg:#F5F7FB; --card:#fff; --fg:#0F172A; --muted:#EEF2F8; --muted-fg:#475569; --border:#E2E8F0; --r:16px; --shadow:0 2px 8px rgba(15,23,42,.07); --warn-bg:#FEF3C7; --warn-fg:#92400E; --ok-bg:#DCFCE7; --ok-fg:#166534; --toast-link:#FCD34D; }
+  .theme-ac .chip.on { background:#E0E7F5; color:#00236F; border-color:#C7D2EA; }
+  .theme-ac .fab { background:#B45309; }
+  .font-bvp { --font:"Be Vietnam Pro",sans-serif; --head:"Be Vietnam Pro",sans-serif; }
+  .font-lex { --font:"Lexend",sans-serif; --head:"Lexend",sans-serif; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Education Keeptrack: phương án A + C</h1>
+  <p>Mỗi phương án có cùng hai màn hình trên điện thoại 375px: danh sách <b>Học phí</b> theo bố cục điều hướng mới, và <b>popup thanh toán</b> của một học sinh (ô tiền có phân cách hàng nghìn, số bằng chữ, lịch sử phiếu, toast Hoàn tác). Hai cột chỉ khác nhau ở font.</p>
+</header>
+
+<div class="grid">
+<!-- template repeated per theme via JS below -->
+</div>
+
+<template id="phones">
+  <div class="phones">
+    <div class="phone">
+      <div class="bar"><b>Học phí</b><div class="ic"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div></div>
+      <div class="body">
+        <div class="chips"><div class="chip on">Tháng 12/2026</div><div class="chip">Còn nợ</div><div class="chip">Mọi lớp</div></div>
+        <div class="sum"><small>Còn phải thu tháng này</small><div>4.350.000 đ</div><small>7/12 học sinh đã đóng đủ</small></div>
+        <div class="row"><div><div class="n">Nguyễn Minh An</div><div class="s">Toán 2A · 2 lần thanh toán</div></div><span class="badge debt">Nợ 600.000</span></div>
+        <div class="row"><div><div class="n">Trần Bảo Châu</div><div class="s">Toán 2A · 1 lần thanh toán</div></div><span class="badge ok">Đã đủ</span></div>
+        <div class="row"><div><div class="n">Lê Gia Huy</div><div class="s">Tiếng Việt 3 · chưa thanh toán</div></div><span class="badge debt">Nợ 1.200.000</span></div>
+        <div class="row"><div><div class="n">Phạm Khánh Linh</div><div class="s">Tiếng Việt 3 · 3 lần thanh toán</div></div><span class="badge ok">Đã đủ</span></div>
+        <div class="row"><div><div class="n">Đỗ Thu Trang</div><div class="s">Toán 2B · 1 lần thanh toán</div></div><span class="badge debt">Nợ 350.000</span></div>
+      </div>
+      <div class="fab">+</div>
+      <div class="tabs">
+        <div><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Hôm nay</div>
+        <div><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6v10H3z"/><path d="M9 20v-6h6v6"/></svg>Lớp</div>
+        <div class="on"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/></svg>Học phí</div>
+        <div><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Báo cáo</div>
+        <div><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Tôi</div>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="bar"><b>Học phí</b><div class="ic"></div></div>
+      <div class="dim"></div>
+      <div class="toast">Đã ghi 500.000 đ cho Châu <u>Hoàn tác</u></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h3>Nguyễn Minh An</h3>
+        <div class="sub">Toán 2A · Tháng 12/2026</div>
+        <div class="kpis"><div class="kpi"><small>Phải thu</small><b>1.200.000</b></div><div class="kpi"><small>Đã thu</small><b>600.000</b></div><div class="kpi"><small>Còn nợ</small><b>600.000</b></div></div>
+        <div class="hist">
+          <div class="lbl">2 lần thanh toán</div>
+          <div class="h"><span>05/12 · Chuyển khoản</span><b>400.000</b></div>
+          <div class="h"><span>01/12 · Tiền mặt</span><b>200.000</b></div>
+          <div class="h x"><span>01/12 · Đã huỷ: nhập nhầm</span><span>2.000.000</span></div>
+        </div>
+        <div class="lbl">Ghi nhận thêm</div>
+        <div class="money">600.000<span>đ</span></div>
+        <div class="words">Sáu trăm nghìn đồng</div>
+        <div class="quick"><div>Đủ số nợ</div><div>+100k</div><div>+500k</div></div>
+        <div class="btn">Ghi nhận 600.000 đ</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const options = [
+  { cls:"theme-ac font-bvp", name:"A + C · font Be Vietnam Pro",
+    why:"Màu của A (navy #00236F, nhấn hổ phách, vàng cho nợ, xanh lá cho đã đủ) trên kiểu thẻ của C: bo góc 16px, bóng mềm, chip lọc nền nhạt. Font Be Vietnam Pro được thiết kế riêng cho tiếng Việt, chữ gọn nên một dòng chứa được nhiều chữ hơn.",
+    sw:[["#00236F","Chính"],["#B45309","Nút +"],["#E0E7F5","Chip"],["#FEF3C7","Nợ"],["#DCFCE7","Đủ"]],
+    meta:"Phong cách: Soft cards · Bo góc 16px · Font: Be Vietnam Pro" },
+  { cls:"theme-ac font-lex", name:"A + C · font Lexend",
+    why:"Giống hệt bên trái, chỉ khác font. Lexend rộng và thoáng hơn, dễ đọc với người lớn tuổi, nhưng tốn chỗ hơn: tên dài và số tiền lớn dễ bị xuống dòng trên điện thoại.",
+    sw:[["#00236F","Chính"],["#B45309","Nút +"],["#E0E7F5","Chip"],["#FEF3C7","Nợ"],["#DCFCE7","Đủ"]],
+    meta:"Phong cách: Soft cards · Bo góc 16px · Font: Lexend" },
+];
+const grid = document.querySelector(".grid"), tpl = document.getElementById("phones");
+for (const o of options) {
+  const el = document.createElement("section");
+  el.className = "option " + o.cls;
+  el.innerHTML = `<h2>${o.name}</h2><p class="why">${o.why}</p><div class="swatches">${o.sw.map(([c,l])=>`<div class="sw" style="background:${c}"><span>${l}</span></div>`).join("")}</div><div class="meta">${o.meta}</div>`;
+  el.appendChild(tpl.content.cloneNode(true));
+  grid.appendChild(el);
+}
+</script>
+</body>
+</html>
