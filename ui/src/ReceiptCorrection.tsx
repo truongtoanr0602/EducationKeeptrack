@@ -1,10 +1,15 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MoneyField } from "./ui/money-field";
-import { Popup } from "./ui/popup";
-import { toast } from "sonner";
+import { notify } from "./ui/notify";
 import { api, ApiError } from "./api";
 import { money } from "./tuition-api";
-import type { Receipt, ReceiptState } from "./payments-api";
+import {
+  methodLabel,
+  paymentMethods,
+  type PaymentMethod,
+  type Receipt,
+  type ReceiptState,
+} from "./payments-api";
 import {
   apiFieldErrors,
   useFieldErrors,
@@ -20,50 +25,115 @@ type Command = {
   amountVnd?: string;
   receivedOn?: string;
   note?: string;
+  method?: PaymentMethod;
 };
-const statuses = {
+export const receiptStatuses = {
   active: "Có hiệu lực",
   cancelled: "Đã hủy",
   replaced: "Đã thay thế",
 };
 function describe(state: ReceiptState) {
-  return `${statuses[state.status]} · ${formatDate(state.receivedOn)} · ${money(state.amountVnd)}${state.note ? ` · ${state.note}` : ""} · Phân bổ: ${state.allocations.map((a) => `${formatMonth(a.month)}: ${money(a.amountVnd)}`).join("; ") || "Chưa phân bổ"} · Chưa phân bổ: ${money(state.unallocatedVnd)}`;
+  return `${receiptStatuses[state.status]} · ${formatDate(state.receivedOn)} · ${money(state.amountVnd)} · ${methodLabel(state.method)}${state.note ? ` · ${state.note}` : ""} · Phân bổ: ${state.allocations.map((a) => `${formatMonth(a.month)}: ${money(a.amountVnd)}`).join("; ") || "Chưa phân bổ"} · Chưa phân bổ: ${money(state.unallocatedVnd)}`;
 }
 
-export function ReceiptCorrection({
+/** Who changed a receipt, when and why, with the before/after of every receipt the change re-allocated. */
+export function ReceiptAudit({ receipt }: { receipt: Receipt }) {
+  const [history, setHistory] = useState(false);
+  const correction = receipt.correction;
+  if (!correction) return null;
+  return (
+    <div className="receipt-audit">
+      <p>
+        <b>Lý do:</b> {correction.reason}
+      </p>
+      <p>
+        Sửa lúc {new Date(correction.recordedAt).toLocaleString("vi-VN")}
+        {correction.replacementId && " · đã tạo khoản thay thế"}
+      </p>
+      <button
+        type="button"
+        onClick={() => setHistory(!history)}
+        aria-expanded={history}
+      >
+        Xem trước/sau
+      </button>
+      {history && (
+        <div className="tuition-table-wrap" tabIndex={0}>
+          <table aria-label="Đối chiếu trước/sau">
+            <thead>
+              <tr>
+                <th>Trước</th>
+                <th>Sau · phiên bản {correction.changes.version}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {correction.changes.after.map((after) => {
+                const before = correction.changes.before.find(
+                  (x) => x.id === after.id,
+                );
+                return (
+                  <tr key={after.id}>
+                    <td>{before ? describe(before) : "Chưa có"}</td>
+                    <td>{describe(after)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Fix or cancel one receipt. A reason is required; the original receipt is kept (struck through) and a fix creates a
+ * replacement, so the history shows what was entered and what it became.
+ */
+export function ReceiptCorrectionForm({
   receipt,
+  mode,
   classId,
   version,
   canWrite,
   canReplay,
   onSaved,
   onDenied,
+  onBack,
+  onLockChange,
 }: {
   receipt: Receipt;
+  mode: "cancel" | "replace";
   classId: string;
   version: number;
   canWrite: boolean;
   canReplay: boolean;
   onSaved: () => void;
   onDenied: (error: ApiError) => void;
+  onBack: () => void;
+  onLockChange?: (locked: boolean) => void;
 }) {
-  const [mode, setMode] = useState<"cancel" | "replace" | null>(null);
   const [amount, setAmount] = useState(receipt.amountVnd);
   const [date, setDate] = useState(receipt.receivedOn);
   const [note, setNote] = useState(receipt.note ?? "");
+  const [method, setMethod] = useState<PaymentMethod | null>(
+    receipt.method ?? null,
+  );
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
-  const [history, setHistory] = useState(false);
   const fields = useFieldErrors();
   const pending = useRef<Command | null>(null);
   const submitting = useRef(false);
+  useEffect(() => {
+    onLockChange?.(busy || uncertain);
+    return () => onLockChange?.(false);
+  }, [busy, uncertain, onLockChange]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (submitting.current || !mode || !(canWrite || (uncertain && canReplay)))
-      return;
+    if (submitting.current || !(canWrite || (uncertain && canReplay))) return;
     setError("");
     fields.clear();
     if (!pending.current) {
@@ -89,7 +159,12 @@ export function ReceiptCorrection({
         idempotencyKey: crypto.randomUUID(),
         version,
         ...(mode === "replace"
-          ? { amountVnd: amount, receivedOn: date, note }
+          ? {
+              amountVnd: amount,
+              receivedOn: date,
+              note,
+              ...(method ? { method } : {}),
+            }
           : {}),
       };
     }
@@ -103,9 +178,11 @@ export function ReceiptCorrection({
       );
       pending.current = null;
       setUncertain(false);
-      setMode(null);
-      setReason("");
-      toast.success("Khoản nhận tiền đã được cập nhật.");
+      notify.success(
+        mode === "cancel"
+          ? `Đã huỷ khoản ${money(receipt.amountVnd)}.`
+          : `Đã sửa khoản ${money(receipt.amountVnd)} thành ${money(amount)}.`,
+      );
       onSaved();
     } catch (e) {
       if (e instanceof ApiError && e.status < 500) {
@@ -136,179 +213,106 @@ export function ReceiptCorrection({
       setBusy(false);
     }
   }
-  const correction = receipt.correction;
+  const locked = busy || uncertain;
   return (
-    <>
-      <p>
-        Trạng thái: {statuses[receipt.status]} · Ghi nhận:{" "}
-        {new Date(receipt.recordedAt).toLocaleString("vi-VN")}
+    <form
+      className="roster-form"
+      aria-label="Sửa hoặc hủy khoản nhận tiền"
+      onSubmit={submit}
+      noValidate
+      aria-busy={busy}
+    >
+      <p className="notice">
+        {mode === "cancel"
+          ? `Huỷ khoản ${money(receipt.amountVnd)} ngày ${formatDate(receipt.receivedOn)} và khôi phục công nợ. Thao tác này không hoàn tiền; khoản bị huỷ vẫn hiện trong lịch sử.`
+          : "Khoản cũ được giữ lại (gạch ngang) và một khoản thay thế được tạo với số liệu đúng."}
       </p>
-      {correction && (
+      {mode === "replace" && (
         <>
-          <p>
-            Lý do: {correction.reason} · Người sửa: {correction.recordedBy} ·
-            Thời điểm sửa:{" "}
-            {new Date(correction.recordedAt).toLocaleString("vi-VN")}
-          </p>
-          {correction.replacementId && (
-            <p>Khoản thay thế: {correction.replacementId}</p>
-          )}
-          <button
-            type="button"
-            onClick={() => setHistory(!history)}
-            aria-expanded={history}
-          >
-            Xem trước/sau
-          </button>
-          {history && (
-            <div className="tuition-table-wrap" tabIndex={0}>
-              <table aria-label="Đối chiếu trước/sau">
-                <thead>
-                  <tr>
-                    <th>Khoản nhận</th>
-                    <th>Trước</th>
-                    <th>Sau · phiên bản {correction.changes.version}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {correction.changes.after.map((after) => {
-                    const before = correction.changes.before.find(
-                      (x) => x.id === after.id,
-                    );
-                    return (
-                      <tr key={after.id}>
-                        <td>{after.id}</td>
-                        <td>{before ? describe(before) : "Chưa có"}</td>
-                        <td>{describe(after)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <MoneyField
+            label="Số tiền thay thế (đồng)"
+            value={amount}
+            disabled={locked}
+            maxDigits={18}
+            onChange={setAmount}
+            inputProps={fields.props("amount")}
+            error={fields.message("amount")}
+          />
+          <fieldset className="segmented" disabled={locked}>
+            <legend>Hình thức nhận</legend>
+            <div className="segmented-track">
+              {paymentMethods.map((m) => (
+                <label key={m.value}>
+                  <input
+                    type="radio"
+                    name="correction-method"
+                    value={m.value}
+                    checked={method === m.value}
+                    onChange={() => setMethod(m.value)}
+                  />
+                  <span>{m.label}</span>
+                </label>
+              ))}
             </div>
-          )}
+            </fieldset>
+          <label className="field">
+            Ngày thực nhận thay thế
+            <input
+              type="date"
+              value={date}
+              disabled={locked}
+              onChange={(e) => setDate(e.target.value)}
+              {...fields.props("date")}
+            />
+          </label>
+          {fields.message("date")}
+          <label className="field">
+            Ghi chú thay thế
+            <textarea
+              maxLength={1000}
+              value={note}
+              disabled={locked}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
         </>
       )}
-      {receipt.status === "active" && !mode && (
-        <div className="form-actions">
-          <button
-            type="button"
-            disabled={!canWrite}
-            onClick={() => setMode("replace")}
-          >
-            Sửa khoản nhận tiền
-          </button>
-          <button
-            type="button"
-            disabled={!canWrite}
-            onClick={() => setMode("cancel")}
-          >
-            Hủy khoản nhận tiền
-          </button>
-        </div>
-      )}
-      {mode && (
-        <Popup
-          open
-          title={
-            mode === "cancel" ? "Hủy khoản nhận tiền" : "Sửa khoản nhận tiền"
+      <label className="field">
+        Lý do sửa/hủy
+        <textarea
+          maxLength={1000}
+          value={reason}
+          disabled={locked}
+          placeholder={
+            mode === "cancel" ? "Ví dụ: ghi trùng" : "Ví dụ: nhập nhầm số tiền"
           }
-          locked={busy || uncertain}
-          onOpenChange={(next) => {
-            if (!next) {
-              setMode(null);
-              setError("");
-            }
-          }}
-        >
-          <form
-            className="roster-form"
-            aria-label="Sửa hoặc hủy khoản nhận tiền"
-            onSubmit={submit}
-            noValidate
-            aria-busy={busy}
-          >
-            <p>
-              {mode === "cancel"
-                ? "Hủy ghi nhận và khôi phục công nợ. Thao tác này không hoàn tiền."
-                : "Giữ khoản gốc và tạo khoản thay thế; ngày thực nhận khác thời điểm sửa."}
-            </p>
-            {mode === "replace" && (
-              <>
-                <MoneyField
-                  label="Số tiền thay thế (đồng)"
-                  value={amount}
-                  disabled={busy || uncertain}
-                  maxDigits={18}
-                  onChange={setAmount}
-                  inputProps={fields.props("amount")}
-                  error={fields.message("amount")}
-                />
-                <label className="field">
-                  Ngày thực nhận thay thế
-                  <input
-                    type="date"
-                    value={date}
-                    disabled={busy || uncertain}
-                    onChange={(e) => setDate(e.target.value)}
-                    {...fields.props("date")}
-                  />
-                </label>
-                {fields.message("date")}
-                <label className="field">
-                  Ghi chú thay thế
-                  <textarea
-                    maxLength={1000}
-                    value={note}
-                    disabled={busy || uncertain}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            <label className="field">
-              Lý do sửa/hủy
-              <textarea
-                maxLength={1000}
-                value={reason}
-                disabled={busy || uncertain}
-                onChange={(e) => setReason(e.target.value)}
-                {...fields.props("reason")}
-              />
-            </label>
-            {fields.message("reason")}
-            {error && (
-              <p role="alert" className="error">
-                {error}
-              </p>
-            )}
-            <div className="form-actions">
-              <button
-                className="primary"
-                disabled={busy || !(canWrite || (uncertain && canReplay))}
-              >
-                {busy
-                  ? "Đang lưu…"
-                  : uncertain
-                    ? "Thử lại sửa/hủy"
-                    : mode === "cancel"
-                      ? "Xác nhận hủy khoản nhận tiền"
-                      : "Lưu sửa khoản nhận tiền"}
-              </button>
-              <button
-                type="button"
-                disabled={busy || uncertain}
-                onClick={() => {
-                  setMode(null);
-                  setError("");
-                }}
-              >
-                Đóng
-              </button>
-            </div>
-          </form>
-        </Popup>
+          onChange={(e) => setReason(e.target.value)}
+          {...fields.props("reason")}
+        />
+      </label>
+      {fields.message("reason")}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
       )}
-    </>
+      <div className="form-actions">
+        <button
+          className={mode === "cancel" ? "primary danger" : "primary"}
+          disabled={busy || !(canWrite || (uncertain && canReplay))}
+        >
+          {busy
+            ? "Đang lưu…"
+            : uncertain
+              ? "Thử lại sửa/hủy"
+              : mode === "cancel"
+                ? "Xác nhận hủy khoản nhận tiền"
+                : "Lưu sửa khoản nhận tiền"}
+        </button>
+        <button type="button" disabled={locked} onClick={onBack}>
+          Quay lại
+        </button>
+      </div>
+    </form>
   );
 }

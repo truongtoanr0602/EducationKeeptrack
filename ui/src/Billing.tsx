@@ -8,8 +8,8 @@ import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
 import { classHref } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
-import { toast } from "sonner";
 import { Popup } from "./ui/popup";
+import { PaymentSheet } from "./PaymentSheet";
 import { Loading } from "./ui/loading";
 import { BulkReceipt } from "./BulkReceipt";
 
@@ -27,6 +27,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const [month, setMonth] = useState(() => today().slice(0, 7));
   const [classId, setClassId] = useState("");
   const [page, setPage] = useState(1);
+  const [show, setShow] = useState<"owing" | "all">("owing");
+  // The student whose payment history is open.
+  const [historyFor, setHistoryFor] = useState<DebtItem | null>(null);
   // The row the receipt popup was opened from. Kept as a copy: a reload may drop the row once it is paid.
   const [receiptFor, setReceiptFor] = useState<DebtItem | null>(null);
   const [receiptLocked, setReceiptLocked] = useState(false);
@@ -50,8 +53,8 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     data: view,
     error: failure,
     reload: load,
-  } = useSwr<DebtsView>(`debts:${month}:${classId}:${page}`, () =>
-    loadDebts(month, classId, page, PAGE_SIZE),
+  } = useSwr<DebtsView>(`debts:${month}:${classId}:${page}:${show}`, () =>
+    loadDebts(month, classId, page, PAGE_SIZE, show),
   );
   const error = failure
     ? failure instanceof Error
@@ -105,7 +108,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         <div>
           <span className="eyebrow">MỌI LỚP</span>
           <h1>Học phí</h1>
-          <p>Học sinh còn nợ học phí ở mọi lớp.</p>
+          <p>Ai còn nợ, đã thu bao nhiêu lần, và sửa khoản thu nhập nhầm.</p>
         </div>
       </div>
       <div className="billing-filters">
@@ -140,6 +143,27 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           </select>
         </label>
       </div>
+      <div className="filter-chips" role="group" aria-label="Hiển thị">
+        {(
+          [
+            ["owing", "Còn nợ"],
+            ["all", "Tất cả học sinh"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className="filter-chip"
+            aria-pressed={show === value}
+            onClick={() => {
+              setShow(value);
+              setPage(1);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -150,16 +174,25 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         <>
           <p className="billing-total" role="status">
             Còn nợ <strong>{money(view.totalDebtVnd)}</strong> · {view.count}{" "}
-            học sinh
+            học sinh{show === "all" ? " trong danh sách" : " còn nợ"}
           </p>
-          {warnings.map((c) => (
-            <p key={c.classId} className="notice">
-              {c.className}: {notReady[c.status] ?? c.status}. Số liệu có thể
-              chưa đầy đủ; mở{" "}
-              <a href={classHref(c.classId, "tuition")}>chi tiết học phí</a> để
-              kiểm tra.
-            </p>
-          ))}
+          {warnings.length > 0 && (
+            // One line however many classes are affected: a list of warnings pushed the students off the screen.
+            <details className="notice billing-warnings">
+              <summary>
+                {warnings.length} lớp chưa đủ số liệu học phí: số nợ có thể
+                chưa đầy đủ.
+              </summary>
+              <ul>
+                {warnings.map((c) => (
+                  <li key={c.classId}>
+                    <a href={classHref(c.classId, "tuition")}>{c.className}</a>
+                    : {notReady[c.status] ?? c.status}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {canWrite && picked.size > 0 && (
             <div
               className="bulk-bar"
@@ -199,10 +232,11 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               const ready =
                 view.classes.find((c) => c.classId === item.classId)?.status ===
                 "ready";
+              const paid = item.totalDebtVnd === "0";
               return (
                 <li key={key} className="billing-card">
                   <div className="billing-row">
-                    {canWrite && ready && (
+                    {canWrite && ready && !paid && (
                       <input
                         type="checkbox"
                         className="billing-pick"
@@ -215,17 +249,26 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
                     </span>
-                    <span className="billing-debt">
-                      {money(item.totalDebtVnd)}
+                    <span className={paid ? "billing-debt is-paid" : "billing-debt"}>
+                      {paid ? "Đã đủ" : money(item.totalDebtVnd)}
                     </span>
                   </div>
                   <div className="billing-actions">
+                    {!paid && (
+                      <button
+                        aria-haspopup="dialog"
+                        className="primary"
+                        disabled={!canWrite || !ready}
+                        onClick={() => setReceiptFor(item)}
+                      >
+                        Ghi nhận đã thu
+                      </button>
+                    )}
                     <button
                       aria-haspopup="dialog"
-                      disabled={!canWrite || !ready}
-                      onClick={() => setReceiptFor(item)}
+                      onClick={() => setHistoryFor(item)}
                     >
-                      Ghi nhận đã thu
+                      Các lần thu
                     </button>
                     <button
                       disabled={sharing !== null}
@@ -304,6 +347,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             key={`${receiptFor.classId}/${receiptFor.studentId}`}
             classId={receiptFor.classId}
             studentId={receiptFor.studentId}
+            studentName={receiptFor.name}
+            month={month}
+            onUndone={() => void load()}
             version={receiptFor.version}
             suggested={receiptFor.totalDebtVnd}
             canWrite={canWrite}
@@ -311,12 +357,24 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             onDenied={denied}
             onLockChange={setReceiptLocked}
             onSaved={() => {
-              toast.success("Khoản thu đã được ghi nhận.");
               setReceiptFor(null);
               void load();
             }}
           />
         </Popup>
+      )}
+      {historyFor && (
+        <PaymentSheet
+          classId={historyFor.classId}
+          studentId={historyFor.studentId}
+          studentName={historyFor.name}
+          context={historyFor.className}
+          month={month}
+          canWrite={canWrite}
+          onClose={() => setHistoryFor(null)}
+          onDenied={denied}
+          onChanged={() => void load()}
+        />
       )}
     </>
   );

@@ -4,8 +4,7 @@ import { money } from "./tuition-api";
 import { paymentStatus, type PaymentsReport } from "./payments-api";
 import { ReceiptForm } from "./ReceiptForm";
 import { Popup } from "./ui/popup";
-import { toast } from "sonner";
-import { ReceiptCorrection } from "./ReceiptCorrection";
+import { PaymentSheet } from "./PaymentSheet";
 import { PaymentQr, RecipientSettings, type Recipient } from "./PaymentQr";
 import { formatDate, formatMonth } from "./format-date";
 
@@ -32,6 +31,7 @@ export function Payments({
   const [error, setError] = useState("");
   const [recipient, setRecipient] = useState<Recipient | null>(null);
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
   const [recipientOpen, setRecipientOpen] = useState(false);
   const [receiptLocked, setReceiptLocked] = useState(false);
   const request = useRef(0);
@@ -210,52 +210,24 @@ export function Payments({
                     </button>
                   </div>
                   <div className="pay-history">
-                    <h4>Lịch sử nhận tiền</h4>
-                    {student.receipts.length === 0 && (
-                      <p>Chưa ghi nhận tiền.</p>
-                    )}
-                    <ul aria-label="Lịch sử nhận tiền">
-                      {student.receipts.map((receipt) => (
-                        <li key={receipt.id} id={`receipt-${receipt.id}`}>
-                          <p>
-                            {formatDate(receipt.receivedOn)} · Nhận{" "}
-                            {money(receipt.amountVnd)}
-                            {receipt.note && ` · ${receipt.note}`}
-                          </p>
-                          <p>
-                            Phân bổ:{" "}
-                            {receipt.allocations.length === 0
-                              ? "Chưa phân bổ"
-                              : receipt.allocations
-                                  .map(
-                                    (a) =>
-                                      `${formatMonth(a.month)}: ${money(a.amountVnd)}`,
-                                  )
-                                  .join("; ")}
-                          </p>
-                          <p>Chưa phân bổ: {money(receipt.unallocatedVnd)}</p>
-                          <ReceiptCorrection
-                            receipt={receipt}
-                            classId={classId}
-                            version={report.version}
-                            canWrite={
-                              canWrite &&
-                              !loading &&
-                              !error &&
-                              report.month === month &&
-                              (report.status === "ready" ||
-                                report.status === "needs-review")
-                            }
-                            canReplay={canWrite}
-                            onDenied={onDenied}
-                            onSaved={() => {
-                              void load();
-                              onChanged();
-                            }}
-                          />
-                        </li>
-                      ))}
-                    </ul>
+                    <p>
+                      {(() => {
+                        const active = student.receipts.filter(
+                          (x) => x.status === "active",
+                        ).length;
+                        const voided = student.receipts.length - active;
+                        return active === 0 && voided === 0
+                          ? "Chưa ghi nhận tiền."
+                          : `Đã thu ${active} lần${voided ? ` · ${voided} đã huỷ hoặc sửa` : ""}`;
+                      })()}
+                    </p>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setHistoryFor(student.studentId)}
+                    >
+                      Xem các lần thu
+                    </button>
                   </div>
                 </article>
               ))}
@@ -282,6 +254,13 @@ export function Payments({
                 key={receiptTarget.studentId}
                 classId={classId}
                 studentId={receiptTarget.studentId}
+                studentName={receiptTarget.name}
+                month={month}
+                suggested={receiptTarget.totalDebtVnd}
+                onUndone={() => {
+                  void load();
+                  onChanged();
+                }}
                 version={report.version}
                 canWrite={
                   canWrite &&
@@ -294,7 +273,6 @@ export function Payments({
                 canReplay={canWrite}
                 onLockChange={setReceiptLocked}
                 onSaved={() => {
-                  toast.success("Khoản thu đã được ghi nhận.");
                   setReceiptFor(null);
                   void load();
                   onChanged();
@@ -302,6 +280,27 @@ export function Payments({
               />
             </Popup>
           )}
+          {historyFor &&
+            (() => {
+              const target = report.students.find(
+                (x) => x.studentId === historyFor,
+              );
+              return target ? (
+                <PaymentSheet
+                  classId={classId}
+                  studentId={target.studentId}
+                  studentName={target.name}
+                  month={month}
+                  canWrite={canWrite}
+                  onClose={() => setHistoryFor(null)}
+                  onDenied={onDenied}
+                  onChanged={() => {
+                    void load();
+                    onChanged();
+                  }}
+                />
+              ) : null;
+            })()}
         </>
       )}
     </section>

@@ -27,6 +27,22 @@ export async function openReceiptForm(card: Locator): Promise<Locator> {
   return dialog;
 }
 
+// Recording money has two steps: "Ghi nhận tiền" shows the amount read back, "Xác nhận ghi nhận" saves it.
+export async function submitReceipt(scope: Locator) {
+  await scope.getByRole("button", { name: "Ghi nhận tiền", exact: true }).click();
+  await scope
+    .getByRole("button", { name: "Xác nhận ghi nhận", exact: true })
+    .click();
+}
+
+// A student's payment history opens in a sheet: totals, each receipt, and its details with Sửa / Huỷ.
+export async function openPaymentHistory(card: Locator): Promise<Locator> {
+  await card.getByRole("button", { name: "Xem các lần thu", exact: true }).click();
+  const dialog = card.page().getByRole("dialog");
+  await dialog.waitFor();
+  return dialog;
+}
+
 // Monthly report: the draft form and the PDF preview each open in a dialog over the page.
 export async function openReportDraft(region: Locator): Promise<Locator> {
   await region

@@ -145,41 +145,318 @@
     background: #991b1b;
     border-color: #991b1b;
   }
-  [data-sonner-toast].ekt-toast {
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    border-radius: 12px;
-    background: var(--color-toast-bg);
-    color: #fff;
-    border: none;
-    box-shadow: var(--shadow-float);
+}
+
+/* Payments (phase 2): method choice, review step, payment sheet, filter chips. */
+@layer components {
+  .segmented {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    min-width: 0;
   }
-  [data-sonner-toast].ekt-toast [data-description] {
-    color: #cbd5e1;
+  .segmented legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-weight: 600;
   }
-  [data-sonner-toast].ekt-toast [data-button] {
-    background: transparent;
-    color: var(--color-toast-action);
-    font-weight: 700;
-    min-height: 32px;
-    padding: 0 0.5rem;
-    box-shadow: none;
-    border: none;
+  .segmented-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-muted);
   }
-  [data-sonner-toast].ekt-toast[data-type="success"] [data-icon] {
-    color: #4ade80;
+  .segmented label {
+    position: relative;
+    display: block;
+    margin: 0;
   }
-  [data-sonner-toast].ekt-toast[data-type="error"] {
-    background: var(--color-danger-bg);
-    color: #7f1d1d;
-    border: 1px solid #fecaca;
+  .segmented input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
   }
-  [data-sonner-toast].ekt-toast[data-type="error"] [data-description] {
-    color: #7f1d1d;
+  .segmented span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
+    color: var(--color-muted-foreground);
+    cursor: pointer;
   }
-  [data-sonner-toast].ekt-toast [data-close-button] {
+  .segmented input:checked + span {
     background: var(--color-card);
-    color: var(--color-foreground);
-    border-color: var(--color-border);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-card);
   }
+  .segmented input:focus-visible + span {
+    box-shadow: var(--ring);
+  }
+  .receipt-review,
+  .receipt-detail {
+    padding: 1rem;
+    border-radius: var(--radius-card);
+    background: var(--color-primary-soft);
+    margin-bottom: 0.75rem;
+  }
+  .receipt-review-lead {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  .receipt-review-amount,
+  .receipt-detail-amount {
+    margin: 0.25rem 0 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
+  .receipt-review-words {
+    margin: 0 0 0.75rem;
+    font-style: italic;
+    color: var(--color-muted-foreground);
+  }
+  .receipt-review dl,
+  .receipt-detail dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .receipt-review dl > div,
+  .receipt-detail dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .receipt-review dt,
+  .receipt-detail dt {
+    color: var(--color-muted-foreground);
+  }
+  .receipt-review dd,
+  .receipt-detail dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  .receipt-detail.is-void {
+    background: var(--color-muted);
+  }
+  .receipt-detail.is-void .receipt-detail-amount {
+    text-decoration: line-through;
+    color: var(--color-muted-foreground);
+  }
+  .sheet-focus:focus {
+    outline: none;
+  }
+  .sheet-stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .sheet-back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: none;
+  }
+  .sheet-heading {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+  }
+  .pay-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pay-totals > div {
+    display: grid;
+    gap: 2px;
+    padding: 0.75rem;
+    border-radius: var(--radius-control);
+    background: var(--color-muted);
+  }
+  .pay-totals span,
+  .pay-totals small {
+    font-size: 0.8125rem;
+    color: var(--color-muted-foreground);
+  }
+  .pay-totals strong {
+    font-size: 1.0625rem;
+  }
+  .receipt-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .receipt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 12px;
+    text-align: left;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    box-shadow: none;
+    font-weight: 400;
+  }
+  .receipt-row-main {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .receipt-row-main small {
+    color: var(--color-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .receipt-row-side {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+  }
+  .receipt-row-amount {
+    font-weight: 700;
+  }
+  .receipt-row.is-void {
+    background: var(--color-muted);
+  }
+  .receipt-row.is-void .receipt-row-amount,
+  .receipt-row.is-void b {
+    text-decoration: line-through;
+    color: var(--color-muted-foreground);
+  }
+  .chip {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .chip-muted {
+    background: var(--color-border);
+    color: var(--color-muted-foreground);
+  }
+  .sheet-periods summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-periods ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .sheet-periods li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    font-size: 0.875rem;
+  }
+  .receipt-audit {
+    padding: 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border);
+  }
+  .receipt-audit p {
+    margin: 0 0 0.25rem;
+  }
+  .muted {
+    color: var(--color-muted-foreground);
+  }
+  button.danger-outline {
+    color: var(--color-danger);
+    border-color: #fecaca;
+  }
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 0.75rem;
+  }
+  .filter-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  .filter-chip[aria-pressed="true"] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .billing-debt.is-paid {
+    color: var(--color-success-fg);
+  }
+}
+@layer components {
+  .billing-warnings summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .billing-warnings ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+}
+
+/* Toasts (MASTER §6). Unlayered: sonner's own CSS is unlayered and would win over a layer. */
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  border-radius: 12px;
+  background: var(--color-toast-bg);
+  color: #fff;
+  border: none;
+  box-shadow: var(--shadow-float);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-description] {
+  color: #cbd5e1;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-button] {
+  background: transparent;
+  color: var(--color-toast-action);
+  font-weight: 700;
+  min-height: 32px;
+  padding: 0 0.5rem;
+  box-shadow: none;
+  border: none;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="success"] [data-icon] {
+  color: #4ade80;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="error"] {
+  background: var(--color-danger-bg);
+  color: #7f1d1d;
+  border: 1px solid #fecaca;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="error"] [data-description] {
+  color: #7f1d1d;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-close-button] {
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
 }

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openAdjustmentForm, openReceiptForm } from "./helpers";
+import { openAdjustmentForm, openReceiptForm, submitReceipt } from "./helpers";
 
 test("fee adjustment shows its reason and matching debt after reload", async ({
   page,
@@ -65,9 +65,7 @@ test("fee adjustment shows its reason and matching debt after reload", async ({
   await expect(
     receipt.getByRole("button", { name: "Ghi nhận tiền", exact: true }),
   ).toBeEnabled();
-  await receipt
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(receipt);
   await expect(
     card.getByText("Tổng cần thu: 0", { exact: false }),
   ).toBeVisible();
