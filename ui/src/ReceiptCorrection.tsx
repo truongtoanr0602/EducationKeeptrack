@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { MoneyField } from "./ui/money-field";
 import { Popup } from "./ui/popup";
 import { toast } from "sonner";
 import { api, ApiError } from "./api";
@@ -234,18 +235,15 @@ export function ReceiptCorrection({
             </p>
             {mode === "replace" && (
               <>
-                <label className="field">
-                  Số tiền thay thế (đồng)
-                  <input
-                    inputMode="numeric"
-                    maxLength={18}
-                    value={amount}
-                    disabled={busy || uncertain}
-                    onChange={(e) => setAmount(e.target.value)}
-                    {...fields.props("amount")}
-                  />
-                </label>
-                {fields.message("amount")}
+                <MoneyField
+                  label="Số tiền thay thế (đồng)"
+                  value={amount}
+                  disabled={busy || uncertain}
+                  maxDigits={18}
+                  onChange={setAmount}
+                  inputProps={fields.props("amount")}
+                  error={fields.message("amount")}
+                />
                 <label className="field">
                   Ngày thực nhận thay thế
                   <input

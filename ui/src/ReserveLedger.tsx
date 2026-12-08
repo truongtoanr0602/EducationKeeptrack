@@ -1,3 +1,4 @@
+import { MoneyField } from "./ui/money-field";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "./api";
@@ -233,16 +234,13 @@ function UseForm({
           ))}
         </select>
       </label>
-      <label className="field">
-        Số tiền khấu trừ (đồng)
-        <input
-          inputMode="numeric"
-          maxLength={18}
-          value={amount}
-          disabled={locked}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
+      <MoneyField
+        label="Số tiền khấu trừ (đồng)"
+        value={amount}
+        disabled={locked}
+        maxDigits={18}
+        onChange={setAmount}
+      />
       {error && (
         <p role="alert" className="error">
           {error}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { addMoney, MoneyField } from "./ui/money-field";
 import { api, ApiError } from "./api";
 import { today } from "./roster-api";
 import type { Receipt, ReceiptDraft } from "./payments-api";
@@ -125,18 +126,31 @@ export function ReceiptForm({
       aria-busy={busy}
     >
       <h4>Nhận tiền học phí</h4>
-      <label className="field">
-        Số tiền nhận (đồng)
-        <input
-          inputMode="numeric"
-          maxLength={18}
-          value={amount}
-          disabled={locked}
-          onChange={(e) => setAmount(e.target.value)}
-          {...fields.props("amount")}
-        />
-      </label>
-      {fields.message("amount")}
+      <MoneyField
+        label="Số tiền nhận (đồng)"
+        value={amount}
+        disabled={locked}
+        maxDigits={18}
+        onChange={setAmount}
+        inputProps={fields.props("amount")}
+        error={fields.message("amount")}
+        quick={[
+          ...(suggested && suggested !== "0"
+            ? [{ label: "Đủ số nợ", value: () => suggested }]
+            : []),
+          addMoney("+100k", 100_000),
+          addMoney("+500k", 500_000),
+        ]}
+        softMax={
+          suggested && suggested !== "0"
+            ? {
+                value: suggested,
+                message: (max) =>
+                  `Lớn hơn số còn nợ (${max} đ). Kiểm tra lại nếu không phải trả trước.`,
+              }
+            : undefined
+        }
+      />
       <label className="field">
         Ngày nhận tiền
         <input

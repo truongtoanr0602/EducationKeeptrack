@@ -1,3 +1,4 @@
+import { MoneyField } from "./ui/money-field";
 import {
   useCallback,
   useEffect,
@@ -368,16 +369,13 @@ function RequestForm({
           onChange={(e) => setEvidence(e.target.value)}
         />
       </label>
-      <label className="field">
-        Số tiền đề nghị bảo lưu (đồng)
-        <input
-          inputMode="numeric"
-          maxLength={18}
-          value={amount}
-          disabled={locked}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
+      <MoneyField
+        label="Số tiền đề nghị bảo lưu (đồng)"
+        value={amount}
+        disabled={locked}
+        maxDigits={18}
+        onChange={setAmount}
+      />
       {error && (
         <p role="alert" className="error">
           {error}

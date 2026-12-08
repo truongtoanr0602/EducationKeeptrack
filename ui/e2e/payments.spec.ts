@@ -103,7 +103,7 @@ test("teacher records partial receipts, retries a lost response once, and reload
     .getByRole("button", { name: "Ghi nhận tiền", exact: true })
     .click();
   await expect(receipt.getByRole("alert")).toContainText("đã thay đổi");
-  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700000");
+  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700.000");
   await page.unroute("**/api/billing/classes/*/payments");
   await receipt.getByRole("button", { name: "Tải lại công nợ" }).click();
   await expect(
@@ -120,7 +120,7 @@ test("teacher records partial receipts, retries a lost response once, and reload
     .getByRole("button", { name: "Ghi nhận tiền", exact: true })
     .click();
   await expect(receipt.getByRole("alert")).toContainText("chưa rõ");
-  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700000");
+  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700.000");
   await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toBeDisabled();
   await page.unroute("**/api/billing/classes/*/payments");
   await receipt
@@ -191,7 +191,7 @@ test("teacher records partial receipts, retries a lost response once, and reload
     .getByRole("button", { name: "Ghi nhận tiền", exact: true })
     .click();
   await expect(third.getByRole("alert")).toContainText("hết hạn");
-  await expect(third.getByLabel("Số tiền nhận (đồng)")).toHaveValue("10000");
+  await expect(third.getByLabel("Số tiền nhận (đồng)")).toHaveValue("10.000");
   await expect(
     third.getByRole("button", { name: "Ghi nhận tiền", exact: true }),
   ).toBeDisabled();

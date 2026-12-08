@@ -78,7 +78,7 @@ test("teacher sees debts across classes, records a partial receipt and the debt 
   // The receipt form opens in a dialog over the list.
   const dialog = page.getByRole("dialog", { name: /^Nhận tiền học phí/ });
   const form = dialog.getByRole("form", { name: "Ghi nhận tiền" });
-  await expect(form.getByLabel("Số tiền nhận (đồng)")).toHaveValue("500000");
+  await expect(form.getByLabel("Số tiền nhận (đồng)")).toHaveValue("500.000");
   await form.getByLabel("Số tiền nhận (đồng)").fill("200000");
   await form.getByRole("button", { name: /Ghi nhận|Lưu/ }).click();
   await expect(dialog).toHaveCount(0);

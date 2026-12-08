@@ -49,7 +49,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await rate.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
   await expect(rate.getByRole("alert")).toContainText("Vui lòng thử lại");
   await expect(rate.getByLabel("Đơn giá mỗi buổi (đồng)")).toHaveValue(
-    "150000",
+    "150.000",
   );
   await page.unroute("**/api/billing/classes/*/rates");
   await rate.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
@@ -149,7 +149,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await expect(rate2.getByRole("alert")).toContainText("đã thay đổi");
   await rate2.getByRole("button", { name: "Tải lại bảng phí" }).click();
   await expect(rate2.getByLabel("Đơn giá mỗi buổi (đồng)")).toHaveValue(
-    "250000",
+    "250.000",
   );
   await expect(
     page.getByText("Đã cập nhật bảng phí.", { exact: true }),
@@ -189,7 +189,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await rate3.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
   await expect(rate3.getByRole("alert")).toContainText("hết hạn");
   await expect(rate3.getByLabel("Đơn giá mỗi buổi (đồng)")).toHaveValue(
-    "300000",
+    "300.000",
   );
   await expect(
     rate3.getByRole("button", { name: "Lưu đơn giá", exact: true }),
