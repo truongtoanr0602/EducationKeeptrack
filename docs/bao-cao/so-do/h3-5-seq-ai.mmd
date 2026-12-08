@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor GV as Giáo viên
+  participant M as Module nghiệp vụ<br/>(Learning / Reporting)
+  participant Q as ServiceAccess: IAiQuota
+  participant E as Bộ máy AI<br/>(IAiGradingEngine / IAiCommentEngine /<br/>BKT + PlanDrafter)
+  participant DB as CSDL
+  GV->>M: Yêu cầu AI (chấm ảnh / soạn nhận xét / dự thảo kế hoạch)
+  M->>Q: ReserveAsync(tài khoản, loại lượt, requestKey, units)
+  alt bị từ chối (hết hạn, tắt AI, hết lượt)
+    Q-->>M: Denied + lý do
+    M-->>GV: 403 + thông báo, gợi ý làm thủ công
+  else giữ lượt thành công
+    Q-->>M: Reserved (reservationId)
+    M->>E: Gọi bộ máy AI
+    alt kết quả hợp lệ
+      E-->>M: Đề xuất
+      M->>Q: CommitAsync (trừ đúng một lần)
+      M->>DB: Lưu dưới dạng DỰ THẢO
+      M-->>GV: Hiển thị để giáo viên sửa & xác nhận
+    else lỗi / không hợp lệ
+      M->>Q: ReleaseAsync (hoàn lượt)
+      M-->>GV: 502 + đề nghị làm thủ công
+    end
+  end

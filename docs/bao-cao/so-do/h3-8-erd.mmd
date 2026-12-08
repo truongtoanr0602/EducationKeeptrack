@@ -1,0 +1,88 @@
+erDiagram
+  Classes ||--o{ Enrollments : "có"
+  Students ||--o{ Enrollments : "theo học"
+  Classes ||--o{ Sessions : "có"
+  Sessions ||--o{ Attendance : "điểm danh"
+  Students ||--o{ Attendance : ""
+  Classes ||--o{ TuitionRate : "đơn giá"
+  Sessions ||--o| Charges : "phí buổi (billing)"
+  Charges ||--o{ StudentCharge : "phí từng em"
+  Students ||--o{ Receipts : "khoản thu"
+  Receipts ||--o{ ReceiptAllocation : "phân bổ"
+  Classes ||--o{ Skills : "kỹ năng (learning)"
+  Skills ||--o{ Questions : "kỹ năng chính"
+  Classes ||--o{ Exams : "đề"
+  Exams ||--o{ ExamSeats : "chỗ ngồi"
+  Students ||--o{ ExamSeats : ""
+  Skills ||--o{ SkillResults : "kết quả"
+  Students ||--o{ SkillResults : ""
+  Classes { uuid Id PK
+    varchar OwnerId
+    varchar Name
+    varchar Subject }
+  Students { uuid Id PK
+    varchar OwnerId
+    varchar Name
+    varchar ParentName
+    varchar Phone }
+  Enrollments { uuid Id PK
+    uuid ClassId FK
+    uuid StudentId FK
+    date StartDate
+    varchar Status }
+  Sessions { uuid Id PK
+    uuid ClassId FK
+    date Date
+    time StartTime
+    varchar Status
+    int Version }
+  Attendance { uuid Id PK
+    uuid SessionId FK
+    uuid StudentId FK
+    varchar Status
+    int Version }
+  TuitionRate { uuid Id PK
+    uuid ClassId
+    date EffectiveFrom
+    numeric UnitPriceVnd }
+  Charges { uuid SessionId PK
+    uuid ClassId
+    numeric UnitPriceVnd
+    int SourceVersion }
+  StudentCharge { uuid SessionId PK
+    uuid StudentId PK
+    numeric AmountVnd }
+  Receipts { uuid Id PK
+    uuid StudentId
+    numeric AmountVnd
+    date ReceivedOn
+    uuid IdempotencyKey
+    varchar Status }
+  ReceiptAllocation { uuid ReceiptId PK
+    date Period PK
+    numeric AmountVnd }
+  Skills { uuid Id PK
+    uuid ClassId
+    varchar Code
+    varchar Name }
+  Questions { uuid Id PK
+    varchar Type
+    varchar Level
+    uuid PrimarySkillId FK
+    text AnswerJson }
+  Exams { uuid Id PK
+    uuid ClassId
+    varchar Title
+    varchar Status
+    varchar PublicToken }
+  ExamSeats { uuid Id PK
+    uuid ExamId FK
+    uuid StudentId
+    varchar Code
+    varchar AttemptStatus
+    numeric Score }
+  SkillResults { uuid Id PK
+    uuid SkillId FK
+    uuid StudentId
+    varchar Status
+    int Correct }

@@ -1,0 +1,31 @@
+flowchart LR
+  GV["👤 Giáo viên"]
+  subgraph SYS["Hệ thống Education Keeptrack"]
+    direction TB
+    subgraph A[" "]
+      direction TB
+      UC2(["Quản lý lớp & học sinh"])
+      UC3(["Lên lịch buổi học & điểm danh"])
+      UC4(["Quản lý đơn giá & học phí"])
+      UC5(["Ghi nhận tiền học phí<br/>(từng em / hàng loạt)"])
+      UC6(["Bảo lưu học phí"])
+      UC12(["Xuất báo cáo tháng PDF"])
+    end
+    subgraph B[" "]
+      direction TB
+      UC7(["Soạn ngân hàng câu hỏi"])
+      UC8(["Tạo & tổ chức đề kiểm tra online"])
+      UC10(["Xem hồ sơ năng lực"])
+      UC11(["Lập kế hoạch ôn tập tuần (AI)"])
+      UC9(["Làm bài kiểm tra bằng mã"])
+      UC1(["Đăng nhập / đăng ký"])
+      UC13(["Cấp kỳ sử dụng & quyền AI"])
+    end
+  end
+  HS["👤 Học sinh"]
+  AD["👤 Admin"]
+  GV --- UC2 & UC3 & UC4 & UC5 & UC6 & UC12
+  GV --- UC7 & UC8 & UC10 & UC11 & UC1
+  UC9 --- HS
+  UC1 --- AD
+  UC13 --- AD

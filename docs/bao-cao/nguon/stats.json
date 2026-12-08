@@ -1,0 +1,14 @@
+{
+ "apiFiles": 70,
+ "apiTotal": 426,
+ "apiPassed": 402,
+ "apiFailed": 24,
+ "apiNote": "Cả 24 ca đều là ca xuất PDF / lưu trữ R2 (S3), cần kho thử nghiệm TEST_S3_* mà lần chạy này không cấu hình",
+ "e2eFiles": 48,
+ "e2eTests": 167,
+ "e2eTotal": 340,
+ "e2ePassed": 336,
+ "e2eFailed": 2,
+ "e2eNote": "Mỗi kịch bản chạy ở 2 cỡ màn hình; 2 ca bỏ qua có chủ đích; 2 ca hỏng phụ thuộc thứ tự chạy",
+ "resultText": "Kiểm thử API chạy ngày 07/12/2026 trên PostgreSQL 18 cục bộ, mất 7 phút 54 giây: 402/426 ca đạt (94,4%). Nhóm đã chạy lại riêng các ca không đạt và xác nhận cả 24 ca đều thuộc nhóm xuất báo cáo PDF và lưu trữ R2/S3 (ReportExport, ReportDownload, ExportFreshness, R2Storage, MigrationRehearsal...). Các ca này dừng ngay ở bước kiểm tra cấu hình kho lưu trữ thử nghiệm, không phải lỗi nghiệp vụ; trong pipeline Jenkins chúng chạy với bucket R2 thử nghiệm. Toàn bộ các nhóm còn lại – đăng nhập, lớp học, điểm danh, học phí, thu tiền, bảo lưu, đề kiểm tra, hồ sơ năng lực, BKT, hạn mức AI – đều đạt. Kiểm thử đầu cuối lần gần nhất (167 kịch bản × 2 cỡ màn hình) có 336 ca đạt, 2 ca bỏ qua có chủ đích và 2 ca không đạt ở kịch bản báo cáo tháng; hai ca này đạt khi chạy riêng, chỉ hỏng khi chạy sau kịch bản mã QR do dùng chung tài khoản nhận tiền – nhóm ghi nhận là hạn chế của dữ liệu kiểm thử."
+}

@@ -1,0 +1,69 @@
+classDiagram
+  direction LR
+  class TuitionRate {
+    +Guid Id
+    +Guid ClassId
+    +DateOnly EffectiveFrom
+    +decimal UnitPriceVnd
+    +int Version
+  }
+  class TuitionLedger {
+    +Guid ClassId
+    +long Version
+    +bool NeedsRefresh
+    +RecordProjection()
+  }
+  class SessionCharge {
+    +Guid SessionId
+    +DateOnly Date
+    +string Status
+    +int SourceVersion
+    +decimal UnitPriceVnd
+  }
+  class StudentCharge {
+    +Guid StudentId
+    +string AttendanceStatus
+    +decimal AmountVnd
+  }
+  class Receipt {
+    +Guid Id
+    +Guid StudentId
+    +decimal AmountVnd
+    +DateOnly ReceivedOn
+    +Guid IdempotencyKey
+    +decimal UnallocatedVnd
+    +string Status
+    +Allocate(period, debt)
+    +Matches(input) bool
+  }
+  class ReceiptAllocation {
+    +DateOnly Period
+    +decimal AmountVnd
+  }
+  class FeeAdjustment {
+    +decimal AmountVnd
+    +string Reason
+  }
+  class ReserveRequest {
+    +DateOnly AbsentFrom
+    +DateOnly AbsentTo
+    +decimal AmountVnd
+    +string Status
+  }
+  class ReserveUse {
+    +decimal AmountVnd
+  }
+  class PeriodBalance {
+    <<service>>
+    +Calculate(charges, receipts, reviews, adjustments, uses)
+  }
+  TuitionLedger "1" --> "*" SessionCharge : tính lại khi NeedsRefresh
+  TuitionRate "1" --> "*" SessionCharge : đơn giá hiệu lực
+  SessionCharge "1" *-- "*" StudentCharge
+  Receipt "1" *-- "*" ReceiptAllocation : phân bổ theo tháng
+  ReserveRequest ..> Receipt : trích từ tiền chưa phân bổ
+  ReserveUse ..> ReserveRequest
+  PeriodBalance ..> StudentCharge
+  PeriodBalance ..> Receipt
+  PeriodBalance ..> FeeAdjustment
+  PeriodBalance ..> ReserveUse
