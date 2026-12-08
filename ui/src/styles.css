@@ -461,3 +461,214 @@
   color: var(--color-foreground);
   border-color: var(--color-border);
 }
+
+/* Schedule editor (phase 3, MASTER §8): day rows, default time, calendar beside the form or in a bottom strip. */
+@layer components {
+  .schedule-layout {
+    display: block;
+  }
+  .schedule-main {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .schedule-default {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    min-width: 0;
+  }
+  .schedule-default legend {
+    padding: 0 0.4rem;
+    font-weight: 700;
+  }
+  .time-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .schedule-default .hint {
+    margin: 0;
+  }
+  .day-rows {
+    display: grid;
+    gap: 6px;
+  }
+  .day-row {
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-card);
+  }
+  .day-row.is-on {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+  .day-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    font-weight: 600;
+    padding: 0 6px;
+  }
+  .day-check {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--color-border-strong);
+    background: var(--color-card);
+  }
+  .day-toggle[aria-pressed="true"] .day-check {
+    border-color: var(--color-primary);
+    background: var(--color-primary)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E")
+      center / 16px no-repeat;
+  }
+  .day-slots {
+    display: grid;
+    gap: 6px;
+    padding: 0 6px 4px 38px;
+  }
+  .day-times {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+  }
+  .day-times label {
+    display: grid;
+    gap: 2px;
+    font-size: 0.8125rem;
+    color: var(--color-muted-foreground);
+  }
+  .day-times input {
+    min-height: 44px;
+    width: 8.5rem;
+  }
+  .day-slot .field-error,
+  .day-slot .warn {
+    margin: 0;
+  }
+  .add-time {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: none;
+    background: transparent;
+  }
+  .icon-only {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .day-undo {
+    margin: 0;
+    padding: 0 6px;
+  }
+  .day-undo button {
+    min-height: 44px;
+  }
+
+  /* Below 1024px: a strip pinned to the bottom of the scrolling form opens the calendar in place. */
+  .schedule-aside {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: 0.75rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-float);
+  }
+  .schedule-peek {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    font-weight: 400;
+    color: var(--color-primary);
+  }
+  .schedule-peek-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .schedule-peek-text b {
+    font-weight: 700;
+  }
+  .schedule-peek-text small {
+    color: var(--color-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .schedule-aside.is-open .schedule-peek-chevron {
+    transform: rotate(180deg);
+  }
+  .schedule-aside-body {
+    display: none;
+  }
+  .schedule-aside.is-open .schedule-aside-body {
+    display: block;
+    max-height: 60dvh;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+  }
+  .schedule-aside-summary {
+    display: none;
+  }
+
+  /* From 1024px: two columns, the calendar stays in view beside the form. */
+  @media (min-width: 1024px) {
+    .schedule-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .schedule-aside {
+      top: 0;
+      bottom: auto;
+      margin-top: 0;
+      box-shadow: var(--shadow-card);
+      max-height: calc(100dvh - 8rem);
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .schedule-peek {
+      display: none;
+    }
+    .schedule-aside-body,
+    .schedule-aside.is-open .schedule-aside-body {
+      display: block;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+    }
+    .schedule-aside-summary {
+      display: block;
+      margin: 0 0 0.5rem;
+      font-weight: 600;
+    }
+  }
+}

@@ -42,128 +42,103 @@ async function openEditor(page: Page, classId: string) {
     .click();
 }
 
-const chip = (page: Page, day: string) =>
-  page.getByRole("button", { name: day, exact: true });
-const slotList = (page: Page) =>
-  page.getByRole("list", { name: "Khung giờ trong lịch tuần" });
-const add = (page: Page) =>
-  page.getByRole("button", { name: "Thêm vào lịch", exact: true }).click();
-
-async function times(page: Page, start: string, end: string) {
-  await page.getByLabel("Giờ bắt đầu", { exact: true }).fill(start);
-  await page.getByLabel("Giờ kết thúc", { exact: true }).fill(end);
+// One row per weekday: ticking the day adds it at the default time; its times are edited in the row.
+const row = (page: Page, day: string) =>
+  page.getByRole("group", { name: day, exact: true });
+const toggle = (page: Page, day: string) =>
+  row(page, day).getByRole("button", { name: day, exact: true }).click();
+const aside = (page: Page) =>
+  page.getByRole("complementary", { name: "Lịch tuần" });
+async function setTimes(page: Page, day: string, start: string, end: string, n = 0) {
+  const suffix = n === 0 ? "" : ` (${n + 1})`;
+  await row(page, day).getByLabel(`Bắt đầu${suffix}`, { exact: true }).fill(start);
+  await row(page, day).getByLabel(`Kết thúc${suffix}`, { exact: true }).fill(end);
 }
+// Below 1024px the calendar sits in a strip that opens in place; from 1024px it is always beside the form.
+async function showCalendar(page: Page) {
+  const peek = aside(page).getByRole("button", { name: /lịch tuần/ });
+  if ((await peek.isVisible()) && (await peek.getAttribute("aria-expanded")) === "false")
+    await peek.click();
+}
+const save = (page: Page) =>
+  page.getByRole("button", { name: "Lưu lịch tuần", exact: true }).click();
+const saved = (page: Page) =>
+  page.getByRole("list", { name: "Lịch tuần đã lưu" });
 
 test.describe("weekly schedule editor", () => {
-  test("T2-T4-T6 at 18:00 for 90 minutes shows up in the list, the grid and the month preview", async ({
+  test("T2-T4-T6 at 18:00 for 90 minutes: three taps after the time, shown in the rows, the calendar and the month", async ({
     page,
   }) => {
     await login(page);
     await openEditor(page, await newClass(page));
-    for (const day of ["Thứ Hai", "Thứ Tư", "Thứ Sáu"])
-      await chip(page, day).click();
+    await page
+      .getByRole("group", { name: "Giờ bắt đầu thường dùng" })
+      .getByRole("button", { name: "18:00" })
+      .click();
     await page.getByRole("button", { name: "90 phút" }).click();
-    await expect(page.getByLabel("Giờ kết thúc", { exact: true })).toHaveValue(
-      "19:30",
-    );
-    await add(page);
+    for (const day of ["Thứ Hai", "Thứ Tư", "Thứ Sáu"]) await toggle(page, day);
 
-    const items = slotList(page).getByRole("listitem");
-    await expect(items).toHaveCount(3);
-    await expect(items.nth(0)).toContainText("Thứ Hai · 18:00–19:30");
-    await expect(items.nth(1)).toContainText("Thứ Tư · 18:00–19:30");
-    await expect(items.nth(2)).toContainText("Thứ Sáu · 18:00–19:30");
+    for (const day of ["Thứ Hai", "Thứ Tư", "Thứ Sáu"]) {
+      await expect(row(page, day).getByLabel("Bắt đầu", { exact: true })).toHaveValue("18:00");
+      await expect(row(page, day).getByLabel("Kết thúc", { exact: true })).toHaveValue("19:30");
+    }
+    await expect(aside(page)).toContainText("3 buổi/tuần · T2 18:00–19:30, T4 18:00–19:30, T6 18:00–19:30");
+    await showCalendar(page);
     await expect(page.locator(".week-block[data-slot]")).toHaveCount(3);
     // Five weeks always contain exactly five of each weekday.
-    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(
-      15,
-    );
-    // The chosen days are cleared so the next entry starts fresh.
-    await expect(chip(page, "Thứ Hai")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(15);
   });
 
-  test("a clashing slot on the same day is refused, an adjacent one is accepted", async ({
+  test("two slots of one day that overlap are flagged on the row and block saving; adjacent ones are fine", async ({
     page,
   }) => {
     await login(page);
     await openEditor(page, await newClass(page));
-    await chip(page, "Thứ Hai").click();
-    await times(page, "18:00", "19:30");
-    await add(page);
+    await toggle(page, "Thứ Hai");
+    // A second time on the same day starts where the first ends.
+    await row(page, "Thứ Hai").getByRole("button", { name: "Thêm giờ Thứ Hai" }).click();
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu (2)", { exact: true })).toHaveValue("19:30");
+    await expect(row(page, "Thứ Hai").getByRole("alert")).toHaveCount(0);
 
-    await chip(page, "Thứ Hai").click();
-    await times(page, "19:00", "20:00");
-    await add(page);
-    await expect(page.getByRole("alert")).toContainText(
-      "Trùng giờ với Thứ Hai · 18:00–19:30.",
-    );
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(1);
+    await setTimes(page, "Thứ Hai", "19:00", "20:00", 1);
+    await expect(row(page, "Thứ Hai").getByRole("alert").first()).toContainText("Trùng giờ với Thứ Hai");
+    await save(page);
+    await expect(page.getByRole("alert").last()).toContainText("báo lỗi");
 
-    await times(page, "19:30", "20:30");
-    await add(page);
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(2);
+    await setTimes(page, "Thứ Hai", "19:30", "20:30", 1);
+    await expect(row(page, "Thứ Hai").getByRole("alert")).toHaveCount(0);
+    await save(page);
+    await expect(saved(page).getByRole("listitem")).toHaveCount(2);
   });
 
-  test("deleting a slot updates the list, the grid and the preview", async ({
-    page,
-  }) => {
+  test("turning a day off updates the calendar and the preview", async ({ page }) => {
     await login(page);
     await openEditor(page, await newClass(page));
-    await chip(page, "Thứ Hai").click();
-    await chip(page, "Thứ Tư").click();
-    await times(page, "18:00", "19:30");
-    await add(page);
-    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(
-      10,
-    );
-
-    await page
-      .getByRole("button", { name: "Xóa Thứ Hai · 18:00–19:30" })
-      .click();
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(1);
+    await toggle(page, "Thứ Hai");
+    await toggle(page, "Thứ Tư");
+    await showCalendar(page);
+    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(10);
+    await toggle(page, "Thứ Hai");
+    await expect(row(page, "Thứ Hai").getByRole("button", { name: "Thứ Hai", exact: true })).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".week-block[data-slot]")).toHaveCount(1);
-    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(
-      5,
-    );
+    await expect(page.locator(".month-preview td[data-sessions]")).toHaveCount(5);
   });
 
-  test("editing a slot from the list or by tapping its block changes it in place", async ({
+  test("a row's times change in place, and tapping a block on the calendar moves to its row", async ({
     page,
   }) => {
     await login(page);
     await openEditor(page, await newClass(page));
-    await chip(page, "Thứ Hai").click();
-    await times(page, "18:00", "19:30");
-    await add(page);
+    await toggle(page, "Thứ Hai");
+    await row(page, "Thứ Hai").getByLabel("Kết thúc", { exact: true }).fill("20:00");
+    await expect(aside(page)).toContainText("T2 18:00–20:00");
+    // Moving the start keeps the length.
+    await row(page, "Thứ Hai").getByLabel("Bắt đầu", { exact: true }).fill("18:30");
+    await expect(row(page, "Thứ Hai").getByLabel("Kết thúc", { exact: true })).toHaveValue("20:30");
 
-    await page
-      .getByRole("button", { name: "Sửa Thứ Hai · 18:00–19:30" })
-      .click();
-    await expect(
-      page.getByText("Sửa khung giờ", { exact: true }),
-    ).toBeVisible();
-    await page.getByLabel("Giờ kết thúc", { exact: true }).fill("20:00");
-    await page
-      .getByRole("button", { name: "Cập nhật khung giờ", exact: true })
-      .click();
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(1);
-    await expect(slotList(page)).toContainText("Thứ Hai · 18:00–20:00");
-
-    // Tapping the block in the grid opens the same edit state.
+    await showCalendar(page);
     await page.locator(".week-block[data-slot='0']").click();
-    await expect(
-      page.getByText("Sửa khung giờ", { exact: true }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Giờ bắt đầu", { exact: true })).toHaveValue(
-      "18:00",
-    );
-    await page.getByRole("button", { name: "Hủy sửa" }).click();
-    await expect(
-      page.getByText("Thêm khung giờ", { exact: true }),
-    ).toBeVisible();
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu", { exact: true })).toBeFocused();
   });
 
   test("a stored slot with odd times is shown as saved and keeps its times when saved again", async ({
@@ -182,27 +157,41 @@ test.describe("weekly schedule editor", () => {
       "PUT",
     );
     await openEditor(page, id);
-    await expect(slotList(page)).toContainText("Thứ Hai · 18:10–18:55");
-    await page
-      .getByRole("button", { name: "Lưu lịch tuần", exact: true })
-      .click();
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu", { exact: true })).toHaveValue("18:10");
+    await expect(row(page, "Thứ Hai").getByLabel("Kết thúc", { exact: true })).toHaveValue("18:55");
+    await save(page);
     await expect(
-      page
-        .getByRole("list", { name: "Lịch tuần đã lưu" })
-        .getByText("Thứ Hai · 18:10–18:55", { exact: true }),
+      saved(page).getByText("Thứ Hai · 18:10–18:55", { exact: true }),
     ).toBeVisible();
   });
 
-  test("an entry that was typed but not added blocks saving with an explanation", async ({
+  test("a day with two stored slots keeps both, and turning it off can be undone", async ({
     page,
   }) => {
     await login(page);
-    await openEditor(page, await newClass(page));
-    await chip(page, "Thứ Hai").click();
-    await page
-      .getByRole("button", { name: "Lưu lịch tuần", exact: true })
-      .click();
-    await expect(page.getByRole("alert")).toContainText("chưa thêm vào lịch");
+    const id = await newClass(page);
+    await write(
+      page,
+      `/classes/${id}/schedule`,
+      {
+        version: 0,
+        effectiveFrom: "2026-10-01",
+        slots: [
+          { dayOfWeek: 1, startTime: "08:00:00", endTime: "09:30:00" },
+          { dayOfWeek: 1, startTime: "18:00:00", endTime: "19:30:00" },
+        ],
+      },
+      "PUT",
+    );
+    await openEditor(page, id);
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu (2)", { exact: true })).toHaveValue("18:00");
+    await toggle(page, "Thứ Hai");
+    await expect(row(page, "Thứ Hai").getByRole("status")).toContainText("Đã bỏ 2 khung giờ");
+    await row(page, "Thứ Hai").getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu", { exact: true })).toHaveValue("08:00");
+    await expect(row(page, "Thứ Hai").getByLabel("Bắt đầu (2)", { exact: true })).toHaveValue("18:00");
+    await save(page);
+    await expect(saved(page).getByRole("listitem")).toHaveCount(2);
   });
 
   test("removing every slot and saving stops the weekly schedule", async ({
@@ -221,21 +210,13 @@ test.describe("weekly schedule editor", () => {
       "PUT",
     );
     await openEditor(page, id);
-    await page
-      .getByRole("button", { name: "Xóa Thứ Ba · 17:00–18:00" })
-      .click();
+    await toggle(page, "Thứ Ba");
     await expect(page.getByText("Chưa có khung giờ nào")).toBeVisible();
-    await page
-      .getByRole("button", { name: "Lưu lịch tuần", exact: true })
-      .click();
+    await save(page);
     await expect(
       page.getByRole("button", { name: "Thiết lập lịch tuần" }),
     ).toBeEnabled();
-    await expect(
-      page
-        .getByRole("list", { name: "Lịch tuần đã lưu" })
-        .getByRole("listitem"),
-    ).toHaveCount(0);
+    await expect(saved(page).getByRole("listitem")).toHaveCount(0);
   });
 
   test("an evening class is visible in the grid without scrolling it", async ({
@@ -243,12 +224,10 @@ test.describe("weekly schedule editor", () => {
   }) => {
     await login(page);
     await openEditor(page, await newClass(page));
-    await chip(page, "Thứ Hai").click();
-    await times(page, "18:00", "19:30");
-    await add(page);
-    await chip(page, "Thứ Ba").click();
-    await times(page, "21:00", "22:00");
-    await add(page);
+    await toggle(page, "Thứ Hai");
+    await toggle(page, "Thứ Ba");
+    await setTimes(page, "Thứ Ba", "21:00", "22:00");
+    await showCalendar(page);
     const hidden = await page
       .locator(".week-block[data-slot]")
       .evaluateAll((blocks) => {
@@ -287,6 +266,6 @@ test.describe("weekly schedule editor", () => {
     await page.mouse.move(x, box.y + at(18) + 16, { steps: 4 });
     await page.mouse.move(x, box.y + at(19.5), { steps: 4 });
     await page.mouse.up();
-    await expect(slotList(page)).toContainText("Thứ Hai · 18:00–19:30");
+    await expect(aside(page)).toContainText("T2 18:00–19:30");
   });
 });

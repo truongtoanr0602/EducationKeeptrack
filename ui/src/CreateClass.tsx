@@ -98,7 +98,8 @@ export function CreateClass({
     flow?.effectiveFrom ?? today(),
   );
   const [fee, setFee] = useState(flow?.fee ?? "");
-  const [generate, setGenerate] = useState(flow?.generate ?? true);
+  // A class with a schedule always gets its planned sessions (MASTER §8); an old saved draft may still say false.
+  const generate = true;
   const [weeks, setWeeks] = useState(flow?.weeks ?? 4);
   const [progress, setProgress] = useState<FlowProgress>(
     flow?.progress ?? emptyProgress(),
@@ -214,7 +215,7 @@ export function CreateClass({
     if (pending) {
       setStep(2);
       setMessage(
-        "Bạn đang soạn một khung giờ chưa thêm vào lịch. Bấm “Thêm vào lịch” (hoặc “Cập nhật khung giờ”) trước khi tạo lớp.",
+        "Có khung giờ đang báo lỗi trong lịch học. Sửa giờ ở dòng báo lỗi trước khi tạo lớp.",
       );
       return;
     }
@@ -383,7 +384,7 @@ export function CreateClass({
             effectiveFrom={effectiveFrom}
             onEffectiveFromChange={setEffectiveFrom}
             disabled={busy || progress.scheduleVersion !== null}
-            weeks={generate ? weeks : undefined}
+            weeks={weeks}
             emptyHint="Chưa có khung giờ nào. Lớp sẽ được tạo mà chưa có lịch; bạn đặt lịch sau cũng được."
             onPendingChange={setPending}
             exceptClassId={progress.classId}
@@ -408,21 +409,12 @@ export function CreateClass({
               }
             />
             <div className="generate-row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={generate && hasSlots}
-                  disabled={busy || !hasSlots || progress.sessionsDone}
-                  onChange={(e) => setGenerate(e.target.checked)}
-                />
-                Tạo buổi học dự kiến cho
-              </label>
+              <label htmlFor="generate-weeks">Tạo sẵn buổi học cho</label>
               <select
+                id="generate-weeks"
                 aria-label="Số tuần tạo buổi học"
                 value={weeks}
-                disabled={
-                  busy || !hasSlots || !generate || progress.sessionsDone
-                }
+                disabled={busy || !hasSlots || progress.sessionsDone}
                 onChange={(e) => setWeeks(Number(e.target.value))}
               >
                 {WEEK_CHOICES.map((w) => (

@@ -85,3 +85,11 @@ dialog.create-flow {
   flex: none;
   padding: 0;
 }
+
+/* Step 2 puts the week calendar beside the form from 1024px, so the dialog is wide enough for two columns (both
+   steps, so it does not jump between them). */
+@media (min-width: 1024px) {
+  dialog.create-flow {
+    width: min(1100px, 96vw);
+  }
+}
