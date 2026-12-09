@@ -261,7 +261,8 @@ export function QuestionBankTab({ classroom, canWrite, denied }: Props) {
   if (!bank) return <Loading />;
   return (
     <div className="stack">
-      <section className="card" aria-label="Ngân hàng câu hỏi">
+      {/* The tab panel around it is already the region "Ngân hàng câu hỏi"; a second one would repeat the landmark. */}
+      <section className="card">
         <div className="card-heading">
           <h2>
             Ngân hàng câu hỏi (
