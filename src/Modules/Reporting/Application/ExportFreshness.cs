@@ -11,7 +11,7 @@ public record FreshnessChange(string Area, string Label, string Before, string A
 public record ExportFreshness(string State, IReadOnlyList<FreshnessChange> Changes);
 
 public record ExportItemView(Guid Id, string State, DateTimeOffset CreatedAt, long ByteLength, string? Sha256, long DraftVersion, string SourceStamp,
-    IReadOnlyList<string> Warnings, ExportFreshness Freshness);
+    IReadOnlyList<string> Warnings, ExportFreshness Freshness, bool HasImage);
 
 /// <summary>What the sources and the draft look like right now, to compare against what each export was built from.</summary>
 public sealed record CurrentReportState(ClassroomReportSnapshot Classroom, LearningReportSnapshot Learning, BillingReportSnapshot Billing, DraftView Draft);
@@ -40,7 +40,7 @@ public sealed class ExportFreshnessService(IReportingRepository repository, ICla
             if (preview is null) continue;
             var view = ExportService.View(export, preview);
             items.Add(new(view.Id, view.State, view.CreatedAt, view.ByteLength, view.Sha256, view.DraftVersion, view.SourceStamp, view.Warnings,
-                export.State == "ready" ? Compare(export, preview.Content(), current) : new("unknown", [])));
+                export.State == "ready" ? Compare(export, preview.Content(), current) : new("unknown", []), view.HasImage));
         }
         return new(items);
     }

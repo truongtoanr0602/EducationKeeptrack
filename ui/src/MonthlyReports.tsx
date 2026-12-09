@@ -153,9 +153,9 @@ function ReportEditor({ path, classId, canWrite, onDenied, next }: { path: strin
     }
   }
   async function recheck() { setExports(await api<MonthlyExport[]>(path + "/exports")); }
-  async function download(id: string) {
-    const link = await api<{ url: string }>(`${path}/exports/${id}/download-link`, "POST", {});
-    const anchor = document.createElement("a"); anchor.href = link.url; anchor.download = ""; anchor.referrerPolicy = "no-referrer"; document.body.append(anchor); anchor.click(); anchor.remove();
+  async function download(id: string, image = false) {
+    const link = await api<{ url: string; imageUrl: string | null }>(`${path}/exports/${id}/download-link`, "POST", {});
+    const anchor = document.createElement("a"); anchor.href = image && link.imageUrl ? link.imageUrl : link.url; anchor.download = ""; anchor.referrerPolicy = "no-referrer"; document.body.append(anchor); anchor.click(); anchor.remove();
   }
   if (!draft) return error ? <p role="alert" className="error">{error}</p> : <p>Đang tải bản nháp báo cáo…</p>;
   return <>
@@ -179,7 +179,7 @@ function ReportEditor({ path, classId, canWrite, onDenied, next }: { path: strin
       {uncertain && <p className="notice">Lệnh xuất chưa rõ kết quả. Thử lại cùng lệnh để tránh xuất trùng.</p>}
       <ReportPreview preview={preview} path={path} />
     </Popup>}
-    <ReportExports items={exports} busy={busy} canUpdate={!dirty && !uncertain} onDownload={id => void act(() => download(id))} onRecheck={() => void act(recheck)} onUpdate={() => void act(showPreview)} />
+    <ReportExports items={exports} busy={busy} canUpdate={!dirty && !uncertain} onDownload={id => void act(() => download(id))} onDownloadImage={id => void act(() => download(id, true))} onRecheck={() => void act(recheck)} onUpdate={() => void act(showPreview)} />
   </>;
 }
 

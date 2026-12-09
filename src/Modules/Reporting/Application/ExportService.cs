@@ -5,7 +5,7 @@ using EducationKeeptrack.Reporting.Domain;
 
 namespace EducationKeeptrack.Reporting.Application;
 
-public record ExportView(Guid Id, string State, DateTimeOffset CreatedAt, long ByteLength, string? Sha256, long DraftVersion, string SourceStamp, IReadOnlyList<string> Warnings);
+public record ExportView(Guid Id, string State, DateTimeOffset CreatedAt, long ByteLength, string? Sha256, long DraftVersion, string SourceStamp, IReadOnlyList<string> Warnings, bool HasImage);
 public sealed class ExportService(IReportingRepository repository, ReportSourceCoordinator coordinator, IBillingReportSource billing,
     IReportHtmlTemplate template, IReportPdfRenderer renderer, IReportObjectStore store, IAccountAccess access, TimeProvider clock)
 {
@@ -32,9 +32,15 @@ public sealed class ExportService(IReportingRepository repository, ReportSourceC
         try
         {
             var payment = await billing.PaymentAsync(scope,preview!.Content().Sources.Billing,ct);
-            var pdf = await renderer.RenderAsync(template.Render(preview,payment),ct);
+            var html = template.Render(preview,payment);
+            var pdf = await renderer.RenderAsync(html,ct);
+            // The image is a convenience for sending on Zalo: without it the export is still a complete PDF.
+            byte[]? image = null;
+            try { image = await renderer.RenderImageAsync(html,Infrastructure.ReportHtmlTemplate.FirstPage,Infrastructure.ReportHtmlTemplate.ImageWidth,ct); }
+            catch (ReportRenderException) { }
             if (!await ValidAsync(scope,preview,input.DraftVersion,ct)) { await FailAsync(); return Stale(); }
             var key = $"reports/{ReportStamp.Of(scope.OwnerId)}/{input.IdempotencyKey:N}/{attempt:N}.pdf";
+            if (image is not null) await store.PutAsync(ReportExport.ImageKeyOf(key),image,ct);
             await store.PutAsync(key,pdf,ct);
             return await repository.WithExportLockAsync(scope.OwnerId,input.IdempotencyKey,async () =>
             {
@@ -42,7 +48,7 @@ public sealed class ExportService(IReportingRepository repository, ReportSourceC
                 if (!current.Owns(attempt!.Value,clock.GetUtcNow())) return Conflict("export-in-progress");
                 if (!(await access.GetAsync(scope.OwnerId,ct)).CanRead) { current.Fail(); await repository.SaveAsync(ct); return new ReportResult<ExportView>(null,403); }
                 if (!await ValidAsync(scope,preview,input.DraftVersion,ct)) { current.Fail(); await repository.SaveAsync(ct); return Stale(); }
-                current.Complete(key,Convert.ToHexString(SHA256.HashData(pdf)),pdf.LongLength,JsonSerializer.Serialize(payment.Warnings),clock.GetUtcNow());
+                current.Complete(key,Convert.ToHexString(SHA256.HashData(pdf)),pdf.LongLength,JsonSerializer.Serialize(payment.Warnings),image is not null,clock.GetUtcNow());
                 await repository.SaveAsync(ct); return new ReportResult<ExportView>(View(current,preview));
             },ct);
         }
@@ -66,5 +72,5 @@ public sealed class ExportService(IReportingRepository repository, ReportSourceC
         && await repository.DraftVersionAsync(scope,ct) == version && await coordinator.ValidateAsync(scope,preview.Content().Sources,ct);
     private static ReportResult<ExportView> Conflict(string message) => new(null,409,Message:message);
     private static ReportResult<ExportView> Stale() => Conflict("Nguồn hoặc bản nháp đã thay đổi, hoặc preview hết hạn. Vui lòng làm mới.");
-    public static ExportView View(ReportExport export, ReportPreview preview) => new(export.Id,export.State,export.CreatedAt,export.ByteLength,export.Sha256,export.DraftVersion,preview.Content().Sources.Stamp,JsonSerializer.Deserialize<string[]>(export.WarningsJson)!);
+    public static ExportView View(ReportExport export, ReportPreview preview) => new(export.Id,export.State,export.CreatedAt,export.ByteLength,export.Sha256,export.DraftVersion,preview.Content().Sources.Stamp,JsonSerializer.Deserialize<string[]>(export.WarningsJson)!,export.ImageKey is not null);
 }

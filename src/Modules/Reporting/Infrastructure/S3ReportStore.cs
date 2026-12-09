@@ -39,7 +39,7 @@ public sealed class S3ReportStore(IOptions<ReportingOptions> options, ILogger<S3
             // R2 does not support the SDK's streaming SigV4/checksum trailers. HTTPS is mandatory above.
             await client.Value.PutObjectAsync(new PutObjectRequest
             {
-                BucketName = options.Value.Bucket, Key = ReportObjectPrefix.Apply(options.Value.KeyPrefix, key), InputStream = stream, ContentType = "application/pdf",
+                BucketName = options.Value.Bucket, Key = ReportObjectPrefix.Apply(options.Value.KeyPrefix, key), InputStream = stream, ContentType = key.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "application/pdf",
                 UseChunkEncoding = false, DisablePayloadSigning = true, DisableDefaultChecksumValidation = true
             }, ct);
         }

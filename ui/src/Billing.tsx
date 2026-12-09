@@ -93,6 +93,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         item.studentId,
         month,
         item.name,
+        zalo,
       );
       downloadFile(file);
       if (zalo)
@@ -103,7 +104,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
       setShareNote((n) => ({
         ...n,
         [key]: zalo
-          ? "Đã tải PDF về máy. Mở Zalo của phụ huynh rồi đính kèm file vừa tải."
+          ? file.type === "image/png"
+            ? "Đã tải ảnh báo cáo về máy. Mở Zalo của phụ huynh rồi gửi ảnh vừa tải."
+            : "Đã tải PDF về máy. Mở Zalo của phụ huynh rồi đính kèm file vừa tải."
           : "Đã tải PDF về máy.",
       }));
     } catch (e) {
@@ -362,7 +365,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       disabled={sharing !== null}
                       onClick={() => void prepare(item, key, true)}
                     >
-                      {sharing === `${key}:zalo` ? "Đang chuẩn bị PDF…" : "Gửi qua Zalo"}
+                      {sharing === `${key}:zalo` ? "Đang chuẩn bị ảnh…" : "Gửi qua Zalo"}
                     </button>
                     <a
                       className="button-link"

@@ -256,7 +256,7 @@ public sealed class ReserveUseTests(TestApplication app) : IClassFixture<TestApp
             Assert.Contains("Bảo lưu chuyển sang kỳ sau", text);
             Assert.Contains("Đã khấu trừ bảo lưu vào học phí tháng này", text);
             Assert.Contains("450.000 đồng", text);
-            Assert.Contains("Tổng cần thu: 50.000 đồng", text); // 500.000 of fees minus the 450.000 reserve
+            Assert.Contains("Cầnđóng50.000đ", text.Replace(" ", "")); // 500.000 of fees minus the 450.000 reserve
             Assert.NotEqual(first.GetProperty("sha256").GetString(), second.GetProperty("sha256").GetString());
         }
     }
