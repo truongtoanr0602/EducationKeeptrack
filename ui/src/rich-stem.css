@@ -51,6 +51,6 @@
 .audio-card audio { width: 100%; }
 
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .rich-editor-bar button, .rich-editor-bar select { min-height: 44px; min-width: 44px; }
 }

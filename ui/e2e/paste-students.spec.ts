@@ -43,6 +43,7 @@ async function openPaste(page: Page) {
     (id) => (window.location.hash = `#/classes/${id}/students`),
     made.id,
   );
+  await page.locator('summary[aria-label="Cách thêm khác"]').click();
   await page
     .getByRole("button", { name: "Dán danh sách", exact: true })
     .click();

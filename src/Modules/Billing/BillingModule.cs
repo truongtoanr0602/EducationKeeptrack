@@ -19,7 +19,7 @@ public static class BillingModule
         services.AddScoped<PaymentService>(); services.AddScoped<DebtService>(); services.AddScoped<MonthSummaryService>(); services.AddScoped<AdjustmentService>();
         services.AddScoped<StatisticsService>(); services.AddScoped<ReserveService>();
         services.AddScoped<IBillingReportSource, BillingReportSource>();
-        services.AddScoped<PaymentQrService>();
+        services.AddScoped<PaymentQrService>(); services.AddScoped<ReminderService>();
         services.AddSingleton<IVietQrGenerator, LocalVietQrGenerator>();
         services.AddScoped<IClassroomChangeHandler, BillingClassroomHandler>(); services.AddHostedService<BillingWorker>();
         return services;
@@ -53,6 +53,13 @@ public static class BillingModule
             Respond(await service.PeriodAsync(Owner(http), classId, month, http.RequestAborted)));
         group.MapPost("/payments/{receiptId:guid}/corrections", async (Guid classId, Guid receiptId, ReceiptCorrectionInput input, HttpContext http, PaymentService service) =>
             Respond(await service.CorrectAsync(Owner(http), classId, receiptId, input, http.RequestAborted)));
+        group.MapGet("/reminders", async (Guid classId, string month, HttpContext http, ReminderService service) =>
+            Respond(await service.ListAsync(Owner(http), classId, month, http.RequestAborted)));
+        group.MapPost("/reminders", async (Guid classId, ReminderInput input, HttpContext http, ReminderService service) =>
+        {
+            var result = await service.AddAsync(Owner(http), classId, input, http.RequestAborted);
+            return result.Failure is null ? Results.Created($"/api/billing/classes/{classId}/reminders?month={input.Month}", result.Value) : Respond(result);
+        });
         group.MapPost("/transfer-request", async (Guid classId, TransferInput input, HttpContext http, PaymentQrService service) => Respond(await service.CreateAsync(Owner(http), classId, input, http.RequestAborted)));
         // Cross-class debts for the "Hóa đơn" screen; reading stays allowed after expiry like the class reports.
         var debts = endpoints.MapGroup("/api/billing/debts").RequireAuthorization(policy => policy.RequireRole("Teacher"));
@@ -63,8 +70,8 @@ public static class BillingModule
             return access.CanRead ? await next(context)
                 : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
         });
-        debts.MapGet("/", async (string month, Guid? classId, int? page, int? pageSize, HttpContext http, DebtService service) =>
-            Respond(await service.ListAsync(Owner(http), month, classId, page ?? 1, pageSize ?? 50, http.RequestAborted)));
+        debts.MapGet("/", async (string month, Guid? classId, int? page, int? pageSize, string? show, HttpContext http, DebtService service) =>
+            Respond(await service.ListAsync(Owner(http), month, classId, page ?? 1, pageSize ?? 50, http.RequestAborted, show == "all")));
         var summary = endpoints.MapGroup("/api/billing/summary").RequireAuthorization(policy => policy.RequireRole("Teacher"));
         summary.AddEndpointFilter(async (context, next) =>
         {
@@ -73,6 +80,17 @@ public static class BillingModule
             return access.CanRead ? await next(context)
                 : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
         });
+        // The first class without a fee rate, for the Hôm nay setup card; readable like the class fee screens.
+        var unpriced = endpoints.MapGroup("/api/billing/unpriced").RequireAuthorization(policy => policy.RequireRole("Teacher"));
+        unpriced.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var access = await http.RequestServices.GetRequiredService<IAccountAccess>().GetAsync(Owner(http), http.RequestAborted);
+            return access.CanRead ? await next(context)
+                : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
+        });
+        unpriced.MapGet("/", async (HttpContext http, BillingService service) =>
+            Results.Ok(await service.FirstUnpricedAsync(Owner(http), http.RequestAborted)));
         summary.MapGet("/", async (string month, HttpContext http, MonthSummaryService service) =>
             Respond(await service.MonthAsync(Owner(http), month, http.RequestAborted)));
         var recipient = endpoints.MapGroup("/api/billing/recipient").RequireAuthorization(policy => policy.RequireRole("Teacher"));

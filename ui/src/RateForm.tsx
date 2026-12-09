@@ -1,3 +1,4 @@
+import { MoneyField } from "./ui/money-field";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { today } from "./roster-api";
@@ -93,24 +94,17 @@ export function RateForm({
         />
         {fields.message("date")}
       </div>
-      <div className="field">
-        <label htmlFor="tuition-price-amount">Đơn giá mỗi buổi (đồng)</label>
-        <input
-          id="tuition-price-amount"
-          inputMode="numeric"
-          maxLength={18}
-          placeholder="150000"
-          disabled={busy}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          {...fields.props("amount")}
-        />
-        {fields.message("amount")}
-        <small>
-          Nhập số đồng, không dùng dấu chấm/phẩy. Có thể nhập 0 cho buổi miễn
-          phí.
-        </small>
-      </div>
+      <MoneyField
+        id="tuition-price-amount"
+        label="Đơn giá mỗi buổi (đồng)"
+        value={amount}
+        disabled={busy}
+        maxDigits={18}
+        onChange={setAmount}
+        inputProps={{ ...fields.props("amount"), placeholder: "150.000" }}
+        error={fields.message("amount")}
+        hint="Có thể nhập 0 cho buổi miễn phí."
+      />
       {error && (
         <p className="error" role="alert">
           {error}

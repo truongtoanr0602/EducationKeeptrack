@@ -13,8 +13,14 @@ public record TuitionReport(string Month, long Version, int RateVersion, string 
 public record BillingSnapshot(TuitionLedger? Ledger, IReadOnlyList<SessionCharge> Sessions, IReadOnlyList<Receipt> Receipts, IReadOnlyList<PaymentReview> PaymentReviews, IReadOnlyList<FeeAdjustment> Adjustments, IReadOnlyList<ReserveUse> ReserveUses);
 public record ProjectionComplete;
 
+public record UnpricedView(Guid? ClassId);
+
 public interface IBillingRepository
 {
+    /// <summary>The classes of a teacher that have at least one fee rate.</summary>
+    Task<IReadOnlyList<Guid>> PricedClassIdsAsync(string owner, CancellationToken ct);
+    /// <summary>Every class's billing snapshot for one teacher, in one consistent read; classes with no billing rows are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, BillingSnapshot>> SnapshotsAsync(string owner, CancellationToken ct);
     Task<TuitionLedger?> LedgerAsync(string owner, Guid classId, CancellationToken ct);
     Task<IReadOnlyList<SessionCharge>> ChargesAsync(string owner, Guid classId, CancellationToken ct);
     Task<IReadOnlyList<Receipt>> ReceiptsAsync(string owner, Guid classId, CancellationToken ct);
@@ -40,6 +46,16 @@ public interface IBillingRepository
 
 public sealed class BillingService(IBillingRepository repository, IClassroomBillingSource classroom, TimeProvider clock)
 {
+    /// <summary>
+    /// The first class (by name) without a fee rate, or none. Hôm nay asks this once; it used to ask every class for
+    /// its rates, which sent a thousand requests for a teacher with many classes and held up the next screen.
+    /// </summary>
+    public async Task<UnpricedView> FirstUnpricedAsync(string owner, CancellationToken ct)
+    {
+        var priced = (await repository.PricedClassIdsAsync(owner, ct)).ToHashSet();
+        var classes = await classroom.ListClassesAsync(owner, ct);
+        return new(classes.FirstOrDefault(x => !priced.Contains(x.Id))?.Id);
+    }
     public async Task<BillingResult<RatePlanView>> RatesAsync(string owner, Guid classId, CancellationToken ct)
     {
         if (await classroom.ReadClassAsync(owner, classId, ct) is null) return new(null, BillingFailure.NotFound);

@@ -85,12 +85,13 @@ async function fillInfo(dialog: Locator, name: string) {
   await dialog.getByLabel("Tên lớp", { exact: true }).fill(name);
   await dialog.getByLabel("Môn học", { exact: true }).fill("Toán");
 }
+// Ticking a weekday's row adds it at the default time (18:00, 90 minutes): no separate "add" step.
 const chip = (dialog: Locator, day: string) =>
-  dialog.getByRole("button", { name: day, exact: true });
+  dialog
+    .getByRole("group", { name: day, exact: true })
+    .getByRole("button", { name: day, exact: true });
 const next = (dialog: Locator) =>
   dialog.getByRole("button", { name: "Tiếp theo: lịch học" });
-const add = (dialog: Locator) =>
-  dialog.getByRole("button", { name: "Thêm vào lịch", exact: true });
 const create = (dialog: Locator) =>
   dialog.getByRole("button", { name: "Tạo lớp", exact: true });
 const retry = (dialog: Locator) =>
@@ -100,7 +101,6 @@ async function threeDays(dialog: Locator) {
   const start = DAYS.indexOf(todayWeekday());
   const days = [0, 2, 4].map((n) => DAYS[(start + n) % 7]);
   for (const day of days) await chip(dialog, day).click();
-  await add(dialog).click();
   return days;
 }
 
@@ -126,12 +126,14 @@ test.describe("create a class in one flow", () => {
     const start = DAYS.indexOf(todayWeekday());
     const days = [0, 2, 4].map((n) => DAYS[(start + n) % 7]);
     for (const day of days) await tap(chip(dialog, day));
-    await tap(add(dialog));
     await type(
       dialog.getByLabel("Học phí mỗi buổi", { exact: false }),
       "150000",
     );
-    // The preview shows exactly the days that will be created: 3 slots over 4 weeks.
+    // The preview shows exactly the days that will be created: 3 slots over 4 weeks. On a phone it sits in the
+    // week strip, opened here only to check it (not a step the teacher needs).
+    const peek = dialog.locator(".schedule-peek");
+    if (await peek.isVisible()) await peek.click();
     await expect(dialog.getByText("Xem trước 4 tuần tới")).toBeVisible();
     await expect(
       dialog.locator(".month-preview td[data-sessions]"),
@@ -232,7 +234,7 @@ test.describe("create a class in one flow", () => {
     ).toHaveLength(24);
   });
 
-  test("a typed but un-added slot blocks creating, and nothing is created", async ({
+  test("a row with a wrong time blocks creating, and nothing is created", async ({
     page,
   }) => {
     await login(page);
@@ -241,8 +243,11 @@ test.describe("create a class in one flow", () => {
     await fillInfo(dialog, name);
     await next(dialog).click();
     await chip(dialog, "Thứ Hai").click();
+    const row = dialog.getByRole("group", { name: "Thứ Hai", exact: true });
+    await row.getByLabel("Kết thúc", { exact: true }).fill("17:00");
+    await expect(row.getByRole("alert")).toContainText("Giờ kết thúc phải sau");
     await create(dialog).click();
-    await expect(dialog.getByRole("alert")).toContainText("chưa thêm vào lịch");
+    await expect(dialog.getByRole("alert").last()).toContainText("báo lỗi");
     expect(await classesNamed(page, name)).toHaveLength(0);
   });
 

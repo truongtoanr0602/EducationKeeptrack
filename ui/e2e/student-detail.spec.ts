@@ -64,5 +64,5 @@ test("teacher finds a student across classes and opens their detail", async ({
     .filter({ hasText: `Toán ${stamp}` })
     .getByRole("link", { name: "Học phí" })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/classes/${first.id}/tuition`));
+  await expect(page).toHaveURL(new RegExp(`/billing/classes/${first.id}`));
 });

@@ -1,3 +1,4 @@
+import { notify } from "./ui/notify";
 import {
   lazy,
   Suspense,
@@ -8,6 +9,12 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
+import { ChevronLeft, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { QuickSearch } from "./QuickSearch";
+import { matches } from "./text-search";
+import { clearDrafts, setDraftOwner } from "./ui/draft";
+import { QuickActions } from "./QuickActions";
 import type { CreateClassDraft } from "./CreateClass";
 import { Login } from "./Login";
 import { Today } from "./Today";
@@ -70,10 +77,13 @@ import type { ServiceProfile } from "./service-api";
 import {
   classHref,
   href,
+  learningHref,
   navigate,
   sections,
   learningAreas,
+  tabsOf,
   useRoute,
+  type ClassTab,
   type Route,
 } from "./router";
 import { Loading } from "./ui/loading";
@@ -81,24 +91,15 @@ import { useScrollStrip } from "./ui/scroll-strip";
 
 const emptyDraft: CreateClassDraft = { name: "", subject: "", description: "" };
 
-// Four cross-class areas plus "Thêm" (account and service); see ADR 0005.
+// Five task-centred areas (design-system MASTER §7): one entry point per job, bottom tabs on a phone and a tablet,
+// a left sidebar from 1024px.
 type MainTab = "today" | "classes" | "billing" | "reports" | "account";
-const mainTabs: {
-  name: MainTab;
-  label: string;
-  short: string;
-  icon: string;
-}[] = [
-  { name: "today", label: "Hôm nay", short: "Hôm nay", icon: "☀" },
-  { name: "classes", label: "Lớp & học sinh", short: "Lớp", icon: "⌂" },
-  { name: "billing", label: "Hóa đơn", short: "Hóa đơn", icon: "₫" },
-  { name: "reports", label: "Báo cáo", short: "Báo cáo", icon: "▤" },
-  {
-    name: "account",
-    label: "Thêm · Tài khoản & dịch vụ",
-    short: "Thêm",
-    icon: "◈",
-  },
+const mainTabs: { name: MainTab; label: string; short: string }[] = [
+  { name: "today", label: "Hôm nay", short: "Hôm nay" },
+  { name: "classes", label: "Lớp học", short: "Lớp" },
+  { name: "billing", label: "Học phí", short: "Học phí" },
+  { name: "reports", label: "Báo cáo", short: "Báo cáo" },
+  { name: "account", label: "Tài khoản & dịch vụ", short: "Tôi" },
 ];
 
 export function App() {
@@ -112,7 +113,8 @@ export function App() {
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [resume, setResume] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [screen, setScreen] = useState<"login" | "register" | "forgot">(
     "login",
   );
@@ -162,6 +164,22 @@ export function App() {
     const timer = window.setTimeout(warm, 2000);
     return () => window.clearTimeout(timer);
   }, [me]);
+  // Drafts of popup forms are kept per signed-in teacher.
+  useEffect(() => {
+    setDraftOwner(me?.email ?? null);
+  }, [me?.email]);
+  // Ctrl+K (⌘K on a Mac) opens the quick search from anywhere in the teacher workspace.
+  useEffect(() => {
+    if (!me || me.role === "Admin") return;
+    const open = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", open);
+    return () => window.removeEventListener("keydown", open);
+  }, [me]);
   // A user input, rather than a timer/poll, renews idle activity at most once/minute.
   useEffect(() => {
     if (!me) return;
@@ -183,14 +201,14 @@ export function App() {
       window.removeEventListener("keydown", activity);
     };
   }, [me]);
-  // Close the mobile menu and move focus to the new screen after navigation.
+  // Close the quick actions and move focus to the new screen after navigation.
   useEffect(() => {
-    setMenuOpen(false);
+    setQuickOpen(false);
     document.getElementById("screen")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [
     route.name,
-    route.name === "class" ? route.classId : "",
+    "classId" in route ? route.classId : "",
     route.name === "class" ? route.section : "",
     route.name === "class" ? route.area : "",
     route.name === "class" ? route.tab : "",
@@ -198,7 +216,12 @@ export function App() {
   // A class created in another tab (or via a link) is not in the list loaded at login:
   // refresh once before concluding the class does not exist.
   const [checked, setChecked] = useState<string | null>(null);
-  const routeClass = route.name === "class" ? route.classId : null;
+  // Học phí and Báo cáo also open one class (#/billing/classes/<id>, #/reports/classes/<id>).
+  const routeClass =
+    route.name === "class" ||
+    ((route.name === "billing" || route.name === "reports") && route.classId)
+      ? (route.classId ?? null)
+      : null;
   const missing =
     !!me && !!routeClass && !classes.some((item) => item.id === routeClass);
   useEffect(() => {
@@ -283,6 +306,8 @@ export function App() {
     setError("");
     try {
       await api("/auth/logout", "POST");
+      // Typed drafts hold student names and phone numbers: an explicit sign-out removes them from this device.
+      if (me) clearDrafts(me.email);
       setMe(null);
       setClasses([]);
       setDraft(emptyDraft);
@@ -403,7 +428,7 @@ export function App() {
           : route.name;
   return (
     <div
-      className={`app-shell${menuOpen ? " menu-open" : ""}${route.name === "setup" ? " setup-mode" : ""}`}
+      className={`app-shell${route.name === "setup" ? " setup-mode" : ""}`}
     >
       <a className="skip-link" href="#screen">
         Bỏ qua điều hướng
@@ -459,17 +484,13 @@ export function App() {
       </aside>
       <div className="shell-main">
         <header className="topbar">
-          <button
-            className="menu-button"
-            aria-expanded={menuOpen}
-            aria-label="Mở menu"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            ☰
-          </button>
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
             {route.name === "class" ? (
-              <a href={href({ name: "classes" })}>Lớp học</a>
+              // On a phone this is only a back chevron; the class name beside it says where you are.
+              <a href={href({ name: "classes" })} className="crumb-back" aria-label="Lớp học">
+                <ChevronLeft size={20} aria-hidden="true" />
+                <span className="crumb-text">Lớp học</span>
+              </a>
             ) : (
               <span aria-current="page">
                 {mainTabs.find((tab) => tab.name === activeTab)?.label}
@@ -484,11 +505,28 @@ export function App() {
               </>
             )}
           </nav>
-          <div className="topbar-account">
-            <button disabled={loggingOut} onClick={() => void logout()}>
-              Đăng xuất
+          <button
+            type="button"
+            className="search-top"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={20} aria-hidden="true" />
+            {/* The visible text is the button's name; below 1024px it is only hidden from view (WCAG 2.5.3). */}
+            <span className="search-top-text">Tìm học sinh, lớp</span>
+            <kbd className="search-top-kbd" aria-hidden="true">
+              Ctrl K
+            </kbd>
+          </button>
+          {me.access.canWrite && (
+            <button
+              type="button"
+              className="quick-top primary"
+              onClick={() => setQuickOpen(true)}
+            >
+              <Plus size={18} aria-hidden="true" /> Tạo nhanh
             </button>
-          </div>
+          )}
         </header>
         {route.name === "class" && current && <SectionTabs route={route} />}
         <main className="workspace" id="screen" tabIndex={-1}>
@@ -507,16 +545,23 @@ export function App() {
             {route.name === "account" && (
               <>
                 <div className="page-heading compact">
-                  <div>
-                    <span className="eyebrow">{me.email.toUpperCase()}</span>
-                    <h1>Tài khoản & dịch vụ</h1>
-                  </div>
+                  <h1>Tài khoản & dịch vụ</h1>
                 </div>
                 <AccountScreen
+                  email={me.email}
                   onExpired={sessionEnded}
                   onChanged={syncAccess}
                   onActivated={activated}
                 />
+                {/* Last on the page: signing out is rare and should not sit next to everyday settings. */}
+                <button
+                  type="button"
+                  className="account-logout"
+                  disabled={loggingOut}
+                  onClick={() => void logout()}
+                >
+                  <LogOut size={18} aria-hidden="true" /> Đăng xuất
+                </button>
               </>
             )}
             {route.name === "today" && <Today me={me} />}
@@ -532,10 +577,42 @@ export function App() {
                 }}
               />
             )}
-            {route.name === "billing" && <Billing me={me} classes={classes} />}
-            {route.name === "reports" && (
+            {(route.name === "billing" || route.name === "reports") && (
+              <AreaViews route={route} classes={classes} />
+            )}
+            {route.name === "billing" && !route.classId && (
+              <Billing me={me} classes={classes} />
+            )}
+            {route.name === "reports" && !route.classId && (
               <MonthReport me={me} classes={classes} />
             )}
+            {(route.name === "billing" || route.name === "reports") &&
+              route.classId &&
+              (() => {
+                const classroom = classes.find((c) => c.id === route.classId);
+                if (classroom)
+                  return route.name === "billing" ? (
+                    <Tuition
+                      key={classroom.id}
+                      classroom={classroom}
+                      me={me}
+                      refreshToken={0}
+                    />
+                  ) : (
+                    <ReportsScreen key={classroom.id} classroom={classroom} me={me} />
+                  );
+                return checked === route.classId || !me.access.canRead ? (
+                  <section className="empty">
+                    <h1>Không tìm thấy lớp</h1>
+                    <p>Lớp không tồn tại hoặc không thuộc tài khoản của bạn.</p>
+                    <a className="button-link" href={href({ name: route.name })}>
+                      Về {route.name === "billing" ? "Học phí" : "Báo cáo"}
+                    </a>
+                  </section>
+                ) : (
+                  <p role="status">Đang tải lớp…</p>
+                );
+              })()}
             {route.name === "student" && (
               <StudentDetail me={me} studentId={route.studentId} />
             )}
@@ -590,13 +667,27 @@ export function App() {
           </a>
         ))}
       </nav>
-      {menuOpen && (
+      {me.access.canWrite && route.name !== "setup" && (
         <button
-          className="menu-backdrop"
-          aria-label="Đóng menu"
-          onClick={() => setMenuOpen(false)}
-        />
+          type="button"
+          className="quick-fab"
+          aria-label="Tạo nhanh"
+          onClick={() => setQuickOpen(true)}
+        >
+          <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
+        </button>
       )}
+      <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} classes={classes} />
+      <QuickActions
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        classes={classes}
+        onCreateClass={() => {
+          setQuickOpen(false);
+          setDraft(emptyDraft);
+          setCreating(true);
+        }}
+      />
       {creating && (
         <Suspense fallback={null}>
           <CreateClass
@@ -615,7 +706,7 @@ export function App() {
               setCreating(false);
               setDraft(emptyDraft);
               if (route.name === "setup") navigate({ name: "setup", step: 2 });
-              else setMessage("Đã tạo lớp thành công.");
+              else notify.success(`Đã tạo lớp ${item.name}.`);
             }}
             onExpired={(saved) => {
               setDraft(saved);
@@ -658,7 +749,11 @@ function SectionNav({
           <li key={section.id}>
             <a
               className="nav-link"
-              href={classHref(route.classId, section.id)}
+              href={
+                section.id === "learning"
+                  ? learningHref(route.classId, "content")
+                  : classHref(route.classId, section.id)
+              }
               aria-current={route.section === section.id ? "page" : undefined}
             >
               <NavIcon name={section.id} /> {section.label}
@@ -680,12 +775,11 @@ function ClassesScreen({
   onCreate: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const q = query.trim().toLocaleLowerCase("vi");
+  const q = query.trim();
   const shown = classes.filter(
     (item) =>
       !q ||
-      item.name.toLocaleLowerCase("vi").includes(q) ||
-      item.subject.toLocaleLowerCase("vi").includes(q),
+      matches(q, item.name, item.subject),
   );
   return (
     <>
@@ -712,7 +806,7 @@ function ClassesScreen({
             disabled={!me.access.canWrite}
             onClick={onCreate}
           >
-            <span aria-hidden="true">＋ </span>Tạo lớp mới
+            <Plus size={18} aria-hidden="true" /> Tạo lớp mới
           </button>
         </div>
       </div>
@@ -761,17 +855,9 @@ function ClassesScreen({
                 <a className="button-link" href={classHref(item.id, "tuition")}>
                   Học phí
                 </a>
-                <a className="button-link" href={classHref(item.id, "program")}>
+                <a className="button-link" href={learningHref(item.id, "exams")}>
                   Đề kiểm tra
                 </a>
-                {aiVisible(me.access) && (
-                  <a
-                    className="button-link"
-                    href={classHref(item.id, "personalization")}
-                  >
-                    Cá nhân hoá
-                  </a>
-                )}
               </div>
             </article>
           ))}
@@ -806,73 +892,163 @@ function ClassScreen({
   classroom: TeacherClass;
   me: Me;
 }) {
-  const section = sections.find((x) => x.id === route.section)!;
-  const area = route.section === "learning" ? route.area : undefined;
-  const areaLabel = learningAreas.find((x) => x.id === area)?.label;
-  // A deep link to a hidden AI screen falls back to the roster instead of showing a locked page.
-  const aiHidden = area === "personalization" && !aiVisible(me.access);
+  const learning = route.section === "learning";
+  const area = learning ? (route.area ?? "content") : undefined;
+  const ai = aiVisible(me.access);
+  const tabs = area ? tabsOf(area, ai) : [];
+  // No tab in the link: the area's first tab. A link to a hidden AI tab falls back to that too.
+  const tab = tabs.find((x) => x.id === route.tab)?.id ?? tabs[0]?.id;
+  const fallback = learning && route.tab !== undefined && route.tab !== tab;
   useEffect(() => {
-    if (aiHidden)
-      navigate({ name: "class", classId: classroom.id, section: "students" });
-  }, [aiHidden, classroom.id]);
-  if (aiHidden) return null;
+    if (fallback && tab)
+      window.history.replaceState(null, "", learningHref(classroom.id, tab));
+  }, [fallback, tab, classroom.id]);
   return (
     <>
-      <div className="page-heading compact">
+      {/* One title: the class. The tabs below already say which part of it is open (design decision Q7). */}
+      <div className="page-heading compact class-heading">
         <div>
-          <span className="eyebrow">
-            {classroom.subject.toUpperCase()} · {classroom.name.toUpperCase()}
-          </span>
-          <h1>{areaLabel ?? section.label}</h1>
+          <h1>{classroom.name}</h1>
+          <p className="muted">{classroom.subject}</p>
         </div>
+        <Menu
+          label="Thêm cho lớp này"
+          className="class-more"
+          trigger={<MoreHorizontal size={22} aria-hidden="true" />}
+        >
+          <a href={classHref(classroom.id, "tuition")}>
+            <Wallet size={18} aria-hidden="true" /> Học phí lớp này
+          </a>
+          <a href={classHref(classroom.id, "reports")}>
+            <FileText size={18} aria-hidden="true" /> Báo cáo lớp này
+          </a>
+        </Menu>
       </div>
-      {route.section === "learning" && (
-        <nav aria-label="Mục học tập">
-          <ul className="learning-nav">
-            {learningAreas
-              .filter((x) => aiVisible(me.access) || x.id !== "personalization")
-              .map((x) => (
+      {learning && (
+        <>
+          <nav aria-label="Mục học tập">
+            <ul className="learning-nav">
+              {learningAreas.map((x) => (
                 <li key={x.id}>
                   <a
-                    href={classHref(classroom.id, x.id)}
+                    href={learningHref(classroom.id, x.id)}
                     aria-current={area === x.id ? "page" : undefined}
                   >
                     {x.label}
                   </a>
                 </li>
               ))}
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+          <AreaTabs classId={classroom.id} area={area!} tabs={tabs} tab={tab} />
+        </>
       )}
       {route.section === "students" && <Roster classroom={classroom} me={me} />}
       {route.section === "sessions" && (
         <Sessions classroom={classroom} me={me} />
       )}
-      {route.section === "tuition" && (
-        <Tuition classroom={classroom} me={me} refreshToken={0} />
-      )}
-      {area === "assessments" && <Learning classroom={classroom} me={me} />}
       <Suspense fallback={<Loading />}>
-        {area === "personalization" && (
-          <Personalization
-            classroom={classroom}
-            me={me}
-            area="personalization"
-            tab={route.tab}
-          />
+        {learning && tab === "assessments" && (
+          <Learning classroom={classroom} me={me} />
         )}
-        {area === "program" && (
-          <Personalization
-            classroom={classroom}
-            me={me}
-            area="program"
-            tab={route.tab}
-          />
-        )}
-        {route.section === "reports" && (
-          <ReportsScreen classroom={classroom} me={me} />
+        {learning && tab && tab !== "assessments" && (
+          <Personalization classroom={classroom} me={me} tab={tab} />
         )}
       </Suspense>
     </>
+  );
+}
+
+// The tabs of one Học tập area; on a phone they scroll sideways and keep the current one in view.
+function AreaTabs({
+  classId,
+  area,
+  tabs,
+  tab,
+}: {
+  classId: string;
+  area: string;
+  tabs: { id: ClassTab; label: string }[];
+  tab?: ClassTab;
+}) {
+  const strip = useRef<HTMLUListElement>(null);
+  useScrollStrip(strip, `${area}/${tab}`);
+  if (tabs.length < 2) return null;
+  return (
+    <nav aria-label={`Mục ${learningAreas.find((x) => x.id === area)?.label ?? ""}`}>
+      <ul className="tabs scroll-strip" ref={strip}>
+        {tabs.map((item) => (
+          <li key={item.id}>
+            <a
+              href={learningHref(classId, item.id)}
+              aria-current={tab === item.id ? "page" : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// Học phí and Báo cáo each have a cross-class view and a one-class view; the class picker moves between classes.
+function AreaViews({
+  route,
+  classes,
+}: {
+  route: Extract<Route, { name: "billing" | "reports" }>;
+  classes: TeacherClass[];
+}) {
+  const billing = route.name === "billing";
+  const all = billing ? "Công nợ mọi lớp" : "Tổng hợp tháng";
+  const one = billing ? "Học phí theo lớp" : "Báo cáo theo lớp";
+  if (classes.length === 0) return null;
+  const chosen = route.classId ?? "";
+  return (
+    <div className="area-views">
+      {route.classId && (
+        <div className="page-heading compact">
+          <div>
+            <h1>{billing ? "Học phí" : "Báo cáo"}</h1>
+          </div>
+        </div>
+      )}
+      <nav aria-label={billing ? "Chế độ xem học phí" : "Chế độ xem báo cáo"}>
+        <ul className="learning-nav">
+          <li>
+            <a
+              href={href({ name: route.name })}
+              aria-current={!route.classId ? "page" : undefined}
+            >
+              {all}
+            </a>
+          </li>
+          <li>
+            <a
+              href={href({ name: route.name, classId: route.classId ?? classes[0].id })}
+              aria-current={route.classId ? "page" : undefined}
+            >
+              {one}
+            </a>
+          </li>
+        </ul>
+      </nav>
+      {route.classId && (
+        <label className="field area-class">
+          Lớp
+          <select
+            value={chosen}
+            onChange={(e) => navigate({ name: route.name, classId: e.target.value })}
+          >
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
   );
 }

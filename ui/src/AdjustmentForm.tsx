@@ -1,3 +1,4 @@
+import { MoneyField } from "./ui/money-field";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
 import {
@@ -141,18 +142,15 @@ export function AdjustmentForm({
           <option value="decrease">Giảm học phí</option>
         </select>
       </label>
-      <label className="field">
-        Số tiền điều chỉnh (đồng)
-        <input
-          inputMode="numeric"
-          maxLength={18}
-          value={amount}
-          disabled={busy || uncertain}
-          onChange={(e) => setAmount(e.target.value)}
-          {...fields.props("amount")}
-        />
-      </label>
-      {fields.message("amount")}
+      <MoneyField
+        label="Số tiền điều chỉnh (đồng)"
+        value={amount}
+        disabled={busy || uncertain}
+        maxDigits={18}
+        onChange={setAmount}
+        inputProps={fields.props("amount")}
+        error={fields.message("amount")}
+      />
       <label className="field">
         Lý do điều chỉnh
         <textarea
@@ -171,11 +169,6 @@ export function AdjustmentForm({
       {error && (
         <p role="alert" className="error">
           {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="notice success">
-          Đã lưu điều chỉnh.
         </p>
       )}
       <button

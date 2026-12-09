@@ -184,7 +184,7 @@ test("the teacher scores two essays, the totals follow, and confirming waits unt
   await grading.getByRole("button", { name: "½" }).click();
   await expect(grading.getByLabel(/^Điểm/)).toHaveValue("2");
   await grading.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(grading.getByText("Đã lưu ✓")).toBeVisible();
+  await expect(grading.getByText("Đã lưu")).toBeVisible();
 
   // Nothing waits any more: the board shows the totals and the exam can be confirmed.
   await expect(grading).not.toContainText("chờ chấm)");
@@ -196,8 +196,11 @@ test("the teacher scores two essays, the totals follow, and confirming waits unt
     board.getByRole("row").filter({ hasText: kids[1] }),
   ).toContainText("3/5");
   await expect(confirm).toBeEnabled();
-  page.once("dialog", (dialog) => void dialog.accept());
   await confirm.click();
+  await page
+    .getByRole("alertdialog", { name: "Xác nhận kết quả bài kiểm tra?" })
+    .getByRole("button", { name: "Xác nhận kết quả" })
+    .click();
   await expect(
     page.getByText("Kết quả đã vào bài đánh giá và hồ sơ năng lực."),
   ).toBeVisible();

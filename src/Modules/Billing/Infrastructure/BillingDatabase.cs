@@ -15,9 +15,14 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
     public DbSet<PaymentReview> PaymentReviews => Set<PaymentReview>();
     public DbSet<ReserveRequest> ReserveRequests => Set<ReserveRequest>();
     public DbSet<ReserveUse> ReserveUses => Set<ReserveUse>();
+    public DbSet<DebtReminder> DebtReminders => Set<DebtReminder>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.HasDefaultSchema("billing");
+        var reminder = model.Entity<DebtReminder>(); reminder.HasKey(x => x.Id); reminder.Property(x => x.Id).ValueGeneratedNever();
+        reminder.Property(x => x.OwnerId).HasMaxLength(450); reminder.Property(x => x.AmountVnd).HasPrecision(18, 0);
+        reminder.HasIndex(x => new { x.OwnerId, x.ClassId, x.Period });
+        reminder.ToTable("DebtReminders", table => table.HasCheckConstraint("CK_DebtReminder_Amount", "\"AmountVnd\" > 0"));
         var adjustment = model.Entity<FeeAdjustment>(); adjustment.HasKey(x => x.Id); adjustment.Property(x => x.Id).ValueGeneratedNever();
         adjustment.Ignore(x => x.SignedAmount);
         adjustment.Property(x => x.OwnerId).HasMaxLength(450); adjustment.Property(x => x.RecordedBy).HasMaxLength(450);
@@ -58,6 +63,7 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
         receipt.Property(x => x.CorrectionReason).HasMaxLength(1000);
         receipt.HasIndex(x => new { x.ClassId, x.CorrectionKey }).IsUnique();
         receipt.Property(x => x.OwnerId).HasMaxLength(450); receipt.Property(x => x.Note).HasMaxLength(1000);
+        receipt.Property(x => x.Method).HasMaxLength(10);
         receipt.Property(x => x.AmountVnd).HasPrecision(18, 0); receipt.Property(x => x.UnallocatedVnd).HasPrecision(18, 0);
         receipt.Property(x => x.ReservedVnd).HasPrecision(18, 0).HasDefaultValue(0m); receipt.Ignore(x => x.AvailableForReserveVnd);
         receipt.HasIndex(x => new { x.ClassId, x.IdempotencyKey }).IsUnique();
@@ -68,6 +74,7 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
         {
             table.HasCheckConstraint("CK_Receipt_Amount", "\"AmountVnd\" > 0");
             table.HasCheckConstraint("CK_Receipt_Unallocated", "\"UnallocatedVnd\" >= 0 AND \"UnallocatedVnd\" <= \"AmountVnd\"");
+            table.HasCheckConstraint("CK_Receipt_Method", "\"Method\" IS NULL OR \"Method\" IN ('cash', 'transfer')");
             table.HasCheckConstraint("CK_Receipt_Reserved", "\"ReservedVnd\" >= 0 AND \"ReservedVnd\" <= \"UnallocatedVnd\"");
         });
         var allocation = model.Entity<ReceiptAllocation>(); allocation.HasKey(x => new { x.ReceiptId, x.Period });
@@ -119,6 +126,8 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
 }
 public sealed class BillingRepository(BillingDatabase db) : IBillingRepository
 {
+    public async Task<IReadOnlyList<Guid>> PricedClassIdsAsync(string owner, CancellationToken ct) =>
+        await db.Ledgers.AsNoTracking().Where(x => x.OwnerId == owner && x.Rates.Any()).Select(x => x.ClassId).ToListAsync(ct);
     public async Task<IReadOnlyList<FeeAdjustment>> AdjustmentsAsync(string owner, Guid classId, CancellationToken ct) => await db.Adjustments.Where(x => x.OwnerId == owner && x.ClassId == classId).ToListAsync(ct);
     public void Add(FeeAdjustment adjustment) => db.Adjustments.Add(adjustment);
     public async Task<IReadOnlyList<Receipt>> ReceiptsAsync(string owner, Guid classId, CancellationToken ct) => await db.Receipts.Include(x => x.Allocations).Where(x => x.OwnerId == owner && x.ClassId == classId).ToListAsync(ct);
@@ -140,6 +149,22 @@ public sealed class BillingRepository(BillingDatabase db) : IBillingRepository
     public void Add(BillingInbox inbox) => db.Inbox.Add(inbox);
     public void Add(BillingOutbox change) => db.Outbox.Add(change);
     public async Task SaveAsync(CancellationToken ct) => await db.SaveChangesAsync(ct);
+    public async Task<IReadOnlyDictionary<Guid, BillingSnapshot>> SnapshotsAsync(string owner, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var ledgers = await db.Ledgers.AsNoTracking().Include(x => x.Rates).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var charges = await db.Charges.AsNoTracking().Include(x => x.Fees).Where(x => x.OwnerId == owner).OrderBy(x => x.Date).ThenBy(x => x.StartTime).ToListAsync(ct);
+        var receipts = await db.Receipts.AsNoTracking().Include(x => x.Allocations).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var reviews = await db.PaymentReviews.AsNoTracking().Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var adjustments = await db.Adjustments.AsNoTracking().Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var uses = await db.ReserveUses.AsNoTracking().Include(x => x.Sources).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        await transaction.CommitAsync(ct);
+        var ids = ledgers.Select(x => x.ClassId).Concat(charges.Select(x => x.ClassId)).Concat(receipts.Select(x => x.ClassId))
+            .Concat(reviews.Select(x => x.ClassId)).Concat(adjustments.Select(x => x.ClassId)).Concat(uses.Select(x => x.ClassId)).Distinct();
+        var c = charges.ToLookup(x => x.ClassId); var r = receipts.ToLookup(x => x.ClassId); var v = reviews.ToLookup(x => x.ClassId);
+        var a = adjustments.ToLookup(x => x.ClassId); var u = uses.ToLookup(x => x.ClassId); var l = ledgers.ToDictionary(x => x.ClassId);
+        return ids.ToDictionary(id => id, id => new BillingSnapshot(l.GetValueOrDefault(id), c[id].ToList(), r[id].ToList(), v[id].ToList(), a[id].ToList(), u[id].ToList()));
+    }
     public async Task<BillingSnapshot> SnapshotAsync(string owner, Guid classId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);

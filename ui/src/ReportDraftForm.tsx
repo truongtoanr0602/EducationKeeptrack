@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import type { ReportDraft } from "./reporting-api";
@@ -84,7 +85,7 @@ export function ReportDraftForm({
               }}
             >
               <span style={{ fontWeight: 600, color: "#1a73e8" }}>
-                🤖 Soạn nhận xét tự động bằng AI
+                <Sparkles size={18} aria-hidden="true" /> Soạn nhận xét bằng AI
               </span>
               <button
                 type="button"

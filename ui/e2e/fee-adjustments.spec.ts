@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openAdjustmentForm, openReceiptForm } from "./helpers";
+import { openAdjustmentForm, openReceiptForm, submitReceipt, openStudentFees } from "./helpers";
 
 test("fee adjustment shows its reason and matching debt after reload", async ({
   page,
@@ -55,6 +55,7 @@ test("fee adjustment shows its reason and matching debt after reload", async ({
   await page.goto(`/?tuitionMonth=2026-10#/classes/${classId}/tuition`, {
     waitUntil: "domcontentloaded",
   });
+  await openStudentFees(page, "An đối chiếu");
   const payments = page.getByRole("region", { name: "Thanh toán và công nợ" });
   const card = payments.getByRole("article", { name: "Công nợ An đối chiếu" });
   await expect(
@@ -65,9 +66,7 @@ test("fee adjustment shows its reason and matching debt after reload", async ({
   await expect(
     receipt.getByRole("button", { name: "Ghi nhận tiền", exact: true }),
   ).toBeEnabled();
-  await receipt
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(receipt);
   await expect(
     card.getByText("Tổng cần thu: 0", { exact: false }),
   ).toBeVisible();

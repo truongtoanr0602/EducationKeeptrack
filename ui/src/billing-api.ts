@@ -32,9 +32,11 @@ export const loadDebts = (
   classId: string,
   page: number,
   pageSize: number,
+  /** "all" also lists students who owe nothing, so a receipt that cleared the debt can still be found. */
+  show: "owing" | "all" = "owing",
 ) =>
   api<DebtsView>(
     `/billing/debts?month=${month}&page=${page}&pageSize=${pageSize}${
       classId ? `&classId=${classId}` : ""
-    }`,
+    }${show === "all" ? "&show=all" : ""}`,
   );

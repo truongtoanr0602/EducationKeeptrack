@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   base64Bytes,
@@ -6,6 +7,7 @@ import {
   toPngBase64,
 } from "./png-image";
 import { api, ApiError } from "./api";
+import { notify } from "./ui/notify";
 import type { Instructions } from "./admin-api";
 
 // The API body is capped at 128 KB and base64 adds a third, so the server accepts at most 80 KB of image.
@@ -18,7 +20,6 @@ export function AdminInstructions({ onExpired }: { onExpired: () => void }) {
   // null keeps the saved QR, "" removes it, base64 replaces it (the server's contract).
   const [qrChange, setQrChange] = useState<string | null>(null);
   const [fileKey, setFileKey] = useState(0);
-  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const apply = (item: Instructions) => {
@@ -67,7 +68,6 @@ export function AdminInstructions({ onExpired }: { onExpired: () => void }) {
     if (!value) return;
     setBusy(true);
     setError("");
-    setStatus("");
     try {
       apply(
         await api<Instructions>("/admin/payment-instructions", "PUT", {
@@ -77,7 +77,7 @@ export function AdminInstructions({ onExpired }: { onExpired: () => void }) {
           version: value.version,
         }),
       );
-      setStatus("Đã lưu hướng dẫn thanh toán.");
+      notify.success("Đã lưu hướng dẫn thanh toán.");
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onExpired();
       else setError(e instanceof Error ? e.message : "Không thể lưu.");
@@ -154,15 +154,8 @@ export function AdminInstructions({ onExpired }: { onExpired: () => void }) {
           {value?.updatedAt && (
             <p className="muted full-row">
               Cập nhật lần cuối{" "}
-              {new Date(value.updatedAt).toLocaleString("vi-VN", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              })}
+              {vnDateTime(value.updatedAt)}
               {value.updatedBy && ` bởi ${value.updatedBy}`}
-            </p>
-          )}
-          {status && (
-            <p role="status" className="notice success full-row">
-              {status}
             </p>
           )}
           {error && (

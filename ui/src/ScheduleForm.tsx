@@ -53,7 +53,7 @@ export function ScheduleForm({
     }
     if (pending) {
       setError(
-        "Bạn đang soạn một khung giờ chưa thêm vào lịch. Bấm “Thêm vào lịch” (hoặc “Cập nhật khung giờ”) trước khi lưu.",
+        "Có khung giờ đang báo lỗi. Sửa giờ ở dòng báo lỗi trước khi lưu.",
       );
       return;
     }

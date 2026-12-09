@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import {
   addDays,
   addSlots,
+  nextSlot,
+  slotProblems,
   blockPosition,
   dayShort,
   endFor,
@@ -224,5 +226,35 @@ test.describe("weekly schedule logic (no browser, no server)", () => {
         .filter((c) => c.slots.length)
         .map((c) => c.date),
     ).toEqual(["2026-11-18"]);
+  });
+});
+
+test.describe("row editing (phase 3)", () => {
+  const slot = (dayOfWeek: number, startTime: string, endTime: string) => ({
+    dayOfWeek,
+    startTime,
+    endTime,
+  });
+  test("problems: an end before its start, a time that is not a time, and overlapping slots of the class", () => {
+    const problems = slotProblems([
+      slot(1, "18:00", "19:30"),
+      slot(1, "19:00", "20:00"),
+      slot(2, "18:00", "17:00"),
+      slot(3, "", "19:00"),
+      slot(4, "18:00", "19:30"),
+    ]);
+    expect(problems.get(0)).toContain("Trùng giờ");
+    expect(problems.get(1)).toContain("Trùng giờ");
+    expect(problems.get(2)).toBe("Giờ kết thúc phải sau giờ bắt đầu trong cùng ngày.");
+    expect(problems.get(3)).toBe("Nhập giờ bắt đầu và giờ kết thúc hợp lệ.");
+    expect(problems.has(4)).toBe(false);
+  });
+  test("touching slots are not a problem", () => {
+    expect(slotProblems([slot(1, "18:00", "19:30"), slot(1, "19:30", "21:00")]).size).toBe(0);
+  });
+  test("another time for a day starts where the day's last slot ends, and stops before midnight", () => {
+    expect(nextSlot([slot(1, "18:00", "19:30")], 1, "17:00", 90)).toEqual(slot(1, "19:30", "21:00"));
+    expect(nextSlot([], 2, "17:00", 60)).toEqual(slot(2, "17:00", "18:00"));
+    expect(nextSlot([slot(1, "22:00", "23:00")], 1, "18:00", 90)).toBeNull();
   });
 });

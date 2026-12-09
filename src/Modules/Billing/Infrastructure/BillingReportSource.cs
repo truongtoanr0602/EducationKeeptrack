@@ -26,7 +26,7 @@ public sealed class BillingReportSource(IBillingRepository repository, BillingDa
             .SelectMany(x => x.Fees.Where(f => f.StudentId == scope.StudentId).Select(f => new ReportFeeLine(x.SessionId, x.Date, x.UnitPriceVnd, f.AmountVnd))).ToArray();
         var adjustments = snapshot.Adjustments.Where(x => x.StudentId == scope.StudentId && x.Period == scope.Month).OrderBy(x => x.Version).Select(x => new ReportAdjustment(x.Id, x.Direction, x.AmountVnd, x.Reason)).ToArray();
         var allocations = receipts.OrderBy(x => x.ReceivedOn).ThenBy(x => x.Id).SelectMany(x => x.Allocations.Where(a => a.Period <= scope.Month).OrderBy(a => a.Period)
-            .Select(a => new ReportAllocation(x.Id, x.ReceivedOn, a.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture), a.AmountVnd))).ToArray();
+            .Select(a => new ReportAllocation(x.Id, x.ReceivedOn, a.Period.ToString("yyyy-MM", CultureInfo.InvariantCulture), a.AmountVnd, x.Method))).ToArray();
         return new(stamp, financial, PaymentService.Status(source, snapshot.Ledger, snapshot.Sessions, snapshot.PaymentReviews), snapshot.Ledger?.Version ?? 0, recipient?.Version ?? 0,
             new(periods.Where(x => x.Period < scope.Month).Sum(x => x.Debt), current?.Fees ?? 0, current?.Paid ?? 0, current?.Held ?? 0, current?.Debt ?? 0, receipts.Sum(x => x.UnallocatedVnd),
                 current?.ReserveApplied ?? 0, reserve.Opening, reserve.Approved, reserve.Used, reserve.Cancelled, reserve.Carried), fees, adjustments, allocations,

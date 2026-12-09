@@ -1,6 +1,6 @@
 # Giao diện giáo viên ưu tiên mobile
 
-**Trạng thái: accepted — 17/11/2026.** Người dùng chốt thiết kế lại UI giáo viên quanh ba việc chính: điểm danh, thu tiền/gửi hóa đơn và xem báo cáo tháng. Hướng này bổ sung ADR 0001 (React + TypeScript + Vite), không thay thế.
+**Trạng thái: accepted — 17/11/2026.** Phần bố cục trang lớp (các mục của lớp và khu Học tập) được thay bằng [ADR 0009](0009-class-tabs-and-learning-areas.md) ngày 09/12/2026. Người dùng chốt thiết kế lại UI giáo viên quanh ba việc chính: điểm danh, thu tiền/gửi hóa đơn và xem báo cáo tháng. Hướng này bổ sung ADR 0001 (React + TypeScript + Vite), không thay thế.
 
 ## Quyết định
 

@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { today } from "./roster-api";
@@ -117,6 +118,7 @@ export function Sessions({
     },
     [path, denied],
   );
+  useRefreshOnReturn(() => load(range));
   useEffect(() => {
     void load(initialRange);
   }, [load, initialRange]);
@@ -179,12 +181,8 @@ export function Sessions({
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading">
-          <div>
-            <span className="eyebrow">LỊCH VÀ BUỔI HỌC</span>
-            <h2>Lịch và điểm danh · {classroom.name}</h2>
-            <p>Ngày và giờ buổi học theo Asia/Ho_Chi_Minh (UTC+7).</p>
-          </div>
+        <div className="page-heading section-actions">
+          <h2 className="sr-only">Lịch và điểm danh</h2>
           <div className="roster-actions">
             <button
               disabled={!access.canWrite || !!form || loading}
@@ -197,9 +195,6 @@ export function Sessions({
               onClick={() => setForm({ kind: "session" })}
             >
               Tạo buổi riêng / học bù
-            </button>
-            <button disabled={loading || busy} onClick={() => void load(range)}>
-              Tải lại lịch và buổi
             </button>
           </div>
         </div>
@@ -219,9 +214,8 @@ export function Sessions({
         </ul>
         {schedule.effectiveFrom && (
           <p>
-            Lịch phiên bản {schedule.version}, áp dụng từ{" "}
-            {formatDate(schedule.effectiveFrom)}. Buổi cũ giữ nguyên khi đổi
-            lịch.
+            Áp dụng từ {formatDate(schedule.effectiveFrom)}. Buổi đã tạo
+            trước đó giữ nguyên khi đổi lịch.
           </p>
         )}
         {form && (
@@ -374,7 +368,18 @@ export function Sessions({
               ))}
             </ul>
             {!loading && !error && sessions.length === 0 && (
-              <p>Chưa có buổi trong khoảng ngày đã chọn.</p>
+              <div className="empty">
+                <p>Chưa có buổi trong khoảng ngày đã chọn.</p>
+                {access.canWrite && !schedule.slots.length && (
+                  <button
+                    className="primary"
+                    disabled={!!form}
+                    onClick={() => setForm({ kind: "schedule" })}
+                  >
+                    Đặt lịch tuần cho lớp
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div className="sessions-pane sessions-detail">

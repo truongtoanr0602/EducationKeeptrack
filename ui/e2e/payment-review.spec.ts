@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openReceiptForm } from "./helpers";
+import { openReceiptForm, submitReceipt, openStudentFees } from "./helpers";
 
 test("fee reduction holds allocated money and safe receipt retry remains possible", async ({
   page,
@@ -55,6 +55,7 @@ test("fee reduction holds allocated money and safe receipt retry remains possibl
   await page.goto(`/?tuitionMonth=2026-10#/classes/${classId}/tuition`, {
     waitUntil: "domcontentloaded",
   });
+  await openStudentFees(page, "An đối chiếu");
   const payments = page.getByRole("region", { name: "Thanh toán và công nợ" });
   const card = payments.getByRole("article", { name: "Công nợ An đối chiếu" });
   await expect(
@@ -71,9 +72,7 @@ test("fee reduction holds allocated money and safe receipt retry remains possibl
     expect(response.status()).toBe(201);
     await route.abort("failed");
   });
-  await receipt
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(receipt);
   await expect(receipt.getByRole("alert")).toContainText("chưa rõ");
   await page.unroute("**/api/billing/classes/*/payments");
   await write(attendance, { status: "absent", version: 1 }, "PUT");
@@ -91,11 +90,9 @@ test("fee reduction holds allocated money and safe receipt retry remains possibl
     .getByRole("button", { name: "Thử lại khoản nhận tiền", exact: true })
     .click();
   await expect(receipt).toHaveCount(0);
-  await expect(
-    card.getByRole("list", { name: "Lịch sử nhận tiền" }).getByRole("listitem"),
-  ).toHaveCount(1);
+  await expect(card).toContainText("Đã thu 1 lần");
   await write(attendance, { status: "present", version: 2 }, "PUT");
-  await payments.getByRole("button", { name: "Tải lại công nợ" }).click();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(
     card.getByText("Tổng cần thu: 500.000", { exact: false }),
   ).toBeVisible();

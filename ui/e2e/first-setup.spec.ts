@@ -144,11 +144,10 @@ async function fillClass(dialog: Locator, name: string) {
   await dialog.getByLabel("Tên lớp", { exact: true }).fill(name);
   await dialog.getByLabel("Môn học", { exact: true }).fill("Toán");
   await dialog.getByRole("button", { name: "Tiếp theo: lịch học" }).click();
+  // Ticking today's row adds it at the default time.
   await dialog
+    .getByRole("group", { name: todayWeekday(), exact: true })
     .getByRole("button", { name: todayWeekday(), exact: true })
-    .click();
-  await dialog
-    .getByRole("button", { name: "Thêm vào lịch", exact: true })
     .click();
   await dialog.getByLabel("Học phí mỗi buổi", { exact: false }).fill("150000");
 }

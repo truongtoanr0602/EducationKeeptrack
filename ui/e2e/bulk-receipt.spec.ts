@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pickMonth } from "./helpers";
 
 // Hóa đơn: tick several students and record each as paid in full. Receipts in one class go one after another
 // because each moves the class ledger's version; a lost answer stops the run and "Thử lại" writes nothing twice.
@@ -89,8 +90,8 @@ async function pick(page: Page, classId: string, names: string[]) {
 async function openBilling(page: Page) {
   await page.evaluate(() => (window.location.hash = "#/billing"));
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hóa đơn" })).toBeVisible();
-  await page.getByLabel("Tháng", { exact: true }).fill(month);
+  await expect(page.getByRole("heading", { name: "Học phí", exact: true })).toBeVisible();
+  await pickMonth(page, "Tháng", month);
 }
 
 test("three students in two classes are recorded as paid in full in one go", async ({

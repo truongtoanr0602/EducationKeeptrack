@@ -43,7 +43,7 @@ test("teacher opens today's sessions, flips only the absent student, saves and u
   });
 
   await page.reload();
-  const card = page.getByRole("listitem").filter({ hasText: name }).first();
+  const card = page.getByRole("list", { name: "Buổi học trong ngày" }).getByRole("listitem").filter({ hasText: name }).first();
   await expect(card).toContainText("0/3 đã điểm danh");
   await card.getByRole("button", { expanded: false }).first().click();
 
@@ -53,10 +53,14 @@ test("teacher opens today's sessions, flips only the absent student, saves and u
   await board.getByRole("button", { name: /Bình hôm nay/ }).click();
   await card.getByRole("button", { name: "Lưu điểm danh" }).click();
   await expect(card.getByRole("status")).toContainText("Đã lưu điểm danh (3");
+  // The same save is announced by a toast with Hoàn tác (MASTER §6); the card keeps its own button for later.
+  await expect(
+    page.locator("[data-sonner-toast]").filter({ hasText: `Đã lưu điểm danh ${name}` }),
+  ).toContainText("Hoàn tác");
   await expect(card).toContainText("3/3 đã điểm danh");
 
   await page.reload();
-  const reloaded = page.getByRole("listitem").filter({ hasText: name }).first();
+  const reloaded = page.getByRole("list", { name: "Buổi học trong ngày" }).getByRole("listitem").filter({ hasText: name }).first();
   await expect(reloaded).toContainText("Đã diễn ra");
   await expect(reloaded).toContainText("3/3 đã điểm danh");
 
@@ -67,8 +71,15 @@ test("teacher opens today's sessions, flips only the absent student, saves and u
   await reloaded.getByRole("button", { name: /Bình hôm nay/ }).click();
   await reloaded.getByRole("button", { name: "Lưu điểm danh" }).click();
   await expect(reloaded.getByRole("status")).toContainText("Đã lưu điểm danh (1");
-  await reloaded.getByRole("button", { name: "Hoàn tác" }).click();
+  // Undo from the toast: the card shows the old marks again and cannot undo a second time.
+  await page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: `Đã lưu điểm danh ${name}` })
+    .last()
+    .getByRole("button", { name: "Hoàn tác" })
+    .click();
   await expect(reloaded.getByRole("status")).toContainText("Đã hoàn tác");
+  await expect(reloaded.getByRole("button", { name: "Hoàn tác" })).toHaveCount(0);
   await expect(
     reloaded.getByRole("button", { name: /Bình hôm nay: Vắng/ }),
   ).toBeVisible();

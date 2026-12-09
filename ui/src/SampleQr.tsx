@@ -1,3 +1,4 @@
+import { MoneyField } from "./ui/money-field";
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import { money } from "./tuition-api";
@@ -64,15 +65,13 @@ export function SampleQr({
         Tạo thử một mã QR từ tài khoản đã lưu để kiểm tra đúng người nhận. Mã
         này không gắn với học sinh nào và không ghi nhận khoản thu.
       </p>
-      <label htmlFor="sample-qr-amount">Số tiền mẫu (đồng)</label>
-      <input
+      <MoneyField
         id="sample-qr-amount"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={13}
+        label="Số tiền mẫu (đồng)"
         value={amount}
         disabled={busy}
-        onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+        maxDigits={13}
+        onChange={setAmount}
       />
       <button
         type="button"

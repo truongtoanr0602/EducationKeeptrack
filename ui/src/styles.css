@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Literata:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap&subset=vietnamese");
 /* Cascade order: the existing hand-written CSS (legacy) sits below Tailwind, so utility classes on the new
    popup components win over bare element rules such as "button" or "input". Tailwind's preflight reset is
    not imported: it would restyle every screen that has not been converted yet. */
@@ -10,6 +10,42 @@
 @import "./account.css" layer(legacy);
 @import "./density.css" layer(legacy);
 @import "./theme.css" layer(legacy);
+
+/* Design tokens (design-system/education-keeptrack/MASTER.md §2–4). Components use these semantic names, never raw
+   hex; Tailwind turns them into utilities such as bg-primary or text-muted-foreground. The legacy variables in
+   theme.css are aliases of these, so screens that are not converted yet follow the same palette. */
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --color-primary: #00236f;
+  --color-primary-hover: #0b2f86;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #e0e7f5;
+  --color-primary-soft-foreground: #00236f;
+  --color-accent: #b45309;
+  --color-accent-foreground: #ffffff;
+  --color-background: #f5f7fb;
+  --color-card: #ffffff;
+  --color-foreground: #0f172a;
+  --color-muted: #eef2f8;
+  --color-muted-foreground: #475569;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-warning-bg: #fef3c7;
+  --color-warning-fg: #92400e;
+  --color-success-bg: #dcfce7;
+  --color-success-fg: #166534;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fee2e2;
+  --color-info-bg: #e0f2fe;
+  --color-info-fg: #075985;
+  --color-toast-bg: #0f172a;
+  --color-toast-action: #fcd34d;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+  --shadow-card: 0 2px 8px rgb(15 23 42 / 0.07);
+  --shadow-float: 0 6px 16px rgb(0 0 0 / 0.2);
+}
 
 @layer components {
   .popup-overlay[data-state="open"] {
@@ -43,6 +79,1327 @@
     from {
       transform: translateX(2rem);
       opacity: 0;
+    }
+  }
+}
+
+/* Shared money field (ui/money-field.tsx, MASTER §8). */
+@layer components {
+  .money-field .money-box {
+    position: relative;
+  }
+  .money-field .money-box input {
+    width: 100%;
+    min-height: 48px;
+    padding-right: 2.25rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+  .money-field .money-unit {
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-muted-foreground);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .money-field .money-words {
+    color: var(--color-muted-foreground);
+    font-size: 0.8125rem;
+    font-style: italic;
+  }
+  .money-field .money-warning {
+    color: var(--color-warning-fg);
+    background: var(--color-warning-bg);
+    border-radius: 8px;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .money-field .money-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .money-field .money-quick button {
+    flex: 1 1 5.5rem;
+    min-height: 44px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.875rem;
+    box-shadow: none;
+  }
+}
+
+/* Destructive confirm button and toasts (MASTER §6). */
+@layer components {
+  button.danger,
+  button.primary.danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #fff;
+  }
+  button.danger:hover:not(:disabled) {
+    background: #991b1b;
+    border-color: #991b1b;
+  }
+}
+
+/* Payments (phase 2): method choice, review step, payment sheet, filter chips. */
+@layer components {
+  .segmented {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .segmented legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .segmented-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-muted);
+  }
+  .segmented label {
+    position: relative;
+    display: block;
+    margin: 0;
+  }
+  .segmented input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+  }
+  .segmented span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 600;
+    color: var(--color-muted-foreground);
+    cursor: pointer;
+  }
+  .segmented input:checked + span {
+    background: var(--color-card);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-card);
+  }
+  .segmented input:focus-visible + span {
+    box-shadow: var(--ring);
+  }
+  .receipt-review,
+  .receipt-detail {
+    padding: 1rem;
+    border-radius: var(--radius-card);
+    background: var(--color-primary-soft);
+    margin-bottom: 0.75rem;
+  }
+  .receipt-review-lead {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  .receipt-review-amount,
+  .receipt-detail-amount {
+    margin: 0.25rem 0 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-foreground);
+  }
+  .receipt-review-words {
+    margin: 0 0 0.75rem;
+    font-style: italic;
+    color: var(--color-muted-foreground);
+  }
+  .receipt-review dl,
+  .receipt-detail dl {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .receipt-review dl > div,
+  .receipt-detail dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .receipt-review dt,
+  .receipt-detail dt {
+    color: var(--color-muted-foreground);
+  }
+  .receipt-review dd,
+  .receipt-detail dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+  .receipt-detail.is-void {
+    background: var(--color-muted);
+  }
+  .receipt-detail.is-void .receipt-detail-amount {
+    text-decoration: line-through;
+    color: var(--color-muted-foreground);
+  }
+  .sheet-focus:focus {
+    outline: none;
+  }
+  .sheet-stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .sheet-back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: none;
+  }
+  .sheet-heading {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+  }
+  .pay-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pay-totals > div {
+    display: grid;
+    gap: 2px;
+    padding: 0.75rem;
+    border-radius: var(--radius-control);
+    background: var(--color-muted);
+  }
+  .pay-totals span,
+  .pay-totals small {
+    font-size: 0.8125rem;
+    color: var(--color-muted-foreground);
+  }
+  .pay-totals strong {
+    font-size: 1.0625rem;
+  }
+  .receipt-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .receipt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 12px;
+    text-align: left;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    box-shadow: none;
+    font-weight: 400;
+  }
+  .receipt-row-main {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .receipt-row-main small {
+    color: var(--color-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .receipt-row-side {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+  }
+  .receipt-row-amount {
+    font-weight: 700;
+  }
+  .receipt-row.is-void {
+    background: var(--color-muted);
+  }
+  .receipt-row.is-void .receipt-row-amount,
+  .receipt-row.is-void b {
+    text-decoration: line-through;
+    color: var(--color-muted-foreground);
+  }
+  .chip {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .chip-muted {
+    background: var(--color-border);
+    color: var(--color-muted-foreground);
+  }
+  .sheet-periods summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-periods ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .sheet-periods li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    font-size: 0.875rem;
+  }
+  .receipt-audit {
+    padding: 0.75rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border);
+  }
+  .receipt-audit p {
+    margin: 0 0 0.25rem;
+  }
+  .muted {
+    color: var(--color-muted-foreground);
+  }
+  button.danger-outline {
+    color: var(--color-danger);
+    border-color: #fecaca;
+  }
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 0.75rem;
+  }
+  .filter-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    box-shadow: none;
+  }
+  .filter-chip[aria-pressed="true"] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .billing-debt.is-paid {
+    color: var(--color-success-fg);
+  }
+}
+@layer components {
+  .billing-warnings summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .billing-warnings ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+}
+
+/* Toasts (MASTER §6). Unlayered: sonner's own CSS is unlayered and would win over a layer. */
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  border-radius: 12px;
+  background: var(--color-toast-bg);
+  color: #fff;
+  border: none;
+  box-shadow: var(--shadow-float);
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-description] {
+  color: #cbd5e1;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-button] {
+  background: transparent;
+  color: var(--color-toast-action);
+  font-weight: 700;
+  /* The way back after a wrong amount: a full touch target. */
+  min-height: 44px;
+  padding: 0 0.75rem;
+  box-shadow: none;
+  border: none;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="success"] [data-icon] {
+  color: #4ade80;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="error"] {
+  background: var(--color-danger-bg);
+  color: #7f1d1d;
+  border: 1px solid #fecaca;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast[data-type="error"] [data-description] {
+  color: #7f1d1d;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled].ekt-toast [data-close-button] {
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+/* Schedule editor (phase 3, MASTER §8): day rows, default time, calendar beside the form or in a bottom strip. */
+@layer components {
+  .schedule-layout {
+    display: block;
+  }
+  .schedule-main {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .schedule-default {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    min-width: 0;
+  }
+  .schedule-default legend {
+    padding: 0 0.4rem;
+    font-weight: 700;
+  }
+  .time-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .schedule-default .hint {
+    margin: 0;
+  }
+  .day-rows {
+    display: grid;
+    gap: 6px;
+  }
+  .day-row {
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-card);
+  }
+  .day-row.is-on {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+  .day-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    font-weight: 600;
+    padding: 0 6px;
+  }
+  .day-check {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--color-border-strong);
+    background: var(--color-card);
+  }
+  .day-toggle[aria-pressed="true"] .day-check {
+    border-color: var(--color-primary);
+    background: var(--color-primary)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E")
+      center / 16px no-repeat;
+  }
+  .day-slots {
+    display: grid;
+    gap: 6px;
+    padding: 0 6px 4px 38px;
+  }
+  .day-times {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+  }
+  .day-times label {
+    display: grid;
+    gap: 2px;
+    font-size: 0.8125rem;
+    color: var(--color-muted-foreground);
+  }
+  .day-times input {
+    min-height: 44px;
+    width: 8.5rem;
+  }
+  .day-slot .field-error,
+  .day-slot .warn {
+    margin: 0;
+  }
+  .clash-note p {
+    margin: 0;
+  }
+  .clash-note summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .clash-note ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+  .add-time {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: none;
+    background: transparent;
+  }
+  .icon-only {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .day-undo {
+    margin: 0;
+    padding: 0 6px;
+  }
+  .day-undo button {
+    min-height: 44px;
+  }
+
+  /* Below 1024px: a strip pinned to the bottom of the scrolling form opens the calendar in place. */
+  .schedule-aside {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: 0.75rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-float);
+  }
+  .schedule-peek {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    text-align: left;
+    font-weight: 400;
+    color: var(--color-primary);
+  }
+  .schedule-peek-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  .schedule-peek-text b {
+    font-weight: 700;
+  }
+  .schedule-peek-text small {
+    color: var(--color-muted-foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .schedule-aside.is-open .schedule-peek-chevron {
+    transform: rotate(180deg);
+  }
+  .schedule-aside-body {
+    display: none;
+  }
+  .schedule-aside.is-open .schedule-aside-body {
+    display: block;
+    max-height: 60dvh;
+    overflow-y: auto;
+    padding: 0 12px 12px;
+  }
+  .schedule-aside-summary {
+    display: none;
+  }
+
+  /* From 1024px: two columns, the calendar stays in view beside the form. */
+  @media (min-width: 1024px) {
+    .schedule-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .schedule-aside {
+      top: 0;
+      bottom: auto;
+      margin-top: 0;
+      box-shadow: var(--shadow-card);
+      max-height: calc(100dvh - 8rem);
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .schedule-peek {
+      display: none;
+    }
+    .schedule-aside-body,
+    .schedule-aside.is-open .schedule-aside-body {
+      display: block;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+    }
+    .schedule-aside-summary {
+      display: block;
+      margin: 0 0 0.5rem;
+      font-weight: 600;
+    }
+  }
+}
+
+/* Phase 4 (ADR 0009): class header links to its fee and report screens; Học phí / Báo cáo view switch. */
+@layer components {
+  .class-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .area-views {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .area-views .area-class {
+    max-width: 24rem;
+  }
+  .area-views .area-class select {
+    min-height: 44px;
+  }
+}
+
+/* Phase 5: "Việc cần làm" on Hôm nay. */
+@layer components {
+  .todo {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+  }
+  .todo h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .todo .setup-card {
+    margin: 0;
+  }
+  .todo-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .todo-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .todo-item:first-child {
+    border-top: none;
+  }
+  .todo-item.attn .todo-alert {
+    margin-right: 6px;
+    vertical-align: -3px;
+    color: var(--color-accent);
+  }
+  .todo-item .muted {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+  }
+}
+
+/* Phase 5: quick search (top bar button, popup results). */
+@layer components {
+  .search-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    min-width: 44px;
+    margin-left: auto;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-card);
+    color: var(--color-muted-foreground);
+    box-shadow: none;
+    font-weight: 400;
+  }
+  .search-top-kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font: 600 0.75rem/1.4 inherit;
+  }
+  @media (max-width: 1023px) {
+    .search-top {
+      justify-content: center;
+      padding: 0;
+      width: 44px;
+    }
+    .search-top-kbd {
+      display: none;
+    }
+    .search-top-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+  .quick-search {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .quick-search h3 {
+    margin: 0.5rem 0 0.25rem;
+    font-size: 0.9rem;
+    color: var(--color-muted-foreground);
+  }
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .search-results a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 6px 10px;
+    border-radius: var(--radius-control);
+    color: inherit;
+    text-decoration: none;
+  }
+  .search-results a:hover,
+  .search-results a:focus-visible {
+    background: var(--color-primary-soft);
+  }
+  .search-results span {
+    display: grid;
+  }
+  .search-results small {
+    color: var(--color-muted-foreground);
+  }
+}
+
+/* Phase 5: an empty list says one sentence and offers the next step (MASTER §6). */
+@layer components {
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+/* Phase 5: a restored form draft. */
+@layer components {
+  .draft-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* Phase 6: classes whose report figures are not ready, folded into one notice. */
+@layer components {
+  .report-warnings summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  /* A flex summary loses the native triangle: draw one so the line still reads as something to open. */
+  .report-warnings summary::before {
+    content: "▸";
+    transition: transform 0.15s;
+  }
+  .report-warnings details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .report-warnings summary::before {
+      transition: none;
+    }
+  }
+  .report-warnings ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .report-warnings li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+  }
+  .report-warnings li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Zalo debt reminder inside the transfer popup. */
+@layer components {
+  .zalo-reminder {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .zalo-reminder textarea {
+    width: 100%;
+    font: inherit;
+  }
+  .zalo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .zalo-actions > *,
+  .zalo-reminder > button {
+    min-height: 44px;
+  }
+  .zalo-actions .button-link {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* UX polish step 1 (decisions Q1, Q2, Q7): icons beside text, one class title with a "⋯" menu, a back chevron. */
+@layer components {
+  /* An icon inside a button or link sits on the text's line, never on its own. */
+  button:has(> svg),
+  .button-link:has(> svg),
+  .breadcrumb .crumb-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button > svg {
+    flex: none;
+  }
+  /* A plain link keeps its own layout (the sidebar, the lists); its icon only sits on the text line. */
+  a > svg {
+    vertical-align: -3px;
+  }
+  .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: inherit;
+  }
+  .icon-button.danger {
+    color: var(--color-danger);
+  }
+
+  .class-heading {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .class-heading h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .class-heading p {
+    margin: 2px 0 0;
+  }
+
+  .menu {
+    position: relative;
+  }
+  .menu > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu > summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 40;
+    display: grid;
+    min-width: 14rem;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 0.14);
+  }
+  .menu-panel.menu-start {
+    left: 0;
+    right: auto;
+  }
+  .menu-panel > a,
+  .menu-panel > button {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-foreground);
+    font-weight: 600;
+    text-decoration: none;
+    text-align: left;
+  }
+  .menu-panel > a:hover,
+  .menu-panel > button:hover:not(:disabled) {
+    background: var(--color-primary-soft);
+  }
+
+  /* Top bar on a class: "‹ Lớp học / <class> / <section>" on a desktop; a back chevron and the class name on a phone. */
+  .breadcrumb .crumb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    text-decoration: none;
+  }
+  @media (max-width: 1023px) {
+    .breadcrumb > a.crumb-back {
+      display: inline-flex !important;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+    }
+    .breadcrumb .crumb-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .breadcrumb > a:not(.crumb-back) {
+      color: var(--color-foreground);
+      text-decoration: none;
+    }
+  }
+
+  .quick-top {
+    white-space: nowrap;
+  }
+
+  /* The row of section actions that replaced a repeated title block. */
+  .section-actions {
+    margin-bottom: 0.75rem;
+  }
+
+  .take-mark svg,
+  .ai-title svg,
+  .ai-warning svg {
+    vertical-align: -3px;
+  }
+  .ai-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--color-primary);
+  }
+  .ai-warning {
+    margin: 4px 0;
+    color: var(--color-warning-fg);
+  }
+}
+
+/* UX polish step 2 (Q8, Q11): the month stepper and the one-row day stepper on Hôm nay. */
+@layer components {
+  .month-stepper,
+  .day-stepper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .month-stepper .icon-button,
+  .day-stepper .icon-button {
+    border: 1px solid var(--color-border);
+    background: var(--color-card);
+  }
+  .month-stepper-value,
+  .day-stepper-value {
+    min-width: 9.5rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 0.14);
+  }
+  .month-panel-year {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .month-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .month-panel-grid button {
+    padding: 0;
+    box-shadow: none;
+  }
+  .month-panel-grid button[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .day-stepper {
+    margin-bottom: 12px;
+  }
+  .day-stepper {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .day-stepper-value {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+  .day-stepper > button:last-child:not(.icon-button) {
+    white-space: nowrap;
+  }
+  .day-stepper-input {
+    position: absolute;
+    left: 48px;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* UX polish step 3 (Q4, Q14): Học phí theo lớp is one list of students; a student opens their own fee page. */
+@layer components {
+  .rate-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+  }
+  .rate-card > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .rate-now {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .rate-now .muted {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .rate-history summary,
+  .pay-periods summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  .tuition-total,
+  .tuition-debt-total {
+    margin: 8px 0 0;
+  }
+  .fee-list {
+    list-style: none;
+    margin: 12px 0 20px;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .fee-list .fee-row {
+    display: grid;
+    justify-content: stretch;
+    width: 100%;
+    text-align: left;
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    grid-template-areas: "name debt go" "fee fee go" "reminded reminded go";
+    row-gap: 2px;
+    min-height: 64px;
+    padding: 10px 12px 10px 16px;
+  }
+  .fee-list .fee-row .fr-debt {
+    font-size: 1rem;
+    justify-self: end;
+  }
+  .fee-list .fee-row .fr-fee {
+    font-size: 0.85rem;
+  }
+  .fee-row .fr-reminded {
+    grid-area: reminded;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+  }
+  .fee-row .fr-go {
+    grid-area: go;
+    color: var(--color-muted-foreground);
+  }
+  .fee-student {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin: 12px 0 20px;
+    scroll-margin-top: calc(var(--topbar-h, 64px) + 12px);
+  }
+  .fee-back {
+    justify-self: start;
+  }
+  .pay-due {
+    margin: 4px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+/* UX polish step 4 (Q12): Tôi — the account first, AI turns as rows, renewal and email change folded, sign-out last. */
+@layer components {
+  .account-email {
+    margin: 0 0 4px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .quota-rows {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+  }
+  .quota-rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    align-items: center;
+    border-top: 1px solid var(--color-border);
+  }
+  .quota-rows li:first-child {
+    border-top: 0;
+  }
+  .quota-more > summary,
+  .account-more > summary,
+  .service-pay > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  .service-pay > summary h2 {
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+  .account-more > .card {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .account-more > .card > h2 {
+    display: none;
+  }
+  .account-logout {
+    width: 100%;
+    max-width: 24rem;
+    margin-top: 16px;
+    color: var(--color-danger);
+  }
+}
+
+/* UX polish step 5 (Q5): Học tập on a phone — the week in one row, compact bank filters, file pickers that look like buttons. */
+@layer components {
+  .week-stepper {
+    margin: 8px 0;
+  }
+  .week-stepper-value {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius, 12px);
+    background: var(--color-card);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* The date input covers the label so a tap opens the browser's date picker; it stays out of sight. */
+  .week-stepper-value input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .week-stepper-value:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .reserve-policy > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .reserve-policy > p {
+    margin: 4px 0 0;
+  }
+  .reserve-policy > summary::-webkit-details-marker {
+    display: none;
+  }
+  .reserve-policy > summary::after {
+    content: "Xem chi tiết";
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--color-primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .reserve-policy[open] > summary::after {
+    content: "Thu gọn";
+  }
+
+  input[type="file"] {
+    max-width: 100%;
+    font-size: 0.9rem;
+  }
+  input[type="file"]::file-selector-button {
+    min-height: 44px;
+    margin-right: 10px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-card);
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 1023px) {
+    .bank-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+    }
+    .bank-filters .grow {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+    .bank-filters label.checkbox-label {
+      grid-column: 1 / -1;
+    }
+    .bank-filters select {
+      min-width: 0;
+      width: 100%;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useState } from "react";
 import type { Me } from "./api";
 import { classHref, href } from "./router";
@@ -57,7 +58,7 @@ export function SetupCard({ me }: { me: Me }) {
             setHidden(true);
           }}
         >
-          ×
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
       <ul>

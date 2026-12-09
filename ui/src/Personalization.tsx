@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useScrollStrip } from "./ui/scroll-strip";
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
 import { Login } from "./Login";
@@ -9,7 +9,7 @@ import { QuestionBankTab } from "./QuestionBank";
 import { ExamsTab } from "./Exams";
 import { toast } from "sonner";
 import { Popup } from "./ui/popup";
-import { classHref, personalTabs, programTabs, type ClassTab } from "./router";
+import { learningHref, learningTabs, type ClassTab } from "./router";
 import {
   competencyStates,
   difficulties,
@@ -31,9 +31,9 @@ type Shared = {
   onCurriculum: (value: Curriculum) => void;
 };
 
-// One frame for two class sections: "program" (curriculum, lessons, question bank, exams, competency; always shown)
-// and "personalization" (materials and review plans; hidden without AI access, ADR 0005).
-export function Personalization({ classroom, me, area, tab: requested }: { classroom: TeacherClass; me: Me; area: "program" | "personalization"; tab?: ClassTab }) {
+// One frame for the Học tập tabs that work on the class curriculum (ADR 0009): it loads the curriculum once and shows
+// the tab the shell chose. The shell owns the area and tab navigation and hides the AI tabs (ADR 0005).
+export function Personalization({ classroom, me, tab }: { classroom: TeacherClass; me: Me; tab: Exclude<ClassTab, "assessments"> }) {
   const { access, expired, denied, relogin, canWrite } = useAccess(me);
   const [curriculum, setCurriculum] = useState<Curriculum | null>(null);
   const [error, setError] = useState("");
@@ -52,30 +52,8 @@ export function Personalization({ classroom, me, area, tab: requested }: { class
   useEffect(() => {
     void reload();
   }, [reload]);
-  const program = area === "program";
-  const tabs: { id: ClassTab; label: string }[] = program ? programTabs : personalTabs;
-  // Without a tab in the link: exams once the class has a curriculum, otherwise the lessons tab to import one.
-  const tab: ClassTab = requested ?? (program ? (curriculum && !curriculum.configured ? "lessons" : "exams") : "materials");
-  const strip = useRef<HTMLUListElement>(null);
-  useScrollStrip(strip, `${area}/${tab}`);
   return (
-    <section className="panel personalization" aria-label={program ? "Chương trình và kiểm tra" : "Cá nhân hoá học tập"}>
-      <p className="lead">
-        {program
-          ? "Chương trình theo buổi, ngân hàng câu hỏi và đề kiểm tra online; kết quả đã xác nhận cho biết từng em mạnh, yếu ở kỹ năng nào."
-          : "Học liệu theo kỹ năng và kế hoạch ôn tập tuần do giáo viên duyệt."}
-      </p>
-      <nav aria-label={program ? "Mục chương trình và kiểm tra" : "Mục cá nhân hoá"}>
-        <ul className="tabs scroll-strip" ref={strip}>
-          {tabs.map((item) => (
-            <li key={item.id}>
-              <a href={classHref(classroom.id, area, item.id)} aria-current={tab === item.id ? "page" : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <section className="panel personalization" aria-label={learningTabs.find((x) => x.id === tab)?.label}>
       {!access.canWrite && access.canRead && (
         <p className="notice">Chỉ xem dữ liệu đã lưu; cần quyền sử dụng còn hạn để thêm hoặc sửa.</p>
       )}
@@ -98,7 +76,7 @@ export function Personalization({ classroom, me, area, tab: requested }: { class
             <div className="empty">
               <h2>Chưa có chương trình lớp</h2>
               <p>Cấu hình bộ sách, quy tắc mức đạt và kỹ năng trước khi dùng mục này, hoặc tải file Excel mẫu ở mục Buổi chương trình.</p>
-              <a className="button-link primary" href={classHref(classroom.id, "program", "lessons")}>
+              <a className="button-link primary" href={learningHref(classroom.id, "curriculum")}>
                 Cấu hình chương trình lớp
               </a>
             </div>
@@ -183,14 +161,14 @@ function CurriculumTab({ classroom, curriculum, canWrite, denied, reload, onCurr
       <form className="card form-grid" onSubmit={(e) => void save(e)} aria-label="Cấu hình chương trình lớp">
         <h2>Chương trình lớp</h2>
         <p className="hint full-row">
-          Bộ sách và quy tắc mức đạt áp dụng riêng cho lớp này. Mỗi lần lưu tạo một phiên bản mới; kết quả cũ vẫn giữ căn cứ.
+          Bộ sách và quy tắc mức đạt áp dụng riêng cho lớp này. Đổi quy tắc không làm thay đổi kết quả đã chấm trước đó.
         </p>
         {field("subject", "Môn học", { required: true, maxLength: 80 })}
         {field("grade", "Khối/lớp", { required: true, maxLength: 40, placeholder: "Ví dụ: Lớp 2" })}
         {field("term", "Học kỳ", { required: true, maxLength: 40, placeholder: "Ví dụ: Học kỳ 1" })}
         {field("textbook", "Bộ sách áp dụng", { required: true, maxLength: 160 })}
         <fieldset className="full-row rule-fields">
-          <legend>Quy tắc mức đạt {curriculum.configured && <span className="muted">· phiên bản {curriculum.rule.version}</span>}</legend>
+          <legend>Quy tắc mức đạt</legend>
           {field("masteryThreshold", "Ngưỡng đạt (%)", { type: "number", min: 1, max: 100, required: true })}
           {field("minTasks", "Số nhiệm vụ tối thiểu mỗi lần", { type: "number", min: 1, max: 50, required: true })}
           {field("requiredAttempts", "Số lần đánh giá cần có", { type: "number", min: 1, max: 5, required: true })}
@@ -580,6 +558,7 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
       denied(e);
     }
   }, [classroom.id, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -602,12 +581,9 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
   return (
     <div className="stack">
       <section className="card">
-        <div className="card-heading">
-          <h2>Hồ sơ năng lực</h2>
-          <button onClick={() => void load()}>Tải lại hồ sơ</button>
-        </div>
+        <h2>Hồ sơ năng lực</h2>
         <p className="hint">
-          Quy tắc phiên bản {rule.version}: đạt khi {rule.requiredAttempts} lần đánh giá gần nhất, mỗi lần ít nhất {rule.minTasks} nhiệm vụ, đều đúng từ {rule.threshold}% trở lên.
+          Đạt khi {rule.requiredAttempts} lần đánh giá gần nhất, mỗi lần ít nhất {rule.minTasks} nhiệm vụ, đều đúng từ {rule.threshold}% trở lên.
           Chỉ dùng kết quả theo kỹ năng đã xác nhận; không cộng dồn nhiều lần.
         </p>
         {students.length === 0 ? (

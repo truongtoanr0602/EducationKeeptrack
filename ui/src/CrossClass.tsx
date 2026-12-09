@@ -1,5 +1,8 @@
+import { ArrowRight } from "lucide-react";
 import type { TeacherClass } from "./api";
-import { classHref, type Section } from "./router";
+import { classHref } from "./router";
+
+type Target = "sessions" | "tuition" | "reports";
 
 const copy = {
   today: {
@@ -7,21 +10,21 @@ const copy = {
     eyebrow: "BUỔI DẠY",
     hint: "Chọn lớp để xem buổi học và điểm danh.",
     action: "Điểm danh",
-    section: "sessions" as Section,
+    section: "sessions" as Target,
   },
   billing: {
-    title: "Hóa đơn",
-    eyebrow: "HỌC PHÍ",
+    title: "Học phí",
+    eyebrow: "MỌI LỚP",
     hint: "Chọn lớp để xem học phí còn nợ và ghi nhận thu tiền.",
     action: "Học phí & thu tiền",
-    section: "tuition" as Section,
+    section: "tuition" as Target,
   },
   reports: {
     title: "Báo cáo",
     eyebrow: "BÁO CÁO THÁNG",
     hint: "Chọn lớp để xem và xuất báo cáo tháng.",
     action: "Báo cáo tháng",
-    section: "reports" as Section,
+    section: "reports" as Target,
   },
 };
 
@@ -58,7 +61,7 @@ export function CrossClass({
               >
                 <strong>{item.name}</strong>
                 <span>{item.subject}</span>
-                <span className="cross-class-action">{c.action} →</span>
+                <span className="cross-class-action">{c.action} <ArrowRight size={16} aria-hidden="true" /></span>
               </a>
             </li>
           ))}
@@ -66,7 +69,10 @@ export function CrossClass({
       ) : (
         <section className="empty">
           <h2>Chưa có lớp nào</h2>
-          <p>Tạo lớp trong mục Lớp & học sinh để bắt đầu.</p>
+          <p>Tạo lớp trong mục Lớp để bắt đầu.</p>
+          <a className="button-link primary" href="#/classes">
+            Tạo lớp đầu tiên
+          </a>
         </section>
       )}
     </>

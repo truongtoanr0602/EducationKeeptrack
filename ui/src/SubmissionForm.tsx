@@ -1,3 +1,5 @@
+import { ArrowDown, ArrowUp, Lightbulb, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { vnDateTime } from "./format-date";
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import {
@@ -332,30 +334,33 @@ export function SubmissionForm({
                 <div style={{ display: "flex", gap: "2px" }}>
                   <button
                     type="button"
+                    className="icon-button"
+                    aria-label={`Chuyển trang ${index + 1} lên trước`}
                     title="Chuyển lên trước"
                     disabled={disabled || index === 0}
-                    style={{ fontSize: "10px", padding: "1px 4px" }}
                     onClick={() => void movePhoto(index, "up")}
                   >
-                    ▲
+                    <ArrowUp size={18} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
+                    className="icon-button"
+                    aria-label={`Chuyển trang ${index + 1} xuống sau`}
                     title="Chuyển xuống sau"
                     disabled={disabled || index === (saved.photos?.length ?? 0) - 1}
-                    style={{ fontSize: "10px", padding: "1px 4px" }}
                     onClick={() => void movePhoto(index, "down")}
                   >
-                    ▼
+                    <ArrowDown size={18} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
+                    className="icon-button danger"
+                    aria-label={`Xóa trang ${index + 1}`}
                     title="Xóa trang này"
                     disabled={disabled}
-                    style={{ fontSize: "10px", padding: "1px 4px", color: "red" }}
                     onClick={() => void deletePhoto(photo.id)}
                   >
-                    ✕
+                    <Trash2 size={18} aria-hidden="true" />
                   </button>
                 </div>
               </li>
@@ -421,7 +426,7 @@ export function SubmissionForm({
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h4 style={{ margin: 0, color: "#1a73e8" }}>🤖 Trợ lý AI chấm bài</h4>
+            <h4 className="ai-title"><Sparkles size={18} aria-hidden="true" /> Trợ lý AI chấm bài</h4>
             <div style={{ display: "flex", gap: "8px" }}>
               <button
                 type="button"
@@ -444,7 +449,7 @@ export function SubmissionForm({
           {saved.aiStatus === "proposed" && (
             <div style={{ marginTop: "10px" }}>
               <p style={{ margin: "4px 0", fontWeight: 600 }}>
-                💡 Đề xuất AI: Hoàn thành {saved.aiCompletion}% · Làm đúng {saved.aiCorrectness}%
+                <Lightbulb size={16} aria-hidden="true" /> Đề xuất AI: Hoàn thành {saved.aiCompletion}% · Làm đúng {saved.aiCorrectness}%
                 {saved.aiConfidence && (
                   <span style={{ fontSize: "12px", color: "#555", marginLeft: "6px" }}>
                     (Độ tin cậy: {Math.round(saved.aiConfidence * 100)}%)
@@ -457,8 +462,8 @@ export function SubmissionForm({
                 </p>
               )}
               {saved.aiWarning && (
-                <p style={{ margin: "4px 0", fontSize: "12px", color: "#b06000" }}>
-                  ⚠️ {saved.aiWarning}
+                <p className="ai-warning">
+                  <TriangleAlert size={16} aria-hidden="true" /> {saved.aiWarning}
                 </p>
               )}
             </div>
@@ -553,9 +558,7 @@ export function SubmissionForm({
                     ? "Bản nháp"
                     : "Đổi cách chấm"}{" "}
                 · {resultText(revision)} ·{" "}
-                {new Date(revision.recordedAt).toLocaleString("vi-VN", {
-                  timeZone: "Asia/Ho_Chi_Minh",
-                })}
+                {vnDateTime(revision.recordedAt)}
               </li>
             ))}
           </ol>

@@ -1,3 +1,5 @@
+import { vnDateTime } from "./format-date";
+import { MoneyField } from "./ui/money-field";
 import {
   useCallback,
   useEffect,
@@ -84,9 +86,23 @@ export function Reserve({
       )}
       {report && (
         <>
-          <p className="notice" data-testid="reserve-policy">
-            {report.policy.message}
-          </p>
+          {(() => {
+            // The policy's first clause is the answer; the long explanation folds under it.
+            const message = report.policy.message;
+            const cut = message.indexOf(": ");
+            if (cut < 0)
+              return (
+                <p className="notice" data-testid="reserve-policy">
+                  {message}
+                </p>
+              );
+            return (
+              <details className="notice reserve-policy" data-testid="reserve-policy">
+                <summary>{message.slice(0, cut)}.</summary>
+                <p>{message.slice(cut + 2)}</p>
+              </details>
+            );
+          })()}
           {report.students
             .filter((student) => !studentId || student.studentId === studentId)
             .map((student) => (
@@ -368,16 +384,13 @@ function RequestForm({
           onChange={(e) => setEvidence(e.target.value)}
         />
       </label>
-      <label className="field">
-        Số tiền đề nghị bảo lưu (đồng)
-        <input
-          inputMode="numeric"
-          maxLength={18}
-          value={amount}
-          disabled={locked}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
+      <MoneyField
+        label="Số tiền đề nghị bảo lưu (đồng)"
+        value={amount}
+        disabled={locked}
+        maxDigits={18}
+        onChange={setAmount}
+      />
       {error && (
         <p role="alert" className="error">
           {error}
@@ -479,7 +492,7 @@ function RequestCard({
         <ul>
           {request.history.map((h) => (
             <li key={h.version}>
-              {new Date(h.at).toLocaleString("vi-VN")} ·{" "}
+              {vnDateTime(h.at)} ·{" "}
               {h.action === "requested"
                 ? "Ghi đề nghị"
                 : h.action === "approved"

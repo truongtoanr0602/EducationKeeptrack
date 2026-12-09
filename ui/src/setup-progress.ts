@@ -19,7 +19,7 @@ export const setupDone = (p: SetupProgress) =>
   Number(p.recipient) + Number(p.students) + Number(p.fee);
 
 export async function loadSetupProgress(): Promise<SetupProgress> {
-  const [classes, students, recipient] = await Promise.all([
+  const [classes, students, recipient, unpricedView] = await Promise.all([
     api<TeacherClass[]>("/classes"),
     api<unknown[]>("/students"),
     api<unknown>("/billing/recipient").then(
@@ -29,13 +29,11 @@ export async function loadSetupProgress(): Promise<SetupProgress> {
         throw e;
       },
     ),
+    // One question to the server: asking every class for its rates sent a thousand requests for a teacher with many
+    // classes, and the screen opened next waited behind them.
+    api<{ classId: string | null }>("/billing/unpriced"),
   ]);
-  const plans = await Promise.all(
-    classes.map((c) =>
-      api<{ rates: unknown[] }>(`/billing/classes/${c.id}/rates`),
-    ),
-  );
-  const unpriced = classes.find((_, i) => plans[i].rates.length === 0);
+  const unpriced = classes.find((c) => c.id === unpricedView.classId);
   return {
     classes,
     recipient,

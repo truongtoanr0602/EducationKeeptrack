@@ -1,3 +1,4 @@
+import { MonthStepper } from "./ui/month-stepper";
 import {
   useCallback,
   useEffect,
@@ -136,8 +137,8 @@ export function CashflowStatistics({
       <details className="stats-help">
         <summary>Cách tính số liệu</summary>
         <p>
-          Theo lớp hiện tại. Ngày thực nhận theo giờ Việt Nam
-          (Asia/Ho_Chi_Minh); kỳ nghĩa vụ là tháng phát sinh học phí. Chỉ khoản
+          Theo lớp hiện tại. Ngày thực nhận theo giờ Việt Nam; kỳ nghĩa vụ là
+          tháng phát sinh học phí. Chỉ khoản
           nhận còn hiệu lực được tính là thực thu. Dùng bảo lưu không phải tiền
           mới nhận.
         </p>
@@ -147,14 +148,20 @@ export function CashflowStatistics({
           <button
             type="button"
             aria-pressed={view === "cashflow"}
-            onClick={() => setView("cashflow")}
+            onClick={() => {
+              setView("cashflow");
+              setFilters({ view: "cashflow", from, to, month: period });
+            }}
           >
             Thực thu theo ngày nhận
           </button>
           <button
             type="button"
             aria-pressed={view === "period"}
-            onClick={() => setView("period")}
+            onClick={() => {
+              setView("period");
+              setFilters({ view: "period", from, to, month: period });
+            }}
           >
             Công nợ theo kỳ học
           </button>
@@ -184,18 +191,20 @@ export function CashflowStatistics({
               </label>
             </>
           ) : (
-            <label>
-              Kỳ nghĩa vụ
-              <input
-                type="month"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-              />
-            </label>
+            <MonthStepper
+              label="Kỳ nghĩa vụ"
+              value={period}
+              onChange={(next) => {
+                setPeriod(next);
+                setFilters({ view: "period", from, to, month: next });
+              }}
+            />
           )}
-          <button className="primary" disabled={loading}>
-            Tải thống kê
-          </button>
+          {view === "cashflow" && (
+            <button className="primary" disabled={loading}>
+              Xem thống kê
+            </button>
+          )}
         </form>
       </div>
       {loading && <p role="status">Đang tải thống kê…</p>}
@@ -206,7 +215,6 @@ export function CashflowStatistics({
       )}
       {report && (
         <>
-          <p>Phiên bản thống kê: {report.data.version}</p>
           {report.data.status !== "ready" && (
             <p role="status" className="notice">
               {report.data.status === "pending"

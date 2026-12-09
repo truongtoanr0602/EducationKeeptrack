@@ -61,6 +61,11 @@ test("teacher creates a class, reloads, and signs out", async ({
     path: `../.local/demo-${testInfo.project.name}.png`,
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  // Signing out lives on the account screen ("Tôi"), for every screen size.
+  await page.evaluate(() => (window.location.hash = "#/account"));
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Đăng xuất" })
+    .click();
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
 });

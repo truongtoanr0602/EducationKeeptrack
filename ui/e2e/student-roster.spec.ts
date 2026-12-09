@@ -127,6 +127,7 @@ test("teacher manages a persistent roster and retains input after a failed save"
   await page.getByRole("button", { name: "Lưu tình trạng" }).click();
   await expect(page.getByLabel("Ngày hiệu lực")).toHaveCount(0);
   await expect(row).toContainText("Kết thúc: 10/10/2026");
+  await page.locator('summary[aria-label="Cách thêm khác"]').click();
   await page
     .getByRole("button", { name: "Chọn học sinh đã có", exact: true })
     .click();

@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { SetupCard } from "./SetupCard";
 import { api, ApiError, type Me } from "./api";
 import { useAccess } from "./access";
@@ -17,8 +19,11 @@ import {
   type TodaySession,
   type TodayView,
 } from "./today-api";
-import { formatDate } from "./format-date";
+import { formatDay } from "./format-date";
 import { Loading } from "./ui/loading";
+import { notify } from "./ui/notify";
+import { href } from "./router";
+import type { Attention } from "./TodayCalendar";
 
 const TodayCalendar = lazy(() => import("./TodayCalendar"));
 
@@ -45,6 +50,21 @@ const defaults = (data: Attendance[]): Record<string, Mark> =>
     ]),
   );
 
+// Puts the marks back as they were before a save. Used by the card's own button and by the toast, which may outlive the
+// card (another day picked): it only needs the saved versions.
+const revertMarks = (classId: string, sessionId: string, steps: Undo) =>
+  saveAttendance(
+    classId,
+    sessionId,
+    steps.map((step) => ({
+      studentId: step.studentId,
+      status: step.before.status,
+      reason: step.before.status === "absent" ? step.before.reason : null,
+      excused: step.before.status === "absent" && step.before.excused,
+      version: step.version,
+    })),
+  );
+
 function SessionCard({
   item,
   canWrite,
@@ -65,6 +85,15 @@ function SessionCard({
   const [error, setError] = useState("");
   const [undo, setUndo] = useState<Undo | null>(null);
   const [notice, setNotice] = useState("");
+  // The toast of the last save: undoing from the card closes it, so the same change is never undone twice.
+  const toastId = useRef<string | number | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [version, setVersion] = useState(session.version);
   const [status, setStatus] = useState(session.status);
   useEffect(() => {
@@ -162,6 +191,24 @@ function SessionCard({
           ? `Đã lưu điểm danh (${done.length} thay đổi).`
           : "Không có thay đổi.",
       );
+      if (done.length)
+        toastId.current = notify.success(
+          `Đã lưu điểm danh ${item.className}`,
+          {
+            description: `${done.length} thay đổi`,
+            undone: `Đã hoàn tác điểm danh ${item.className}.`,
+            undo: async () => {
+              toastId.current = null;
+              await revertMarks(item.classId, session.id, done);
+              if (mounted.current) {
+                setUndo(null);
+                setNotice("Đã hoàn tác.");
+                await load();
+              }
+              onChanged();
+            },
+          },
+        );
       onChanged();
     } catch (e) {
       setError(message(e));
@@ -175,19 +222,10 @@ function SessionCard({
     if (!undo) return;
     setBusy(true);
     setError("");
+    if (toastId.current !== null) toast.dismiss(toastId.current);
+    toastId.current = null;
     try {
-      await saveAttendance(
-        item.classId,
-        session.id,
-        undo.map((step) =>
-          mark(
-            step.before,
-            step.before.status,
-            step.before.excused,
-            step.version,
-          ),
-        ),
-      );
+      await revertMarks(item.classId, session.id, undo);
       setUndo(null);
       setNotice("Đã hoàn tác.");
       await load();
@@ -307,6 +345,7 @@ function SessionCard({
 export function Today({ me }: { me: Me }) {
   const { canWrite, denied } = useAccess(me);
   const [date, setDate] = useState<string | undefined>();
+  const picker = useRef<HTMLInputElement>(null);
   const {
     data: view,
     error: failure,
@@ -322,37 +361,72 @@ export function Today({ me }: { me: Me }) {
   }, [failure, denied]);
   const current = view?.date;
   const [refreshKey, setRefreshKey] = useState(0);
+  const [attention, setAttention] = useState<Attention | null>(null);
   const now = todayDate();
   return (
     <>
       <div className="page-heading compact">
-        <div>
-          <span className="eyebrow">BUỔI DẠY</span>
-          <h1>Hôm nay</h1>
-          {current && <p>{formatDate(current)}</p>}
-        </div>
+        <h1>Hôm nay</h1>
       </div>
-      <div className="today-nav" role="group" aria-label="Chọn ngày">
+      <div className="day-stepper" role="group" aria-label="Chọn ngày">
         <button
+          type="button"
+          className="icon-button"
+          aria-label="Hôm trước"
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, -1))}
         >
-          ← Hôm trước
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <button
-          disabled={date === undefined}
-          onClick={() => setDate(undefined)}
+          type="button"
+          className="day-stepper-value"
+          aria-label={`${current ? formatDay(current, now.slice(0, 4)) : ""}. Chọn ngày khác`}
+          disabled={!current}
+          onClick={() => {
+            const input = picker.current;
+            if (!input) return;
+            try {
+              input.showPicker();
+            } catch {
+              input.focus();
+            }
+          }}
         >
-          Hôm nay
+          {current ? formatDay(current, now.slice(0, 4)) : "…"}
         </button>
+        <input
+          ref={picker}
+          type="date"
+          className="day-stepper-input"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={current ?? ""}
+          onChange={(e) => {
+            const picked = e.target.value;
+            if (picked) setDate(picked === now ? undefined : picked);
+          }}
+        />
         <button
+          type="button"
+          className="icon-button"
+          aria-label="Hôm sau"
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, 1))}
         >
-          Hôm sau →
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
+        {date !== undefined && date !== now && (
+          <button type="button" onClick={() => setDate(undefined)}>
+            Về hôm nay
+          </button>
+        )}
       </div>
-      <SetupCard me={me} />
+      <ToDo
+        me={me}
+        attention={attention}
+        onJump={(d) => setDate(d === now ? undefined : d)}
+      />
       <div className="today-layout">
         <div>
           <Suspense fallback={null}>
@@ -363,6 +437,7 @@ export function Today({ me }: { me: Me }) {
               canWrite={canWrite}
               onCreated={() => void refresh()}
               onSelect={(d) => setDate(d === now ? undefined : d)}
+              onAttention={setAttention}
             />
           </Suspense>
         </div>
@@ -377,8 +452,12 @@ export function Today({ me }: { me: Me }) {
             <section className="empty">
               <h2>Không có buổi học nào</h2>
               <p>
-                Tạo lịch tuần trong chi tiết lớp để các buổi xuất hiện ở đây.
+                Các buổi theo lịch tuần của lớp hiện ở đây. Buổi riêng hoặc học
+                bù thì tạo trong mục Lịch của lớp.
               </p>
+              <a className="button-link primary" href={href({ name: "classes" })}>
+                Mở danh sách lớp
+              </a>
             </section>
           )}
           {view && view.sessions.length > 0 && (
@@ -400,5 +479,69 @@ export function Today({ me }: { me: Me }) {
         </aside>
       </div>
     </>
+  );
+}
+
+/**
+ * "Việc cần làm" on Hôm nay (design-system MASTER §7), built only from what the screen already loads: the setup steps
+ * and the shown week's or month's attendance gaps. Debts and monthly reports are links, not counts: counting debts
+ * reads every class and would slow the landing screen down.
+ */
+function ToDo({
+  me,
+  attention,
+  onJump,
+}: {
+  me: Me;
+  attention: Attention | null;
+  onJump: (date: string) => void;
+}) {
+  const a = attention;
+  const gaps = a && (a.missing > 0 || a.overdue > 0) && a.oldest;
+  return (
+    <section className="todo" aria-labelledby="todo-title">
+      <h2 id="todo-title">Việc cần làm</h2>
+      <SetupCard me={me} />
+      <ul className="todo-list">
+        {gaps && (
+          <li className="todo-item attn">
+            <span role="status">
+              <TriangleAlert size={16} aria-hidden="true" className="todo-alert" />
+              {a.unit === "tuần" ? "Tuần này" : "Tháng này"}:{" "}
+              {[
+                a.missing > 0 && `${a.missing} buổi chưa điểm danh`,
+                a.overdue > 0 && `${a.overdue} buổi quá hạn`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <button type="button" onClick={() => onJump(a.oldest!)}>
+              Tới ngày cũ nhất
+            </button>
+          </li>
+        )}
+        {a && a.unplanned > 0 && (
+          <li className="todo-item">
+            <span>
+              {a.unplanned} buổi theo lịch tuần chưa được tạo trong{" "}
+              {a.unit === "tuần" ? "tuần" : "tháng"} này
+            </span>
+            <span className="muted">Chọn ngày có vòng nét đứt trên lịch để tạo.</span>
+          </li>
+        )}
+        <li className="todo-item">
+          <span>Thu học phí còn nợ</span>
+          <a className="button-link" href={href({ name: "billing" })}>
+            Mở Học phí
+          </a>
+        </li>
+        <li className="todo-item">
+          <span>Gửi báo cáo tháng cho phụ huynh</span>
+          <a className="button-link" href={href({ name: "reports" })}>
+            Mở Báo cáo
+          </a>
+        </li>
+      </ul>
+    </section>
   );
 }

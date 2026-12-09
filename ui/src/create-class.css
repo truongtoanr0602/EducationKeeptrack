@@ -4,7 +4,7 @@ dialog.create-flow {
 }
 .create-flow .step-label {
   margin: 0;
-  color: #555968;
+  color: var(--color-muted-foreground);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -56,7 +56,7 @@ dialog.create-flow {
 .create-flow .create-steps .failed .state {
   color: #ba1a1a;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   dialog.create-flow {
     width: 100%;
     max-width: none;
@@ -69,7 +69,7 @@ dialog.create-flow {
 .create-flow .generate-row label {
   flex: 1 1 14rem;
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   /* Thumb reach: the main action on top, one button per line, so no label is squeezed. */
   .create-flow .dialog-actions {
     flex-direction: column-reverse;
@@ -84,4 +84,12 @@ dialog.create-flow {
   width: auto;
   flex: none;
   padding: 0;
+}
+
+/* Step 2 puts the week calendar beside the form from 1024px, so the dialog is wide enough for two columns (both
+   steps, so it does not jump between them). */
+@media (min-width: 1024px) {
+  dialog.create-flow {
+    width: min(1100px, 96vw);
+  }
 }

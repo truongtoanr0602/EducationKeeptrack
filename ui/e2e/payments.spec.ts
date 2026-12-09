@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { classIdOf, openSection, openReceiptForm } from "./helpers";
+import {
+  classIdOf,
+  openPaymentHistory,
+  openReceiptForm,
+  openSection,
+  submitReceipt,
+  pickMonth, openStudentFees } from "./helpers";
 
 test("teacher records partial receipts, retries a lost response once, and reloads debt history", async ({
   page,
@@ -74,9 +80,8 @@ test("teacher records partial receipts, retries a lost response once, and reload
       "PUT",
     );
   }
-  await page.getByLabel("Tháng học phí").fill("2026-11");
-  await page.getByRole("button", { name: "Tải lại bảng phí" }).click();
-  await payments.getByRole("button", { name: "Tải lại công nợ" }).click();
+  await pickMonth(page, "Tháng học phí", "2026-11");
+  await openStudentFees(page, "An công nợ");
   const student = payments.getByRole("article", { name: "Công nợ An công nợ" });
   await expect(
     student.getByText("Tổng cần thu: 1.400.000", { exact: false }),
@@ -99,11 +104,9 @@ test("teacher records partial receipts, retries a lost response once, and reload
         })
       : route.continue(),
   );
-  await receipt
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(receipt);
   await expect(receipt.getByRole("alert")).toContainText("đã thay đổi");
-  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700000");
+  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700.000");
   await page.unroute("**/api/billing/classes/*/payments");
   await receipt.getByRole("button", { name: "Tải lại công nợ" }).click();
   await expect(
@@ -116,11 +119,9 @@ test("teacher records partial receipts, retries a lost response once, and reload
     expect(response.status()).toBe(201);
     await route.abort("failed");
   });
-  await receipt
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(receipt);
   await expect(receipt.getByRole("alert")).toContainText("chưa rõ");
-  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700000");
+  await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toHaveValue("700.000");
   await expect(receipt.getByLabel("Số tiền nhận (đồng)")).toBeDisabled();
   await page.unroute("**/api/billing/classes/*/payments");
   await receipt
@@ -131,15 +132,23 @@ test("teacher records partial receipts, retries a lost response once, and reload
   await expect(
     student.getByText("Tổng cần thu: 700.000", { exact: false }),
   ).toBeVisible();
-  await expect(
-    student
-      .getByRole("list", { name: "Lịch sử nhận tiền" })
-      .getByRole("listitem"),
-  ).toHaveCount(1);
+  await expect(student).toContainText("Đã thu 1 lần");
   await expect(student).toContainText("Đã trả đủ");
   await expect(student).toContainText("Trả một phần");
-  await expect(student).toContainText("10/2026: 500.000");
-  await expect(student).toContainText("11/2026: 200.000");
+  // The history sheet: totals, one row per receipt, and the receipt's details with how it was allocated.
+  const history = await openPaymentHistory(student);
+  await expect(
+    history.getByRole("group", { name: "Tóm tắt học phí" }),
+  ).toContainText("1 lần");
+  const rows = history.getByRole("list", { name: "Các lần thu tiền" });
+  await expect(rows.getByRole("listitem")).toHaveCount(1);
+  await rows.getByRole("button").first().click();
+  await expect(history).toContainText("Lần đầu");
+  await expect(history).toContainText("Tiền mặt");
+  await expect(history).toContainText("10/2026: 500.000");
+  await expect(history).toContainText("11/2026: 200.000");
+  await page.keyboard.press("Escape");
+  await expect(history).toHaveCount(0);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(
     student.getByText("Tổng cần thu: 700.000", { exact: false }),
@@ -147,20 +156,14 @@ test("teacher records partial receipts, retries a lost response once, and reload
   const second = await openReceiptForm(student);
   await second.getByLabel("Số tiền nhận (đồng)").fill("800000");
   await second.getByLabel("Ghi chú nhận tiền").fill("Trả đủ và dư");
-  await second
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(second);
   await expect(
     student.getByText("Tổng cần thu: 0", { exact: false }),
   ).toBeVisible();
   await expect(
     student.getByText("Tiền chưa phân bổ: 100.000", { exact: false }),
   ).toBeVisible();
-  await expect(
-    student
-      .getByRole("list", { name: "Lịch sử nhận tiền" })
-      .getByRole("listitem"),
-  ).toHaveCount(2);
+  await expect(student).toContainText("Đã thu 2 lần");
   const third = await openReceiptForm(student);
   await third.getByLabel("Số tiền nhận (đồng)").fill("10000");
   await page.route("**/api/billing/classes/*/payments", (route) =>
@@ -187,11 +190,9 @@ test("teacher records partial receipts, retries a lost response once, and reload
       }),
     }),
   );
-  await third
-    .getByRole("button", { name: "Ghi nhận tiền", exact: true })
-    .click();
+  await submitReceipt(third);
   await expect(third.getByRole("alert")).toContainText("hết hạn");
-  await expect(third.getByLabel("Số tiền nhận (đồng)")).toHaveValue("10000");
+  await expect(third.getByLabel("Số tiền nhận (đồng)")).toHaveValue("10.000");
   await expect(
     third.getByRole("button", { name: "Ghi nhận tiền", exact: true }),
   ).toBeDisabled();

@@ -87,9 +87,12 @@ test("calendar shows the week, marks an unplanned slot and an overdue session, a
   await expect(
     calendar.getByRole("group", { name: "Lịch tháng" }),
   ).toBeVisible();
-  await expect(calendar.getByRole("status")).toContainText("quá hạn");
-  // The oldest day needing attention may belong to other classes of the account; it is never later than yesterday.
-  await calendar.getByRole("button", { name: "Tới ngày cũ nhất" }).click();
+  // "Việc cần làm" counts what the shown month still needs and jumps to the oldest day. That day may belong to other
+  // classes of the account; it is never later than yesterday.
+  const todo = page.getByRole("region", { name: "Việc cần làm" });
+  await expect(todo.getByRole("status")).toContainText("Tháng này");
+  await expect(todo.getByRole("status")).toContainText("quá hạn");
+  await todo.getByRole("button", { name: "Tới ngày cũ nhất" }).click();
   const jumped = await calendar
     .locator('[aria-pressed="true"]')
     .getAttribute("data-date");

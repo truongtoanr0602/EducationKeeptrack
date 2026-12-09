@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import { ddmm, type BulkClass } from "./calendar-api";
@@ -118,7 +119,7 @@ export function BulkCreate({
                     className={result.ok ? "ok" : "error"}
                   >
                     {" "}
-                    {result.ok ? "✓" : "✗"} {result.text}
+                    {result.ok ? <Check size={16} aria-hidden="true" /> : <X size={16} aria-hidden="true" />} {result.text}
                   </span>
                 )}
               </li>

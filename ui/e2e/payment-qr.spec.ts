@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openRecipientSettings, classIdOf, openSection } from "./helpers";
+import { openRecipientSettings, classIdOf, openSection, openStudentFees } from "./helpers";
 
 test("recipient preview and QR modes retain manual instructions without recording money", async ({
   page,
@@ -94,9 +94,8 @@ test("recipient preview and QR modes retain manual instructions without recordin
     name: "Thanh toán và công nợ",
     exact: true,
   });
-  await payments
-    .getByRole("button", { name: "Tải lại công nợ", exact: true })
-    .click();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await openStudentFees(page, "An QR");
   const student = payments.getByRole("article", { name: "Công nợ An QR" });
   const request = student.getByRole("region", {
     name: /^Yêu cầu chuyển khoản/,
@@ -195,9 +194,7 @@ test("recipient preview and QR modes retain manual instructions without recordin
   await page.keyboard.press("Escape");
   await expect(qr).toHaveCount(0);
   mode = "vietqr";
-  await payments
-    .getByRole("button", { name: "Tải lại công nợ", exact: true })
-    .click();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByText("Nội dung: HP202610AN")).toHaveCount(0);
   expect(
     await page.evaluate(

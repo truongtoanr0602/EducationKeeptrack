@@ -1,5 +1,7 @@
+import { MonthStepper } from "./ui/month-stepper";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
+import { notify } from "./ui/notify";
 import type { Student } from "./roster-api";
 import { reportPath, type ExportCommand, type MonthlyExport, type MonthlyPreview, type ReportDraft } from "./reporting-api";
 import { ReportDraftForm } from "./ReportDraftForm";
@@ -23,7 +25,7 @@ export function MonthlyReports({ classId, students, canWrite, onDenied }: { clas
     <h2>Báo cáo PDF tháng</h2><p>Lưu nhận xét, kiểm tra nguồn và xuất báo cáo riêng cho từng học sinh.</p>
     <div className="report-scope sticky-scope">
       <label>Học sinh báo cáo<select value={selected} onChange={e => setStudentId(e.target.value)}>{students.map(s => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
-      <label>Tháng báo cáo<input type="month" value={month} min="0001-01" max="9998-12" onChange={e => { if (e.target.value) setMonth(e.target.value); }} /></label>
+      <MonthStepper label="Tháng báo cáo" value={month} onChange={setMonth} />
     </div>
     {selected ? <ReportEditor key={`${classId}/${selected}/${month}`} path={reportPath(classId, selected, month)} classId={classId} canWrite={canWrite} onDenied={onDenied} /> : <p>Thêm học sinh vào lớp để lập báo cáo.</p>}
   </section>;
@@ -36,7 +38,6 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   const [exports, setExports] = useState<MonthlyExport[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -51,7 +52,7 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
     return () => { live = false; };
   }, [path, onDenied]);
   async function act(work: () => Promise<void>) {
-    if (inFlight.current) return; inFlight.current = true; setBusy(true); setError(""); setNotice("");
+    if (inFlight.current) return; inFlight.current = true; setBusy(true); setError("");
     try { await work(); } catch (e) {
       setError(e instanceof ApiError && e.errors ? Object.values(e.errors).flat().join(" ") : e instanceof Error ? e.message : "Không thể hoàn tất báo cáo.");
       if (e instanceof ApiError) onDenied(e);
@@ -60,7 +61,7 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   async function save() {
     if (!draft || !canWrite) return;
     const result = await api<ReportDraft>(path + "/draft", "PUT", draft);
-    setDraft(result); setSaved(JSON.stringify(result)); setPreview(null); setNotice("Đã lưu bản nháp báo cáo."); setDraftOpen(false);
+    setDraft(result); setSaved(JSON.stringify(result)); setPreview(null); notify.success("Đã lưu bản nháp báo cáo."); setDraftOpen(false);
   }
   async function showPreview() {
     if (dirty || uncertain) return;
@@ -76,7 +77,7 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
     command.current ??= { previewId: preview.id, draftVersion: preview.draftVersion, idempotencyKey: crypto.randomUUID() };
     try {
       const item = await api<MonthlyExport>(path + "/exports", "POST", command.current);
-      command.current = null; setUncertain(false); setExports(items => [item, ...items.filter(x => x.id !== item.id)]); setNotice("PDF đã lưu trong kho riêng tư."); setPreviewOpen(false);
+      command.current = null; setUncertain(false); setExports(items => [item, ...items.filter(x => x.id !== item.id)]); notify.success("Đã xuất PDF báo cáo", { description: "Bản PDF nằm trong kho riêng tư, mục “Các bản xuất đã lưu” bên dưới." }); setPreviewOpen(false);
       // The list carries which saved PDFs are now outdated; the export response does not.
       try { setExports(await api<MonthlyExport[]>(path + "/exports")); } catch { /* the saved export is already shown */ }
     } catch (e) {
@@ -93,7 +94,7 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   if (!draft) return error ? <p role="alert" className="error">{error}</p> : <p>Đang tải bản nháp báo cáo…</p>;
   return <>
     {!canWrite && <p className="notice">Bản đã lưu vẫn được xem trước, xuất và tải. Nội dung báo cáo hiện chỉ đọc.</p>}
-    {error && <p role="alert" className="error">{error}</p>}{notice && <p role="status">{notice}</p>}
+    {error && <p role="alert" className="error">{error}</p>}
     <section className="report-summary" aria-label="Nội dung báo cáo đã lưu">
       <p><strong>Nhận xét:</strong> {draft.comment.trim() ? excerpt(draft.comment) : "Chưa có nhận xét."}</p>
       <p><strong>Lộ trình:</strong> {draft.roadmap.trim() ? excerpt(draft.roadmap) : "Chưa có lộ trình."}</p>

@@ -25,6 +25,26 @@ public sealed class ReportPreviewTests(TestApplication app) : IClassFixture<Test
         }
     }
     [Fact]
+    public async Task Report_payment_table_says_how_each_receipt_arrived()
+    {
+        var (client,path,classId,studentId,_)=await ReportingFixture.Setup(app);
+        using(client)
+        {
+            var billing=$"/api/billing/classes/{classId}";
+            Assert.Equal(HttpStatusCode.Created,(await TestApplication.Post(client,billing+"/rates",new{effectiveFrom="2026-10-01",unitPriceVnd="500000",version=0})).StatusCode);
+            await ReportingFixture.Session(client,classId,studentId,"2026-10-02"); await ReportingFixture.Payments(client,classId);
+            var version=(await ReportingFixture.Payments(client,classId)).GetProperty("version").GetInt64();
+            Assert.Equal(HttpStatusCode.Created,(await TestApplication.Post(client,billing+"/payments",new{studentId,amountVnd="300000",receivedOn="2026-10-05",idempotencyKey=Guid.NewGuid(),version,method="transfer"})).StatusCode);
+            version=(await ReportingFixture.Payments(client,classId)).GetProperty("version").GetInt64();
+            Assert.Equal(HttpStatusCode.Created,(await TestApplication.Post(client,billing+"/payments",new{studentId,amountVnd="100000",receivedOn="2026-10-06",idempotencyKey=Guid.NewGuid(),version})).StatusCode);
+            var preview=await (await TestApplication.Post(client,path+"/previews",new{})).Content.ReadFromJsonAsync<JsonElement>();
+            var html=WebUtility.HtmlDecode(await client.GetStringAsync(path+$"/previews/{preview.GetProperty("id").GetGuid()}/html"));
+            Assert.Contains("Hình thức",html); Assert.Contains("Chuyển khoản",html);
+            // A receipt recorded without a method is not presented as cash.
+            Assert.Contains("Không ghi",html); Assert.DoesNotContain("Tiền mặt",html);
+        }
+    }
+    [Fact]
     public async Task Preview_finance_does_not_collect_future_period_and_retains_source_version()
     {
         var (client,path,classId,studentId,_)=await ReportingFixture.Setup(app);

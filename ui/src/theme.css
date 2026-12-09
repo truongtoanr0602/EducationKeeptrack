@@ -1,18 +1,20 @@
 /* Visual refresh: softer surfaces, clearer focus, steadier controls. It restyles the native elements the whole app
    already uses, so every screen picks it up without markup changes. Loaded last in the legacy layer. */
 :root {
-  --brand: #00236f;
-  --brand-hover: #0b2f86;
-  --ink: #0d1c2f;
-  --muted: #5b6577;
-  --line: #d6dcea;
-  --line-strong: #b9c3da;
-  --surface: #ffffff;
-  --surface-soft: #f4f6fc;
-  --ring: 0 0 0 3px rgb(64 89 170 / 0.28);
-  --radius: 10px;
+  /* Legacy names, kept as aliases of the design tokens in styles.css. */
+  --brand: var(--color-primary);
+  --brand-hover: var(--color-primary-hover);
+  --ink: var(--color-foreground);
+  --muted: var(--color-muted-foreground);
+  --line: var(--color-border);
+  --line-strong: var(--color-border-strong);
+  --surface: var(--color-card);
+  --surface-soft: var(--color-muted);
+  --primary: var(--color-primary);
+  --ring: 0 0 0 2px var(--color-card), 0 0 0 4px var(--color-primary);
+  --radius: var(--radius-control);
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
-  --shadow-md: 0 6px 20px rgb(15 23 42 / 0.08);
+  --shadow-md: var(--shadow-card);
 }
 
 button {
@@ -73,7 +75,7 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: #4059aa;
+  border-color: var(--color-primary);
   box-shadow: var(--ring);
 }
 input:disabled,
@@ -89,9 +91,9 @@ label {
 /* Cards and tables */
 .class-card,
 .report-cards li {
-  border-color: #e3e8f3;
-  border-radius: 14px;
-  box-shadow: var(--shadow-sm);
+  border-color: var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 table th {
   background: var(--surface-soft);
@@ -102,7 +104,7 @@ table th {
   text-transform: uppercase;
 }
 table tbody tr:hover td {
-  background: #f9fbff;
+  background: #f8faff;
 }
 
 /* Navigation */
@@ -120,10 +122,9 @@ table tbody tr:hover td {
   border-radius: var(--radius);
 }
 
-@media (max-width: 760px) {
-  button {
-    min-height: 44px;
-  }
+/* 44px touch targets at every width (MASTER §10): a tablet or a touch laptop is still a finger. */
+button {
+  min-height: 44px;
 }
 
 /* Scrollable tables are focusable so the keyboard can scroll them; show where the focus is. */
@@ -139,7 +140,7 @@ table tbody tr:hover td {
 }
 
 /* Phone: 44px touch targets and a one-row top bar (it was up to 128px: the breadcrumb wrapped to three lines). */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .topbar {
     min-height: 56px;
     gap: 0.5rem;
@@ -185,7 +186,7 @@ table tbody tr:hover td {
 .field-error {
   display: block;
   margin-top: 0.25rem;
-  color: #a12626;
+  color: var(--color-danger);
   font-size: 0.88rem;
   font-weight: 600;
 }
@@ -195,6 +196,6 @@ table tbody tr:hover td {
 input[aria-invalid="true"],
 textarea[aria-invalid="true"],
 select[aria-invalid="true"] {
-  border-color: #ba1a1a;
-  box-shadow: 0 0 0 1px #ba1a1a;
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 1px var(--color-danger);
 }

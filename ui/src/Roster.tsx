@@ -1,3 +1,6 @@
+import { ChevronDown, ClipboardPaste, UserPlus, Users } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { EnrollmentForm } from "./EnrollmentForm";
@@ -77,6 +80,7 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
       setLoading(false);
     }
   }, [classroom.id, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -120,34 +124,34 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading sticky-heading">
-          <div>
-            <span className="eyebrow">DANH SÁCH THEO HỌC</span>
-            <h2>{classroom.name}</h2>
-            <p>{classroom.subject}</p>
-          </div>
+        <div className="page-heading sticky-heading section-actions">
+          {/* The class header above already names the class; this row only holds the actions. */}
+          <h2 className="sr-only">Danh sách học sinh</h2>
           <div className="roster-actions">
             <button
+              className="primary"
               disabled={!access.canWrite || !!form}
               onClick={() => setForm({ kind: "student" })}
             >
-              Thêm học sinh mới
+              <UserPlus size={18} aria-hidden="true" /> Thêm học sinh mới
             </button>
-            <button
-              disabled={!access.canWrite || !!form}
-              onClick={() => setForm({ kind: "paste" })}
-            >
-              Dán danh sách
-            </button>
-            <button
-              disabled={!access.canWrite || !!form}
-              onClick={() => setForm({ kind: "enrollment" })}
-            >
-              Chọn học sinh đã có
-            </button>
-            <button disabled={loading} onClick={() => void load()}>
-              Tải lại danh sách
-            </button>
+            {access.canWrite && !form && (
+              <Menu
+                label="Cách thêm khác"
+                trigger={
+                  <>
+                    Cách khác <ChevronDown size={18} aria-hidden="true" />
+                  </>
+                }
+              >
+                <button type="button" onClick={() => setForm({ kind: "paste" })}>
+                  <ClipboardPaste size={18} aria-hidden="true" /> Dán danh sách
+                </button>
+                <button type="button" onClick={() => setForm({ kind: "enrollment" })}>
+                  <Users size={18} aria-hidden="true" /> Chọn học sinh đã có
+                </button>
+              </Menu>
+            )}
           </div>
         </div>
         {!access.canWrite && (
@@ -246,7 +250,23 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
         )}
         {loading && <p role="status">Đang tải danh sách…</p>}
         {!loading && !error && items.length === 0 && (
-          <p>Chưa có học sinh trong lớp này.</p>
+          <div className="empty">
+            <p>Chưa có học sinh trong lớp này.</p>
+            {access.canWrite && (
+              <div className="empty-actions">
+                <button
+                  className="primary"
+                  disabled={!!form}
+                  onClick={() => setForm({ kind: "paste" })}
+                >
+                  Dán cả danh sách học sinh
+                </button>
+                <button disabled={!!form} onClick={() => setForm({ kind: "student" })}>
+                  Thêm từng em
+                </button>
+              </div>
+            )}
+          </div>
         )}
         <div className="roster-list compact">
           {shown.map((item) => (

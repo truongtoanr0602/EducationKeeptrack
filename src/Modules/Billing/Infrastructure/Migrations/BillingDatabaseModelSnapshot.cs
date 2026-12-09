@@ -74,6 +74,42 @@ namespace Billing.Infrastructure.Migrations
                     b.ToTable("Outbox", "billing");
                 });
 
+            modelBuilder.Entity("EducationKeeptrack.Billing.Domain.DebtReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AmountVnd")
+                        .HasPrecision(18)
+                        .HasColumnType("numeric(18,0)");
+
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateOnly>("Period")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("RemindedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "ClassId", "Period");
+
+                    b.ToTable("DebtReminders", "billing", t =>
+                        {
+                            t.HasCheckConstraint("CK_DebtReminder_Amount", "\"AmountVnd\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("EducationKeeptrack.Billing.Domain.FeeAdjustment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -246,6 +282,10 @@ namespace Billing.Infrastructure.Migrations
                     b.Property<Guid>("IdempotencyKey")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Method")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -297,6 +337,8 @@ namespace Billing.Infrastructure.Migrations
                     b.ToTable("Receipts", "billing", t =>
                         {
                             t.HasCheckConstraint("CK_Receipt_Amount", "\"AmountVnd\" > 0");
+
+                            t.HasCheckConstraint("CK_Receipt_Method", "\"Method\" IS NULL OR \"Method\" IN ('cash', 'transfer')");
 
                             t.HasCheckConstraint("CK_Receipt_Reserved", "\"ReservedVnd\" >= 0 AND \"ReservedVnd\" <= \"UnallocatedVnd\"");
 

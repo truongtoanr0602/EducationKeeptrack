@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // Other classes' schedules on the week grid, and the overlap warning (#59), against the real backend. The teacher's
 // classes are shared by all tests, so each test names its own classes and looks only for them.
@@ -65,15 +65,15 @@ async function openEditor(page: Page, classId: string) {
     .click();
 }
 
-const slotList = (page: Page) =>
-  page.getByRole("list", { name: "Khung giờ trong lịch tuần" });
-async function enter(page: Page, day: string, start: string, end: string) {
-  await page.getByRole("button", { name: day, exact: true }).click();
-  await page.getByLabel("Giờ bắt đầu", { exact: true }).fill(start);
-  await page.getByLabel("Giờ kết thúc", { exact: true }).fill(end);
+// One row per weekday: ticking a day adds it, then its times are typed in the row.
+const row = (scope: Page | Locator, day: string) =>
+  scope.getByRole("group", { name: day, exact: true });
+async function enter(scope: Page | Locator, day: string, start: string, end: string) {
+  await row(scope, day).getByRole("button", { name: day, exact: true }).click();
+  await row(scope, day).getByLabel("Bắt đầu", { exact: true }).fill(start);
+  await row(scope, day).getByLabel("Kết thúc", { exact: true }).fill(end);
 }
-const add = (page: Page) =>
-  page.getByRole("button", { name: "Thêm vào lịch", exact: true }).click();
+const days = (page: Page) => page.getByRole("group", { name: "Ngày học trong tuần" });
 
 test.describe("overlap between classes", () => {
   test("planning class B shows class A grey on the grid and in the text, and warns about the overlap", async ({
@@ -91,20 +91,17 @@ test.describe("overlap between classes", () => {
       page.locator(".other-schedules li", { hasText: a }),
     ).toContainText("T7 05:15–06:15");
 
-    // The slot being typed is checked before it is added.
+    // The row says it, in words (not only colour), and the calendar marks the block.
     await enter(page, "Thứ Bảy", "05:45", "06:45");
     const clash = `Trùng với lớp ${a} (T7 05:15–06:15)`;
     await expect(
-      page.getByRole("status").filter({ hasText: clash }),
+      row(page, "Thứ Bảy").getByRole("status").filter({ hasText: clash }),
     ).toBeVisible();
-    await add(page);
-
-    // Added: marked in the list (text, not only colour) and on the grid.
-    const item = slotList(page).getByRole("listitem");
-    await expect(item).toHaveCount(1);
-    await expect(item).toContainText(clash);
-    await expect(item).toHaveClass(/clash/);
     await expect(page.locator(".week-block.clash")).toHaveCount(1);
+    // The strip (phone) and the calendar heading (desktop) count it.
+    await expect(
+      page.getByRole("complementary", { name: "Lịch tuần" }),
+    ).toContainText("1 ");
 
     // The warning never blocks: the overlapping schedule is saved, with the same result as any other save.
     await page
@@ -132,12 +129,10 @@ test.describe("overlap between classes", () => {
     const { a, bId } = await twoClasses(page);
     await openEditor(page, bId);
     await enter(page, "Thứ Bảy", "06:15", "07:00");
-    await add(page);
     await enter(page, "Chủ nhật", "05:15", "06:15");
-    await add(page);
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(2);
+    await expect(page.locator(".day-row.is-on")).toHaveCount(2);
     // Class A is not named as a clash (classes left by earlier runs may legitimately overlap elsewhere).
-    await expect(slotList(page)).not.toContainText(a);
+    await expect(days(page)).not.toContainText(a);
     // Class A is still shown, only not as a clash.
     await expect(page.locator(".week-block.other", { hasText: a })).toHaveCount(
       1,
@@ -159,8 +154,8 @@ test.describe("overlap between classes", () => {
       "PUT",
     );
     await openEditor(page, bId);
-    await expect(slotList(page).getByRole("listitem")).toHaveCount(1);
-    await expect(slotList(page)).not.toContainText(b);
+    await expect(page.locator(".day-row.is-on")).toHaveCount(1);
+    await expect(days(page)).not.toContainText(b);
     await expect(page.locator(".week-block.other", { hasText: a })).toHaveCount(
       1,
     );
@@ -187,18 +182,13 @@ test.describe("overlap between classes", () => {
     await expect(
       dialog.locator(".week-block.other", { hasText: a }),
     ).toHaveCount(1);
-    await dialog.getByRole("button", { name: "Thứ Bảy", exact: true }).click();
-    await dialog.getByLabel("Giờ bắt đầu", { exact: true }).fill("05:30");
-    await dialog.getByLabel("Giờ kết thúc", { exact: true }).fill("06:00");
+    await enter(dialog, "Thứ Bảy", "05:30", "06:00");
     await expect(
-      dialog.getByRole("status").filter({
+      row(dialog, "Thứ Bảy").getByRole("status").filter({
         hasText: `Trùng với lớp ${a} (T7 05:15–06:15)`,
       }),
     ).toBeVisible();
-    await dialog
-      .getByRole("button", { name: "Thêm vào lịch", exact: true })
-      .click();
-    await expect(dialog.locator(".slot-list li.clash")).toHaveCount(1);
+    await expect(dialog.locator(".week-block.clash")).toHaveCount(1);
     // Nothing was saved: closing leaves no class behind.
     await dialog.getByRole("button", { name: "Hủy" }).click();
     await expect(dialog).toHaveCount(0);

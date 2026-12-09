@@ -19,4 +19,25 @@ internal static class MoneyScanner
         var balances = PeriodBalance.Calculate(snapshot.Sessions, snapshot.Receipts, snapshot.PaymentReviews, snapshot.Adjustments, snapshot.ReserveUses);
         return new(source, snapshot, balances, PaymentService.Status(source, snapshot.Ledger, snapshot.Sessions, snapshot.PaymentReviews));
     }
+
+    /// <summary>
+    /// Every class of a teacher in two reads (all billing rows, then the Classroom rows of the classes that have money)
+    /// instead of one read per class: a teacher with two thousand classes took over ten seconds for the month figures.
+    /// Same skip rule and same calculation as <see cref="ScanAsync"/>.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<Guid, ClassMoneyScan>> ScanAllAsync(IBillingRepository repository, IClassroomBillingSource classroom, string owner, IReadOnlyCollection<Guid> classIds, CancellationToken ct)
+    {
+        var wanted = classIds.ToHashSet();
+        var snapshots = (await repository.SnapshotsAsync(owner, ct))
+            .Where(x => wanted.Contains(x.Key))
+            .Where(x => !(x.Value.Ledger is null && x.Value.Sessions.Count == 0 && x.Value.Receipts.Count == 0 && x.Value.Adjustments.Count == 0))
+            .ToDictionary(x => x.Key, x => x.Value);
+        var sources = await classroom.ReadClassesAsync(owner, snapshots.Keys.ToArray(), ct);
+        return sources.ToDictionary(source => source.Id, source =>
+        {
+            var snapshot = snapshots[source.Id];
+            var balances = PeriodBalance.Calculate(snapshot.Sessions, snapshot.Receipts, snapshot.PaymentReviews, snapshot.Adjustments, snapshot.ReserveUses);
+            return new ClassMoneyScan(source, snapshot, balances, PaymentService.Status(source, snapshot.Ledger, snapshot.Sessions, snapshot.PaymentReviews));
+        });
+    }
 }

@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import type { MonthlyExport } from "./reporting-api";
 
 const freshnessText = {
@@ -22,7 +23,7 @@ export function ReportExports({ items, busy, canUpdate, onDownload, onRecheck, o
     {items.map(item => {
       const state = item.freshness?.state ?? "unknown";
       return <article key={item.id} data-freshness={state}>
-        <p>{new Date(item.createdAt).toLocaleString("vi-VN")} · Bản nháp {item.draftVersion} · {item.state === "ready" ? "Sẵn sàng" : item.state === "pending" ? "Đang xử lý" : "Chưa hoàn tất"}</p>
+        <p>{vnDateTime(item.createdAt)} · Bản nháp {item.draftVersion} · {item.state === "ready" ? "Sẵn sàng" : item.state === "pending" ? "Đang xử lý" : "Chưa hoàn tất"}</p>
         {item.state === "ready" && state !== "unknown" && <p className={state === "outdated" ? "notice" : undefined} data-testid="freshness">{freshnessText[state]}</p>}
         {item.freshness?.changes.length ? <details><summary>Xem thay đổi ({item.freshness.changes.length})</summary>
           <ul>{item.freshness.changes.map((c, i) => <li key={i}><strong>{c.label}</strong>: {c.before} → {c.after}</li>)}</ul>

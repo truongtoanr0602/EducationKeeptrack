@@ -31,28 +31,29 @@ test("the current tab is in view and hidden tabs are hinted at", async ({
   expect(created.ok()).toBeTruthy();
   const id = (await created.json()).id as string;
 
-  // Học tập is the fourth of five sections: before, it sat past the right edge of a 390px screen.
-  await page.goto(`/#/classes/${id}/learning/program/competency`);
+  // Three class sections (ADR 0009) fit a 390px screen: nothing is hidden, so no edge is hinted at.
+  await page.goto(`/#/classes/${id}/learning/progress/competency`);
   await page.reload();
   const sections = page.locator(".section-tabs");
   const learning = sections.locator('[aria-current="page"]');
   await expect(learning).toHaveText(/Học tập/);
   await expect.poll(() => fullyInside(learning, sections)).toBe(true);
-  await expect(sections).toHaveAttribute("data-more-start", "");
+  await expect(sections).not.toHaveAttribute("data-more-start", "");
+  await expect(sections).not.toHaveAttribute("data-more-end", "");
 
-  // The last sub-tab is current: it is in view and the strip hints at the tabs before it.
-  const subTabs = page.getByRole("navigation", {
-    name: "Mục chương trình và kiểm tra",
-  });
+  // The area's tabs: the current one is in view; an edge hides more tabs only when the strip overflows.
+  const subTabs = page.getByRole("navigation", { name: "Mục Tiến bộ" });
   const strip = subTabs.locator(".scroll-strip");
   const current = strip.locator('[aria-current="page"]');
   await expect(current).toHaveText("Hồ sơ năng lực");
   await expect.poll(() => fullyInside(current, strip)).toBe(true);
-  await expect(strip).toHaveAttribute("data-more-start", "");
-  await expect(strip).not.toHaveAttribute("data-more-end", "");
-
-  // Scrolling back to the start moves the hint to the other edge.
-  await strip.evaluate((e) => (e.scrollLeft = 0));
-  await expect(strip).toHaveAttribute("data-more-end", "");
-  await expect(strip).not.toHaveAttribute("data-more-start", "");
+  const overflows = await strip.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+  if (overflows) {
+    await strip.evaluate((e) => (e.scrollLeft = 0));
+    await expect(strip).toHaveAttribute("data-more-end", "");
+    await expect(strip).not.toHaveAttribute("data-more-start", "");
+  } else {
+    await expect(strip).not.toHaveAttribute("data-more-start", "");
+    await expect(strip).not.toHaveAttribute("data-more-end", "");
+  }
 });

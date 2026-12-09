@@ -162,7 +162,8 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
             if (finance.ReserveCancelledVnd != 0) html.Append(Kv("Bảo lưu đã hủy trong tháng", M(finance.ReserveCancelledVnd)));
             html.Append(Kv("Bảo lưu chuyển sang kỳ sau", M(finance.ReserveCarriedVnd))).Append(Kv("Đã khấu trừ bảo lưu vào học phí tháng này", M(finance.ReserveAppliedVnd)));
         }
-        html.Append("</dl><h2>Phân bổ thanh toán</h2>"); Table(html, ["Ngày thực nhận", "Kỳ được trả", "Phân bổ"], b.Allocations.Select(x => new[] { x.ReceivedOn.ToString("yyyy-MM-dd"), x.Month, M(x.AmountVnd) }));
+        html.Append("</dl><h2>Phân bổ thanh toán</h2>"); Table(html, ["Ngày thực nhận", "Hình thức", "Kỳ được trả", "Phân bổ"], b.Allocations.Select(x => new[] { x.ReceivedOn.ToString("yyyy-MM-dd"),
+            x.Method switch { "cash" => "Tiền mặt", "transfer" => "Chuyển khoản", _ => "Không ghi" }, x.Month, M(x.AmountVnd) }));
         html.Append("<p><small>Đối chiếu tại ").Append(E(sources.CapturedAt.ToOffset(TimeSpan.FromHours(7)).ToString("yyyy-MM-dd HH:mm:ss"))).Append(" giờ Việt Nam · Phiên bản học phí ").Append(b.Version)
             .Append(" · Bản nháp ").Append(draft.Version).Append(". Số liệu cho các kỳ tới tháng báo cáo, không gồm kỳ sau.</small></p></div></body></html>"); return html.ToString();
     }

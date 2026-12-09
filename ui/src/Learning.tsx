@@ -1,3 +1,5 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
+import { BookOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { today } from "./roster-api";
@@ -84,6 +86,7 @@ export function Learning({
     }
   }, [path, selected, denied]);
 
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
     return () => {
@@ -283,9 +286,6 @@ export function Learning({
           ))}
         </select>
       </label>
-      <button disabled={busy} onClick={() => void load()}>
-        Tải lại đánh giá
-      </button>
       {busy && <p role="status">Đang tải…</p>}
       {access.canRead && assessment && (
         <div key={assessment.id}>
@@ -302,7 +302,7 @@ export function Learning({
             }}
           >
             <h4 style={{ margin: "0 0 6px 0" }}>
-              📖 Hướng dẫn chấm bài (Phiên bản {assessment.rubricVersion ?? 1})
+              <BookOpen size={18} aria-hidden="true" /> Hướng dẫn chấm bài (bản {assessment.rubricVersion ?? 1})
             </h4>
             <p style={{ margin: "0 0 8px 0", fontSize: "13px", color: "#666" }}>
               Cung cấp đáp án hoặc tiêu chí chấm để AI phân tích và đề xuất kết

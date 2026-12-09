@@ -1,29 +1,35 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import { money } from "./tuition-api";
 import { paymentStatus, type PaymentsReport } from "./payments-api";
 import { ReceiptForm } from "./ReceiptForm";
 import { Popup } from "./ui/popup";
-import { toast } from "sonner";
-import { ReceiptCorrection } from "./ReceiptCorrection";
+import { PaymentSheet } from "./PaymentSheet";
 import { PaymentQr, RecipientSettings, type Recipient } from "./PaymentQr";
 import { formatDate, formatMonth } from "./format-date";
 
+import { reminderText, remindersPath, type ReminderSummary } from "./zalo-reminder";
 export function Payments({
   classId,
+  className,
   month,
   refreshToken,
   canWrite,
   onDenied,
   onChanged,
   studentId,
+  cards = true,
 }: {
   classId: string;
+  className: string;
   month: string;
   refreshToken: string;
   canWrite: boolean;
   /** Show only this student (the detail pane of the tuition screen); all students when omitted. */
   studentId?: string | null;
+  /** False on the class list: only the account that receives money and the class total; no student cards. */
+  cards?: boolean;
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
@@ -32,9 +38,23 @@ export function Payments({
   const [error, setError] = useState("");
   const [recipient, setRecipient] = useState<Recipient | null>(null);
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
   const [recipientOpen, setRecipientOpen] = useState(false);
   const [receiptLocked, setReceiptLocked] = useState(false);
   const request = useRef(0);
+  // Debt reminders sent to parents this month ("Đã nhắc 08/12"); a failure only hides the line.
+  const [reminders, setReminders] = useState<Record<string, ReminderSummary>>({});
+  const loadReminders = useCallback(async () => {
+    try {
+      const list = await api<{ students: ReminderSummary[] }>(remindersPath(classId, month));
+      setReminders(Object.fromEntries(list.students.map((r) => [r.studentId, r])));
+    } catch {
+      setReminders({});
+    }
+  }, [classId, month]);
+  useEffect(() => {
+    void loadReminders();
+  }, [loadReminders]);
   const load = useCallback(async () => {
     const current = ++request.current;
     setLoading(true);
@@ -58,6 +78,7 @@ export function Payments({
       if (request.current === current) setLoading(false);
     }
   }, [classId, month, onDenied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
     return () => {
@@ -85,10 +106,8 @@ export function Payments({
     <section aria-label="Thanh toán và công nợ" className="payments-workspace">
       <div className="card-heading">
         <h3>Thanh toán và công nợ</h3>
-        <button onClick={() => void load()} disabled={loading}>
-          Tải lại công nợ
-        </button>
       </div>
+      {!studentId && (
       <div className="recipient-summary">
         <p>
           {recipient
@@ -99,6 +118,7 @@ export function Payments({
           Thiết lập tài khoản nhận tiền
         </button>
       </div>
+      )}
       {recipientOpen && (
         <Popup
           open
@@ -114,20 +134,28 @@ export function Payments({
           />
         </Popup>
       )}
-      <p>
+      <p hidden={!!studentId}>
         Trả kỳ nợ cũ nhất trước. Tiền dư được giữ riêng, chưa tự dùng cho kỳ sau
         hoặc hoàn tiền. Quét QR hay ảnh chuyển khoản chưa xác nhận đã nhận tiền.
       </p>
-      {loading && <p role="status">Đang tải công nợ…</p>}
+      {loading && !report && <p role="status">Đang tải công nợ…</p>}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {error}{" "}
+          <button type="button" onClick={() => void load()}>
+            Thử lại
+          </button>
         </p>
       )}
       {report && (
         <>
-          <p role="status" className="notice">
-            {loading || error || report.month !== month
+          {/* Only what needs the teacher's attention; fresh, settled figures need no banner. */}
+          <p
+            role="status"
+            className="notice"
+            hidden={!error && report.month === month && report.status === "ready"}
+          >
+            {error || report.month !== month
               ? "Chưa xác minh công nợ mới; dữ liệu dưới thuộc lần tải trước."
               : report.status === "pending"
                 ? "Công nợ đang chờ cập nhật phí. Chưa thể nhận tiền."
@@ -135,11 +163,11 @@ export function Payments({
                   ? "Công nợ chưa đầy đủ vì thiếu đơn giá. Chưa thể nhận tiền."
                   : report.status === "needs-review"
                     ? "Có tiền phân bổ vượt phí sau thay đổi học phí. Khoản này đang giữ để đối chiếu, không tự dùng lại. Chưa thể nhận tiền mới; cần xử lý qua nghiệp vụ điều chỉnh."
-                    : "Đã cập nhật công nợ."}
+                    : ""}
           </p>
-          <p>Tổng công nợ các kỳ: {money(report.totalDebtVnd)}</p>
-          <div className="tuition-students">
-            {report.students
+          {!studentId && <p>Tổng công nợ các kỳ: {money(report.totalDebtVnd)}</p>}
+          <div className="tuition-students" hidden={!cards}>
+            {cards && report.students
               .filter(
                 (student) => !studentId || student.studentId === studentId,
               )
@@ -151,24 +179,28 @@ export function Payments({
                 >
                   <div className="pay-summary">
                     <h4>Công nợ: {student.name}</h4>
-                    <div className="pay-figures">
-                      <p>
-                        Nợ trước tháng {formatMonth(report.month)}:{" "}
-                        {money(student.oldDebtVnd)}
-                      </p>
-                      <p>
-                        Nợ tháng {formatMonth(report.month)}:{" "}
-                        {money(student.currentDebtVnd)}
-                      </p>
-                      <p>Tổng cần thu: {money(student.totalDebtVnd)}</p>
+                    <p className="pay-due">Tổng cần thu: {money(student.totalDebtVnd)}</p>
+                    {student.unallocatedVnd !== "0" && (
                       <p>Tiền chưa phân bổ: {money(student.unallocatedVnd)}</p>
-                    </div>
+                    )}
                     {student.allocationExcessVnd !== "0" && (
                       <p className="notice">
                         Tiền giữ để đối chiếu:{" "}
                         {money(student.allocationExcessVnd)}
                       </p>
                     )}
+                    <details className="pay-periods">
+                      <summary>Chi tiết theo kỳ</summary>
+                      <div className="pay-figures">
+                        <p>
+                          Nợ trước tháng {formatMonth(report.month)}:{" "}
+                          {money(student.oldDebtVnd)}
+                        </p>
+                        <p>
+                          Nợ tháng {formatMonth(report.month)}:{" "}
+                          {money(student.currentDebtVnd)}
+                        </p>
+                      </div>
                     <ul aria-label="Công nợ từng kỳ">
                       {student.periods.map((period) => (
                         <li key={period.month}>
@@ -182,10 +214,19 @@ export function Payments({
                         </li>
                       ))}
                     </ul>
+                    </details>
                   </div>
                   <div className="pay-actions">
+                    {reminders[student.studentId] && (
+                      <p className="muted reminder-line">
+                        {reminderText(reminders[student.studentId])}
+                      </p>
+                    )}
                     <PaymentQr
                       classId={classId}
+                      className={className}
+                      reminder={reminders[student.studentId]}
+                      onReminded={() => void loadReminders()}
                       studentId={student.studentId}
                       studentName={student.name}
                       month={month}
@@ -203,59 +244,31 @@ export function Payments({
                     />
                     <button
                       type="button"
-                      className="receipt-toggle"
+                      className="receipt-toggle primary"
                       onClick={() => setReceiptFor(student.studentId)}
                     >
                       Nhập khoản nhận tiền
                     </button>
                   </div>
                   <div className="pay-history">
-                    <h4>Lịch sử nhận tiền</h4>
-                    {student.receipts.length === 0 && (
-                      <p>Chưa ghi nhận tiền.</p>
-                    )}
-                    <ul aria-label="Lịch sử nhận tiền">
-                      {student.receipts.map((receipt) => (
-                        <li key={receipt.id} id={`receipt-${receipt.id}`}>
-                          <p>
-                            {formatDate(receipt.receivedOn)} · Nhận{" "}
-                            {money(receipt.amountVnd)}
-                            {receipt.note && ` · ${receipt.note}`}
-                          </p>
-                          <p>
-                            Phân bổ:{" "}
-                            {receipt.allocations.length === 0
-                              ? "Chưa phân bổ"
-                              : receipt.allocations
-                                  .map(
-                                    (a) =>
-                                      `${formatMonth(a.month)}: ${money(a.amountVnd)}`,
-                                  )
-                                  .join("; ")}
-                          </p>
-                          <p>Chưa phân bổ: {money(receipt.unallocatedVnd)}</p>
-                          <ReceiptCorrection
-                            receipt={receipt}
-                            classId={classId}
-                            version={report.version}
-                            canWrite={
-                              canWrite &&
-                              !loading &&
-                              !error &&
-                              report.month === month &&
-                              (report.status === "ready" ||
-                                report.status === "needs-review")
-                            }
-                            canReplay={canWrite}
-                            onDenied={onDenied}
-                            onSaved={() => {
-                              void load();
-                              onChanged();
-                            }}
-                          />
-                        </li>
-                      ))}
-                    </ul>
+                    <p>
+                      {(() => {
+                        const active = student.receipts.filter(
+                          (x) => x.status === "active",
+                        ).length;
+                        const voided = student.receipts.length - active;
+                        return active === 0 && voided === 0
+                          ? "Chưa ghi nhận tiền."
+                          : `Đã thu ${active} lần${voided ? ` · ${voided} đã huỷ hoặc sửa` : ""}`;
+                      })()}
+                    </p>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => setHistoryFor(student.studentId)}
+                    >
+                      Xem các lần thu
+                    </button>
                   </div>
                 </article>
               ))}
@@ -282,6 +295,13 @@ export function Payments({
                 key={receiptTarget.studentId}
                 classId={classId}
                 studentId={receiptTarget.studentId}
+                studentName={receiptTarget.name}
+                month={month}
+                suggested={receiptTarget.totalDebtVnd}
+                onUndone={() => {
+                  void load();
+                  onChanged();
+                }}
                 version={report.version}
                 canWrite={
                   canWrite &&
@@ -294,7 +314,6 @@ export function Payments({
                 canReplay={canWrite}
                 onLockChange={setReceiptLocked}
                 onSaved={() => {
-                  toast.success("Khoản thu đã được ghi nhận.");
                   setReceiptFor(null);
                   void load();
                   onChanged();
@@ -302,6 +321,27 @@ export function Payments({
               />
             </Popup>
           )}
+          {historyFor &&
+            (() => {
+              const target = report.students.find(
+                (x) => x.studentId === historyFor,
+              );
+              return target ? (
+                <PaymentSheet
+                  classId={classId}
+                  studentId={target.studentId}
+                  studentName={target.name}
+                  month={month}
+                  canWrite={canWrite}
+                  onClose={() => setHistoryFor(null)}
+                  onDenied={onDenied}
+                  onChanged={() => {
+                    void load();
+                    onChanged();
+                  }}
+                />
+              ) : null;
+            })()}
         </>
       )}
     </section>

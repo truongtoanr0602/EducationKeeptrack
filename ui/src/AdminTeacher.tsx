@@ -1,5 +1,7 @@
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
+import { notify } from "./ui/notify";
 import {
   vnDateTime,
   type TeacherDetailView,
@@ -38,10 +40,8 @@ export function TeacherDetail({
 }) {
   const [teacher, setTeacher] = useState<TeacherDetailView | null>(null);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const fail = useCallback(
     (e: unknown, fallback: string) => {
-      setMessage("");
       if (e instanceof ApiError && e.status === 401) onExpired();
       else setError(e instanceof Error ? e.message : fallback);
     },
@@ -60,7 +60,7 @@ export function TeacherDetail({
   const done = useCallback(
     async (text: string) => {
       setError("");
-      setMessage(text);
+      notify.success(text);
       await load();
       onChanged();
     },
@@ -74,13 +74,8 @@ export function TeacherDetail({
   return (
     <section className="panel stack" aria-label="Hồ sơ giáo viên">
       <div className="row-actions">
-        <button onClick={onClose}>← Về danh sách</button>
+        <button onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /> Về danh sách</button>
       </div>
-      {message && (
-        <p role="status" className="notice success">
-          {message}
-        </p>
-      )}
       {error && (
         <p role="alert" className="error">
           {error}

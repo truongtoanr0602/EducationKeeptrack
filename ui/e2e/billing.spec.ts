@@ -68,9 +68,12 @@ test("teacher sees debts across classes, records a partial receipt and the debt 
   await page.evaluate(() => (window.location.hash = "#/billing"));
   // The class list is loaded at sign-in, so reload to see the class created through the API.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hóa đơn" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Học phí", exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classroom.id);
-  const card = page.getByRole("listitem").filter({ hasText: studentName });
+  const card = page
+    .getByRole("list", { name: "Học sinh còn nợ" })
+    .getByRole("listitem")
+    .filter({ hasText: studentName });
   await expect(card).toContainText(className);
   await expect(card).toContainText("500.000");
 
@@ -78,15 +81,23 @@ test("teacher sees debts across classes, records a partial receipt and the debt 
   // The receipt form opens in a dialog over the list.
   const dialog = page.getByRole("dialog", { name: /^Nhận tiền học phí/ });
   const form = dialog.getByRole("form", { name: "Ghi nhận tiền" });
-  await expect(form.getByLabel("Số tiền nhận (đồng)")).toHaveValue("500000");
+  await expect(form.getByLabel("Số tiền nhận (đồng)")).toHaveValue("500.000");
   await form.getByLabel("Số tiền nhận (đồng)").fill("200000");
-  await form.getByRole("button", { name: /Ghi nhận|Lưu/ }).click();
+  await form.getByRole("button", { name: "Ghi nhận tiền", exact: true }).click();
+  // The amount is read back before it is saved.
+  await expect(form).toContainText("Hai trăm nghìn đồng");
+  await form.getByRole("button", { name: "Xác nhận ghi nhận", exact: true }).click();
+  // The toast offers a way back for a few seconds.
+  await expect(page.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
   await expect(dialog).toHaveCount(0);
 
   await expect(card).toContainText("300.000");
   await page.reload();
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classroom.id);
   await expect(
-    page.getByRole("listitem").filter({ hasText: studentName }),
+    page
+    .getByRole("list", { name: "Học sinh còn nợ" })
+    .getByRole("listitem")
+    .filter({ hasText: studentName }),
   ).toContainText("300.000");
 });

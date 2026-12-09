@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickMonth } from "./helpers";
 
 // PDF storage (R2) is not needed here: the reporting API and the file download are stubbed so the
 // test checks what the screen does with them: which export is chosen, that it is downloaded, and that Zalo opens
@@ -112,7 +113,7 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   await page.evaluate(() => (window.location.hash = "#/billing"));
   await page.reload();
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classroom.id);
-  await page.getByLabel("Tháng").fill("2026-10");
+  await pickMonth(page, "Tháng", "2026-10");
   const card = page.getByRole("listitem").filter({ hasText: studentName });
   // Download: the current export is chosen, the outdated one is skipped.
   const download = page.waitForEvent("download");

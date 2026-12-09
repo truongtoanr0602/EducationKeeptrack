@@ -16,10 +16,11 @@ public sealed class MonthSummaryService(IBillingRepository repository, IClassroo
         var last = first.AddMonths(1).AddDays(-1);
         decimal fees = 0, received = 0, debt = 0;
         var states = new List<DebtClass>();
-        foreach (var item in await classroom.ListClassesAsync(owner, ct))
+        var classes = await classroom.ListClassesAsync(owner, ct);
+        var scans = await MoneyScanner.ScanAllAsync(repository, classroom, owner, classes.Select(x => x.Id).ToArray(), ct);
+        foreach (var item in classes)
         {
-            var scan = await MoneyScanner.ScanAsync(repository, classroom, owner, item.Id, ct);
-            if (scan is null) continue;
+            if (!scans.TryGetValue(item.Id, out var scan)) continue;
             fees += scan.Balances.Where(x => x.Period == first).Sum(x => x.Fees);
             received += scan.Snapshot.Receipts.Where(x => x.Status == "active" && x.ReceivedOn >= first && x.ReceivedOn <= last).Sum(x => x.AmountVnd);
             debt += scan.Balances.Sum(x => x.Debt);

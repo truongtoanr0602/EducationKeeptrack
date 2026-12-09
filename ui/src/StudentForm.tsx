@@ -6,6 +6,7 @@ import {
   useFieldErrors,
   type FieldErrors,
 } from "./ui/field-errors";
+import { DraftNotice, useDraft } from "./ui/draft";
 
 export function StudentForm({
   student,
@@ -25,13 +26,22 @@ export function StudentForm({
   // A new profile exists but its enrolment is not saved yet: a popup around the form must not be dismissed.
   onLockChange?: (locked: boolean) => void;
 }) {
-  const [draft, setDraft] = useState<StudentDraft>({
+  const start: StudentDraft = {
     name: student?.name ?? "",
     parentName: student?.parentName ?? "",
     phone: student?.phone ?? "",
     email: student?.email ?? "",
     notes: student?.notes ?? "",
-  });
+  };
+  const [draft, setDraft] = useState<StudentDraft>(start);
+  // What was typed survives a reload or an expired sign-in (MASTER §8); one draft per student, or per class for a new one.
+  const kept = useDraft(
+    `student.${student?.id ?? `new:${classId}`}`,
+    draft,
+    setDraft,
+    start,
+    student?.version,
+  );
   const [savedProfile, setSavedProfile] = useState(student);
   useEffect(() => {
     if (student) setSavedProfile(student);
@@ -72,6 +82,7 @@ export function StudentForm({
           studentId: saved.id,
           startDate,
         });
+      kept.clear();
       onSaved();
     } catch (e) {
       fields.show(
@@ -115,6 +126,7 @@ export function StudentForm({
   return (
     <form className="roster-form" onSubmit={submit} noValidate aria-busy={busy}>
       <h3>{student ? "Sửa hồ sơ học sinh" : "Thêm học sinh mới"}</h3>
+      {kept.restored && <DraftNotice onDiscard={kept.discard} />}
       {savedProfile && !student && (
         <p className="notice">
           Hồ sơ đã lưu. Tiếp tục lưu để hoàn tất đăng ký lớp.
@@ -158,7 +170,15 @@ export function StudentForm({
         </p>
       )}
       <div className="roster-actions">
-        <button type="button" disabled={busy} onClick={onCancel}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            // "Hủy" means the input is not wanted; closing the popup any other way keeps the draft.
+            kept.clear();
+            onCancel();
+          }}
+        >
           Hủy
         </button>
         <button className="primary" disabled={busy || !canWrite}>

@@ -76,3 +76,32 @@ public sealed partial class TuitionTests
         }
     }
 }
+
+public sealed partial class TuitionTests
+{
+    [Fact]
+    public async Task Unpriced_names_the_first_class_without_a_rate_for_the_owner_only()
+    {
+        var (client, _, _) = await PaymentSetup();
+        var (other, _, _) = await PaymentSetup();
+        using (client) using (other)
+        {
+            // Every class of this teacher has a rate.
+            var none = await client.GetFromJsonAsync<JsonElement>("/api/billing/unpriced");
+            Assert.Equal(JsonValueKind.Null, none.GetProperty("classId").ValueKind);
+
+            var created = await TestApplication.Post(client, "/api/classes", new { name = "Lớp chưa đặt giá", subject = "Toán" });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            var unpricedId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+            var found = await client.GetFromJsonAsync<JsonElement>("/api/billing/unpriced");
+            Assert.Equal(unpricedId, found.GetProperty("classId").GetString());
+
+            // Another teacher's classes never show up.
+            var theirs = await other.GetFromJsonAsync<JsonElement>("/api/billing/unpriced");
+            Assert.Equal(JsonValueKind.Null, theirs.GetProperty("classId").ValueKind);
+
+            using var anonymous = app.Client();
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/billing/unpriced")).StatusCode);
+        }
+    }
+}

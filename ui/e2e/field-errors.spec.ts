@@ -103,10 +103,10 @@ test("a rate the server rejects shows its message under the amount, not under th
   await expect(
     dialog.getByLabel("Đơn giá áp dụng từ ngày"),
   ).not.toHaveAttribute("aria-invalid", "true");
-  const describedBy = await amount.getAttribute("aria-describedby");
-  await expect(dialog.locator(`[id="${describedBy}"]`)).toContainText(
-    "Đơn giá vượt mức cho phép.",
+  // The message is read with the field (aria-describedby), together with the amount in words.
+  await expect(amount).toHaveAccessibleDescription(
+    /Đơn giá vượt mức cho phép\./,
   );
   // What was typed is kept.
-  await expect(amount).toHaveValue("150000");
+  await expect(amount).toHaveValue("150.000");
 });

@@ -43,10 +43,12 @@ export type PopupProps = {
   suspended?: boolean;
   footer?: ReactNode;
   children: ReactNode;
+  /** Ask before a reload or tab close drops typed input (default). Off for a search box, where nothing is lost. */
+  guard?: boolean;
 };
 
 const overlay = "popup-overlay fixed inset-0 z-[60] bg-slate-900/45";
-const titleClass = "pr-9 text-lg font-semibold leading-snug text-slate-900";
+const titleClass = "pr-12 text-lg font-semibold leading-snug text-slate-900";
 const descriptionClass = "mt-1 text-sm text-slate-500";
 
 export function Popup({
@@ -60,6 +62,7 @@ export function Popup({
   suspended = false,
   footer,
   children,
+  guard = true,
 }: PopupProps) {
   const desktop = useDesktop();
   const hidden = suspended ? { display: "none" } : undefined;
@@ -70,14 +73,14 @@ export function Popup({
     if (!open) setDirty(false);
   }, [open]);
   useEffect(() => {
-    if (!open || !dirty) return;
+    if (!open || !dirty || !guard) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [open, dirty]);
+  }, [open, dirty, guard]);
   const body = (
     <>
       {description && <p className={descriptionClass}>{description}</p>}
@@ -148,7 +151,7 @@ export function Popup({
           {!locked && (
             <Dialog.Close
               aria-label="Đóng"
-              className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-full border-0 bg-transparent p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             >
               <X className="size-4" aria-hidden="true" />
             </Dialog.Close>

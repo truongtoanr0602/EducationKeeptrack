@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { MoneyField } from "./ui/money-field";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   api,
@@ -97,7 +99,8 @@ export function CreateClass({
     flow?.effectiveFrom ?? today(),
   );
   const [fee, setFee] = useState(flow?.fee ?? "");
-  const [generate, setGenerate] = useState(flow?.generate ?? true);
+  // A class with a schedule always gets its planned sessions (MASTER §8); an old saved draft may still say false.
+  const generate = true;
   const [weeks, setWeeks] = useState(flow?.weeks ?? 4);
   const [progress, setProgress] = useState<FlowProgress>(
     flow?.progress ?? emptyProgress(),
@@ -213,7 +216,7 @@ export function CreateClass({
     if (pending) {
       setStep(2);
       setMessage(
-        "Bạn đang soạn một khung giờ chưa thêm vào lịch. Bấm “Thêm vào lịch” (hoặc “Cập nhật khung giờ”) trước khi tạo lớp.",
+        "Có khung giờ đang báo lỗi trong lịch học. Sửa giờ ở dòng báo lỗi trước khi tạo lớp.",
       );
       return;
     }
@@ -308,7 +311,7 @@ export function CreateClass({
             disabled={busy}
             onClick={onClose}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         <h2 id="create-title">Tạo lớp mới</h2>
@@ -382,46 +385,37 @@ export function CreateClass({
             effectiveFrom={effectiveFrom}
             onEffectiveFromChange={setEffectiveFrom}
             disabled={busy || progress.scheduleVersion !== null}
-            weeks={generate ? weeks : undefined}
+            weeks={weeks}
             emptyHint="Chưa có khung giờ nào. Lớp sẽ được tạo mà chưa có lịch; bạn đặt lịch sau cũng được."
             onPendingChange={setPending}
             exceptClassId={progress.classId}
           >
-            <div className="field fee-field">
-              <label htmlFor="class-fee">
-                Học phí mỗi buổi (đồng, tùy chọn)
-              </label>
-              <input
-                id="class-fee"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={12}
-                value={fee}
-                disabled={busy || progress.feeSaved}
-                onChange={(e) => setFee(e.target.value.replace(/\D/g, ""))}
-              />
-              <small className="hint">
-                {fee && hasSlots
+            <MoneyField
+              id="class-fee"
+              className="fee-field"
+              label="Học phí mỗi buổi (đồng, tùy chọn)"
+              value={fee}
+              disabled={busy || progress.feeSaved}
+              maxDigits={12}
+              onChange={setFee}
+              quick={[
+                { label: "100.000", value: () => "100000" },
+                { label: "150.000", value: () => "150000" },
+                { label: "200.000", value: () => "200000" },
+              ]}
+              hint={
+                fee && hasSlots
                   ? `≈ ${perMonth} buổi/tháng × ${money(fee)} = ${money(String(BigInt(fee) * BigInt(perMonth)))}/tháng`
-                  : "Để trống thì đặt học phí sau; chưa có học phí thì chưa lập được hóa đơn."}
-              </small>
-            </div>
+                  : "Để trống thì đặt học phí sau; chưa có học phí thì chưa lập được hóa đơn."
+              }
+            />
             <div className="generate-row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={generate && hasSlots}
-                  disabled={busy || !hasSlots || progress.sessionsDone}
-                  onChange={(e) => setGenerate(e.target.checked)}
-                />
-                Tạo buổi học dự kiến cho
-              </label>
+              <label htmlFor="generate-weeks">Tạo sẵn buổi học cho</label>
               <select
+                id="generate-weeks"
                 aria-label="Số tuần tạo buổi học"
                 value={weeks}
-                disabled={
-                  busy || !hasSlots || !generate || progress.sessionsDone
-                }
+                disabled={busy || !hasSlots || progress.sessionsDone}
                 onChange={(e) => setWeeks(Number(e.target.value))}
               >
                 {WEEK_CHOICES.map((w) => (

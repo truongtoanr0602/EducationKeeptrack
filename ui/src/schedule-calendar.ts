@@ -191,3 +191,43 @@ export function previewWeeks({
 
 export const previewCount = (rows: PreviewCell[][]) =>
   rows.flat().reduce((sum, cell) => sum + cell.slots.length, 0);
+
+/** Start times offered as chips; any other time can still be typed. */
+export const startChips = ["17:00", "17:30", "18:00", "18:30", "19:00", "19:30"] as const;
+
+/**
+ * Problems of a schedule being edited row by row, by slot index: a time that is not a time, an end not after its
+ * start, or two slots of the class overlapping. Saving is refused while any is left.
+ */
+export function slotProblems(slots: Slot[]): Map<number, string> {
+  const problems = new Map<number, string>();
+  slots.forEach((slot, index) => {
+    const invalid = validTimes(slot.startTime, slot.endTime);
+    if (invalid) {
+      problems.set(index, invalid.error);
+      return;
+    }
+    const clash = slots.find(
+      (other, i) =>
+        i !== index &&
+        validTimes(other.startTime, other.endTime) === null &&
+        overlaps(slot, other),
+    );
+    if (clash) problems.set(index, `Trùng giờ với ${slotLabel(clash)}.`);
+  });
+  return problems;
+}
+
+/**
+ * Another slot for a day that already has some: the default length, starting where the day's last slot ends.
+ * Null when it would run past midnight.
+ */
+export function nextSlot(slots: Slot[], day: number, start: string, minutes: number): Slot | null {
+  const sameDay = slots.filter((s) => s.dayOfWeek === day);
+  const from = sameDay.length
+    ? Math.max(...sameDay.map((s) => toMinutes(s.endTime) ?? 0))
+    : (toMinutes(start) ?? 18 * 60);
+  const begin = toTime(from);
+  const end = endFor(begin, minutes);
+  return end ? { dayOfWeek: day, startTime: begin, endTime: end } : null;
+}

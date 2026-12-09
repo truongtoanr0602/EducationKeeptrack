@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openStudentFees } from "./helpers";
 
 test("teacher sees prepaid sources, records a sick-leave request and approves it with a reason", async ({ page }) => {
   await page.goto("/");
@@ -32,6 +33,7 @@ test("teacher sees prepaid sources, records a sick-leave request and approves it
 
   await page.goto(`/#/classes/${classroom.id}/tuition`);
   await page.reload();
+  await openStudentFees(page, "An trả trước");
   const panel = page.getByRole("region", { name: "Tiền trả trước và bảo lưu" });
   await expect(panel.getByTestId("reserve-policy")).toContainText("Chưa có chính sách bảo lưu");
   const summary = panel.getByTestId(`reserve-summary-${student.id}`);

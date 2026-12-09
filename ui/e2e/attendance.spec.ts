@@ -38,13 +38,12 @@ test("teacher schedules sessions and sees saved present/absent rows with missing
   const workspace = page.getByRole("region", { name: "Lịch và điểm danh" });
   await workspace.getByRole("button", { name: "Thiết lập lịch tuần" }).click();
   await page.getByLabel("Lịch áp dụng từ ngày").fill("2026-10-01");
-  await page.getByRole("button", { name: "Thứ Hai", exact: true }).click();
-  await page.getByRole("button", { name: "Thứ Tư", exact: true }).click();
-  await page.getByLabel("Giờ bắt đầu").fill("18:00");
-  await page.getByLabel("Giờ kết thúc").fill("19:30");
-  await page
-    .getByRole("button", { name: "Thêm vào lịch", exact: true })
-    .click();
+  // 18:00 for 90 minutes is the default, so ticking the rows is enough.
+  for (const day of ["Thứ Hai", "Thứ Tư"])
+    await page
+      .getByRole("group", { name: day, exact: true })
+      .getByRole("button", { name: day, exact: true })
+      .click();
   await page
     .getByRole("button", { name: "Lưu lịch tuần", exact: true })
     .click();

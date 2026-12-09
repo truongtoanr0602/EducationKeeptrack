@@ -74,7 +74,7 @@ test("teacher edits monthly draft, previews and downloads only selected student"
   await expect.poll(() => new URL(page.url()).hash).toBe(`#/classes/${classroom.id}/reports`);
   await page.reload();
   await expect(region.getByRole("region", { name: "Nội dung báo cáo đã lưu" })).toContainText(comment);
-  await expect(region.getByLabel("Tháng báo cáo")).toHaveValue("2026-10");
+  await expect(region.getByRole("group", { name: "Tháng báo cáo" })).toContainText("Tháng 10/2026");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 

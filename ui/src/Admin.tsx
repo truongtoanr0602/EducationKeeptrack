@@ -1,3 +1,4 @@
+import { Menu, Users, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import { vnDateTime, type TeacherSummary } from "./admin-api";
@@ -56,7 +57,7 @@ export function Admin({
                   route.name === "admin-teachers" ? "page" : undefined
                 }
               >
-                <span aria-hidden="true">◎</span> Hồ sơ giáo viên
+                <Users size={18} aria-hidden="true" /> Hồ sơ giáo viên
               </a>
             </li>
             <li>
@@ -67,7 +68,7 @@ export function Admin({
                   route.name === "admin-settings" ? "page" : undefined
                 }
               >
-                <span aria-hidden="true">₫</span> Hướng dẫn thanh toán
+                <Wallet size={18} aria-hidden="true" /> Hướng dẫn thanh toán
               </a>
             </li>
           </ul>
@@ -87,7 +88,7 @@ export function Admin({
             aria-label="Mở menu"
             onClick={() => setMenuOpen((open) => !open)}
           >
-            ☰
+            <Menu size={22} aria-hidden="true" />
           </button>
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
             <a href={href({ name: "admin-teachers" })}>Quản lý dịch vụ</a>

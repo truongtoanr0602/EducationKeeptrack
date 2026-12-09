@@ -11,5 +11,7 @@ public interface IClassroomBillingSource
 {
     Task<IReadOnlyList<BillingClassRef>> ListClassesAsync(string owner, CancellationToken ct);
     Task<BillingClassSource?> ReadClassAsync(string owner, Guid classId, CancellationToken ct);
+    /// <summary>Several classes in one consistent read, for cross-class figures; classes not found are left out.</summary>
+    Task<IReadOnlyList<BillingClassSource>> ReadClassesAsync(string owner, IReadOnlyCollection<Guid> classIds, CancellationToken ct);
     Task<BillingSessionSource?> ReadSessionAsync(string owner, Guid classId, Guid sessionId, CancellationToken ct);
 }
