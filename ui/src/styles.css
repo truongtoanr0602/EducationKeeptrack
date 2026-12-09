@@ -1567,3 +1567,8 @@
   .report-state.written { background: #e0ecff; color: #1e3a8a; }
   .report-state.exported { background: #dcfce7; color: var(--color-success-fg); }
 }
+
+@layer components {
+  .report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .report-chips .filter-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-align: left; }
+}

@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import type { ReportDraft } from "./reporting-api";
+import { appendLine, ChipRow, commentChips, roadmapChips, useReportFacts } from "./ReportChips";
 
 export function ReportDraftForm({
   draft,
@@ -21,6 +22,7 @@ export function ReportDraftForm({
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMessage, setAiMessage] = useState("");
   const [aiError, setAiError] = useState("");
+  const { facts, skills } = useReportFacts(path ?? "");
 
   async function generateAiComment() {
     if (!path) return;
@@ -111,6 +113,14 @@ export function ReportDraftForm({
           </div>
         )}
 
+        {path && (
+          <ChipRow
+            label="Thêm số liệu vào nhận xét"
+            chips={commentChips(facts, skills)}
+            disabled={disabled || aiBusy}
+            onAdd={(t) => onChange({ ...draft, comment: appendLine(draft.comment, t) })}
+          />
+        )}
         <label>
           Nhận xét báo cáo
           <textarea
@@ -120,6 +130,14 @@ export function ReportDraftForm({
             onChange={(e) => onChange({ ...draft, comment: e.target.value })}
           />
         </label>
+        {path && (
+          <ChipRow
+            label="Thêm kỹ năng cần ôn vào lộ trình"
+            chips={roadmapChips(skills)}
+            disabled={disabled || aiBusy}
+            onAdd={(t) => onChange({ ...draft, roadmap: appendLine(draft.roadmap, t) })}
+          />
+        )}
         <label>
           Lộ trình báo cáo
           <textarea
