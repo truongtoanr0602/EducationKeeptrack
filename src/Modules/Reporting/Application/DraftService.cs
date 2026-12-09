@@ -23,9 +23,13 @@ public interface IReportingRepository
     Task SaveAsync(CancellationToken ct);
 }
 
+/// <summary>The month's facts the teacher writes the comment from: attendance of held sessions and confirmed results.</summary>
+public record ReportFacts(int Held, int Present, int Absent, int Excused, IReadOnlyList<ReportAssessment> Assessments);
+
 public sealed class DraftService(
     IReportingRepository repository,
     IClassroomReportSource classroom,
+    ILearningReportSource learning,
     ReportSourceCoordinator coordinator,
     IAiQuota quota,
     IAiCommentEngine aiEngine,
@@ -35,6 +39,20 @@ public sealed class DraftService(
     {
         if (await classroom.ReadAsync(scope, ct) is null) return new(null, 404);
         return new(View(await repository.DraftAsync(scope, ct) ?? new(scope)));
+    }
+
+    public async Task<ReportResult<ReportFacts>> FactsAsync(ReportScope scope, CancellationToken ct)
+    {
+        var c = await classroom.ReadAsync(scope, ct);
+        if (c is null) return new(null, 404);
+        var l = await learning.ReadAsync(scope, ct);
+        var held = c.Sessions.Where(x => x.SessionStatus == "held" && x.Date.Year == scope.Month.Year && x.Date.Month == scope.Month.Month).ToArray();
+        return new(new ReportFacts(
+            held.Length,
+            held.Count(x => x.AttendanceStatus == "present"),
+            held.Count(x => x.AttendanceStatus == "absent"),
+            held.Count(x => x.AttendanceStatus == "absent" && x.Excused),
+            (l?.Assessments ?? []).Where(x => x.HasConfirmedResult).OrderBy(x => x.Date).ToArray()));
     }
 
     public async Task<ReportResult<DraftView>> SaveAsync(ReportScope scope, DraftInput input, CancellationToken ct)

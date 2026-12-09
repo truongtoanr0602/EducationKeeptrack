@@ -73,6 +73,7 @@ public static class ReportingModule
         group.MapPost("/previews", async (Guid classId, Guid studentId, string month, HttpContext http, PreviewService service) => Respond(await service.CreateAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
         group.MapGet("/draft", async (Guid classId, Guid studentId, string month, HttpContext http, DraftService service) => Respond(await service.ReadAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
         group.MapPut("/draft", async (Guid classId, Guid studentId, string month, DraftInput input, HttpContext http, DraftService service) => Respond(await service.SaveAsync(Scope(http, classId, studentId, month), input, http.RequestAborted)));
+        group.MapGet("/facts", async (Guid classId, Guid studentId, string month, HttpContext http, DraftService service) => Respond(await service.FactsAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
         group.MapPost("/ai-comment", async (Guid classId, Guid studentId, string month, HttpContext http, DraftService service) => Respond(await service.GenerateAiCommentAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
     }
     internal static string Owner(HttpContext http) => http.User.FindFirstValue(ClaimTypes.NameIdentifier)!;

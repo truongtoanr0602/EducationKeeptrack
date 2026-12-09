@@ -1567,3 +1567,49 @@
   .report-state.written { background: #e0ecff; color: #1e3a8a; }
   .report-state.exported { background: #dcfce7; color: var(--color-success-fg); }
 }
+
+@layer components {
+  .report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .report-chips .filter-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-align: left; }
+}
+
+/* Round 3, Q19: the student page is a hub; pick a class, then Học phí · Báo cáo tháng · Điểm danh · Học tập. */
+@layer components {
+  .hub-class { width: 100%; text-align: left; background: none; border: 0; padding: 0; min-height: 44px; color: inherit; }
+  .billing-card:has(.hub-class[aria-pressed="true"]) { border-color: var(--color-primary); }
+  .student-hub { margin-top: 12px; }
+  .hub-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .hub-tabs .filter-chip { white-space: nowrap; flex-shrink: 0; }
+  .hub-panel { display: grid; gap: 12px; margin-top: 12px; }
+  .hub-panel .button-link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+  .hub-figures { display: grid; gap: 0; margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+  .hub-figures div { display: flex; justify-content: space-between; padding: 8px 12px; }
+  .hub-figures div + div { border-top: 1px solid var(--color-border); }
+  .hub-figures dt { color: var(--color-muted-foreground); }
+  .hub-figures dd { margin: 0; font-weight: 700; }
+  .hub-figures .is-owed { color: var(--color-danger); }
+  .hub-figures .is-in { color: var(--color-success-fg); }
+}
+
+@layer components {
+  .report-preview-open { min-height: 44px; display: inline-flex; align-items: center; }
+}
+/* Unlayered like density.css, which sizes the frame: on a phone the frame gives way to the full-screen link. */
+@media (max-width: 767px) {
+  .report-preview iframe { display: none; }
+  .report-preview .report-preview-open { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+}
+
+/* Round 3, Q11: on a phone the top bar already names the class; the page keeps the name for screen readers only,
+   and the subject and the class menu share one short row. */
+@media (max-width: 1023px) {
+  .class-heading.page-heading { align-items: center; margin: 0 0 4px; padding: 0; border: 0; min-height: 0; }
+  .class-heading h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .class-heading p { margin: 0; }
+}
+@media (max-width: 1023px) {
+  .workspace:has(> .class-heading), .workspace:has(> * > .class-heading) { padding-top: 12px; }
+  .class-heading + section { margin-top: 8px; padding-top: 0; border-top: 0; }
+}

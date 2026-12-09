@@ -40,7 +40,6 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         .tile b{display:block;font-size:14px;color:#0f3a82;font-variant-numeric:tabular-nums}
         .tile.debt b{color:#c2410c}.tile.ok b{color:#0a6b3a}
         @media screen{.detail{padding:0 6px 12px}}
-        @media (max-width:640px){.grid,.two{grid-template-columns:1fr}.sheet{padding:12px}.chips{grid-template-columns:repeat(4,1fr)}}
         .chip.absent{background:#ffe2d3;color:#8a3410}
         .chip.excused{background:#fff0c2;color:#6b4d00}
         .chip.unmarked{background:#eceff4;color:#5a6f92}
@@ -94,7 +93,7 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         var held = c.Sessions.Where(x => x.SessionStatus == "held").OrderBy(x => x.Date).ThenBy(x => x.StartTime).ToList();
         var present = held.Count(x => x.AttendanceStatus == "present"); var absent = held.Count(x => x.AttendanceStatus == "absent");
         var due = finance.OldDebtVnd + finance.PeriodDebtVnd;
-        var html = new StringBuilder("<!doctype html><html lang='vi'><head><meta charset='utf-8'><title>Báo cáo tháng</title><style>");
+        var html = new StringBuilder("<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=794'><title>Báo cáo tháng</title><style>");
         html.Append(Fonts.Value).Append(Css).Append("</style></head><body><div class='sheet'>");
 
         html.Append("<div class='head'><h1>"); if (draft.Emoji != "none") html.Append("<span class='emoji'>").Append(E(draft.Emoji)).Append("</span> ");

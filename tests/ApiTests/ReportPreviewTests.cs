@@ -42,6 +42,9 @@ public sealed class ReportPreviewTests(TestApplication app) : IClassFixture<Test
             Assert.Contains("Hình thức",html); Assert.Contains("Chuyển khoản",html);
             // A receipt recorded without a method is not presented as cash.
             Assert.Contains("Không ghi",html); Assert.DoesNotContain("Tiền mặt",html);
+            // One A4 layout everywhere: a phone shows the page zoomed out instead of reflowing it into one column,
+            // so a PDF saved from the phone matches the one the server makes.
+            Assert.Contains("content='width=794'",html); Assert.DoesNotContain("max-width:640px",html);
         }
     }
     [Fact]

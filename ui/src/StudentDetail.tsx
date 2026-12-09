@@ -1,12 +1,12 @@
 import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { zaloUrl } from "./share-report";
-import { today } from "./roster-api";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
-import { classHref, href, learningHref } from "./router";
+import { classHref, href } from "./router";
 import { formatDate } from "./format-date";
 import { Loading } from "./ui/loading";
+import { StudentHub } from "./StudentHub";
 
 type StudentClass = {
   classId: string;
@@ -28,6 +28,8 @@ export function StudentDetail({
 }) {
   const [student, setStudent] = useState<Student | null>(null);
   const [classes, setClasses] = useState<StudentClass[]>([]);
+  // The class the hub below shows; a student in several classes picks one from the list.
+  const [shownClass, setShownClass] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
@@ -109,7 +111,12 @@ export function StudentDetail({
           <ul className="cross-class" aria-label="Lớp của học sinh">
             {classes.map((c) => (
               <li key={c.classId} className="billing-card">
-                <div className="billing-row">
+                <button
+                  type="button"
+                  className="billing-row hub-class"
+                  aria-pressed={(shownClass || classes[0]?.classId) === c.classId}
+                  onClick={() => setShownClass(c.classId)}
+                >
                   <span className="billing-who">
                     <strong>{c.className}</strong>
                     <span>
@@ -118,42 +125,17 @@ export function StudentDetail({
                       {c.endDate ? ` đến ${formatDate(c.endDate)}` : ""}
                     </span>
                   </span>
-                </div>
-                <div className="billing-actions">
-                  <a
-                    className="button-link"
-                    href={classHref(c.classId, "sessions")}
-                  >
-                    Điểm danh
-                  </a>
-                  <a
-                    className="button-link"
-                    href={`${location.pathname}?tuitionStudent=${student.id}${classHref(c.classId, "tuition")}`}
-                  >
-                    Học phí
-                  </a>
-                  <a
-                    className="button-link"
-                    href={`${location.pathname}?reportClass=${c.classId}&reportStudent=${student.id}&reportMonth=${today().slice(0, 7)}${classHref(c.classId, "reports")}`}
-                  >
-                    Báo cáo tháng
-                  </a>
-                  <a
-                    className="button-link"
-                    href={learningHref(c.classId, "assessments")}
-                  >
-                    Đánh giá
-                  </a>
-                  <a
-                    className="button-link"
-                    href={learningHref(c.classId, "competency")}
-                  >
-                    Hồ sơ năng lực
-                  </a>
-                </div>
+                </button>
               </li>
             ))}
           </ul>
+          {classes.length > 0 && (
+            <StudentHub
+              key={shownClass || classes[0].classId}
+              studentId={student.id}
+              classId={shownClass || classes[0].classId}
+            />
+          )}
         </>
       )}
     </>

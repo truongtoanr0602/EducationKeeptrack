@@ -27,6 +27,24 @@ public sealed class ReportingTests(TestApplication app) : IClassFixture<TestAppl
         }
     }
     [Fact]
+    public async Task Facts_count_the_months_attendance_and_are_owner_scoped()
+    {
+        var (client, path, classId, studentId, _) = await ReportingFixture.Setup(app);
+        using (client)
+        {
+            await ReportingFixture.Session(client, classId, studentId, "2026-10-05");
+            await ReportingFixture.Session(client, classId, studentId, "2026-11-02"); // another month: not counted
+            var facts = await client.GetFromJsonAsync<JsonElement>(path + "/facts");
+            Assert.Equal(1, facts.GetProperty("held").GetInt32());
+            Assert.Equal(1, facts.GetProperty("present").GetInt32());
+            Assert.Equal(0, facts.GetProperty("absent").GetInt32());
+            Assert.Equal(0, facts.GetProperty("assessments").GetArrayLength());
+            var (other, _, _, _, _) = await ReportingFixture.Setup(app);
+            using (other) Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path + "/facts")).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Draft_roundtrip_is_owner_scoped_versioned_and_does_not_change_source_profile()
     {
         var (client, path, classId, studentId, _) = await ReportingFixture.Setup(app);
