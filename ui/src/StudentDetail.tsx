@@ -1,4 +1,6 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
+import { zaloUrl } from "./share-report";
+import { today } from "./roster-api";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
@@ -67,10 +69,19 @@ export function StudentDetail({
         <>
           <div className="page-heading compact">
             <div>
-              <span className="eyebrow">HỌC SINH</span>
               <h1>{student.name}</h1>
             </div>
           </div>
+          {student.phone && (
+            <div className="student-call">
+              <a className="button-link primary" href={`tel:${student.phone}`}>
+                <Phone size={18} aria-hidden="true" /> Gọi phụ huynh
+              </a>
+              <a className="button-link" href={zaloUrl(student.phone)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={18} aria-hidden="true" /> Zalo
+              </a>
+            </div>
+          )}
           <section className="panel student-contact" aria-label="Liên hệ">
             {student.parentName && <p>Phụ huynh: {student.parentName}</p>}
             {student.phone && (
@@ -117,9 +128,15 @@ export function StudentDetail({
                   </a>
                   <a
                     className="button-link"
-                    href={classHref(c.classId, "tuition")}
+                    href={`${location.pathname}?tuitionStudent=${student.id}${classHref(c.classId, "tuition")}`}
                   >
                     Học phí
+                  </a>
+                  <a
+                    className="button-link"
+                    href={`${location.pathname}?reportClass=${c.classId}&reportStudent=${student.id}&reportMonth=${today().slice(0, 7)}${classHref(c.classId, "reports")}`}
+                  >
+                    Báo cáo tháng
                   </a>
                   <a
                     className="button-link"

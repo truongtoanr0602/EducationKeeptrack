@@ -9,7 +9,7 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
-import { ChevronLeft, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
 import { Menu } from "./ui/menu";
 import { QuickSearch } from "./QuickSearch";
 import { matches } from "./text-search";
@@ -20,7 +20,11 @@ import { Login } from "./Login";
 import { Today } from "./Today";
 import { aiVisible } from "./access";
 import { prefetch } from "./swr";
-import { loadToday } from "./today-api";
+import { loadToday, shiftDate, type TodaySession } from "./today-api";
+import { loadRange } from "./calendar-api";
+import { today as todayDate } from "./roster-api";
+import { formatDay } from "./format-date";
+import { useSwr } from "./swr";
 import { firstStep, savedStep } from "./setup-progress";
 
 // Rarely used or role-specific screens load on demand so the first paint ships less code.
@@ -48,9 +52,6 @@ const MonthReport = lazy(() =>
 );
 const StudentDetail = lazy(() =>
   import("./StudentDetail").then((m) => ({ default: m.StudentDetail })),
-);
-const StudentList = lazy(() =>
-  import("./StudentList").then((m) => ({ default: m.StudentList })),
 );
 const ReportsScreen = lazy(() =>
   import("./ReportsScreen").then((m) => ({ default: m.ReportsScreen })),
@@ -101,6 +102,9 @@ const mainTabs: { name: MainTab; label: string; short: string }[] = [
   { name: "reports", label: "Báo cáo", short: "Báo cáo" },
   { name: "account", label: "Tài khoản & dịch vụ", short: "Tôi" },
 ];
+// Four tabs on the bar (round 3, Q2): reports are reached from the class (its Báo cáo tab), the student page and
+// Hôm nay; the month's money is on top of Học phí. #/reports still opens and keeps its title.
+const navTabs = mainTabs.filter((tab) => tab.name !== "reports");
 
 export function App() {
   const route = useRoute();
@@ -410,16 +414,20 @@ export function App() {
         Đang chuyển tới khu vực quản trị…
       </main>
     );
+  // A class's monthly reports are its Báo cáo tab: same top bar and tabs as the class screens.
+  const classReports = route.name === "reports" && !!route.classId;
   const current =
-    route.name === "class"
+    route.name === "class" || classReports
       ? classes.find((item) => item.id === route.classId)
       : undefined;
   const sectionLabel =
     route.name === "class"
       ? sections.find((x) => x.id === route.section)?.label
-      : undefined;
+      : classReports
+        ? "Báo cáo"
+        : undefined;
   const activeTab: MainTab =
-    route.name === "class" || route.name === "student"
+    route.name === "class" || route.name === "student" || classReports
       ? "classes"
       : route.name === "admin-teachers" || route.name === "admin-settings"
         ? "account"
@@ -438,7 +446,7 @@ export function App() {
           Education Keeptrack
         </a>
         <nav aria-label="Không gian giảng dạy">
-          {mainTabs.map((tab) => (
+          {navTabs.map((tab) => (
             <a
               key={tab.name}
               className="nav-link"
@@ -485,7 +493,7 @@ export function App() {
       <div className="shell-main">
         <header className="topbar">
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
-            {route.name === "class" ? (
+            {route.name === "class" || classReports ? (
               // On a phone this is only a back chevron; the class name beside it says where you are.
               <a href={href({ name: "classes" })} className="crumb-back" aria-label="Lớp học">
                 <ChevronLeft size={20} aria-hidden="true" />
@@ -499,7 +507,7 @@ export function App() {
             {current && (
               <>
                 <span aria-hidden="true">/</span>
-                <a href={classHref(current.id, "students")}>{current.name}</a>
+                <a href={classHref(current.id, "sessions")}>{current.name}</a>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{sectionLabel}</span>
               </>
@@ -524,11 +532,15 @@ export function App() {
               className="quick-top primary"
               onClick={() => setQuickOpen(true)}
             >
-              <Plus size={18} aria-hidden="true" /> Tạo nhanh
+              <Plus size={20} aria-hidden="true" />
+              {/* Text stays the button's name; on a phone only the + shows (one create button, no floating one). */}
+              <span className="quick-top-text">Tạo nhanh</span>
             </button>
           )}
         </header>
-        {route.name === "class" && current && <SectionTabs route={route} />}
+        {(route.name === "class" || (route.name === "reports" && route.classId)) && current && (
+          <SectionTabs route={route} />
+        )}
         <main className="workspace" id="screen" tabIndex={-1}>
           <Suspense fallback={<Loading />}>
             {route.name !== "account" && <ServiceNotice access={me.access} />}
@@ -577,8 +589,15 @@ export function App() {
                 }}
               />
             )}
-            {(route.name === "billing" || route.name === "reports") && (
+            {(route.name === "billing" || (route.name === "reports" && !route.classId)) && (
               <AreaViews route={route} classes={classes} />
+            )}
+            {route.name === "reports" && route.classId && (
+              <div className="page-heading compact">
+                <div>
+                  <h1>Báo cáo tháng</h1>
+                </div>
+              </div>
             )}
             {route.name === "billing" && !route.classId && (
               <Billing me={me} classes={classes} />
@@ -626,7 +645,7 @@ export function App() {
                     setCreating(true);
                   }}
                 />
-                {me.access.canRead && classes.length > 0 && <StudentList />}
+
               </>
             )}
             {route.name === "class" &&
@@ -656,7 +675,7 @@ export function App() {
         </main>
       </div>
       <nav className="bottom-tabs" aria-label="Điều hướng nhanh">
-        {mainTabs.map((tab) => (
+        {navTabs.map((tab) => (
           <a
             key={tab.name}
             href={href({ name: tab.name })}
@@ -667,16 +686,6 @@ export function App() {
           </a>
         ))}
       </nav>
-      {me.access.canWrite && route.name !== "setup" && (
-        <button
-          type="button"
-          className="quick-fab"
-          aria-label="Tạo nhanh"
-          onClick={() => setQuickOpen(true)}
-        >
-          <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-      )}
       <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} classes={classes} />
       <QuickActions
         open={quickOpen}
@@ -724,10 +733,13 @@ export function App() {
   );
 }
 
+// A class screen, or the class's monthly reports (#/reports/classes/<id>), which show as the class's Báo cáo tab.
+type ClassNavRoute = Extract<Route, { name: "class" }> | Extract<Route, { name: "reports" }>;
+
 // On a phone the class sections scroll sideways above the screen; the current one is kept in view.
-function SectionTabs({ route }: { route: Extract<Route, { name: "class" }> }) {
+function SectionTabs({ route }: { route: ClassNavRoute }) {
   const strip = useRef<HTMLDivElement>(null);
-  useScrollStrip(strip, route.section);
+  useScrollStrip(strip, route.name === "class" ? route.section : "reports");
   return (
     <div className="section-tabs scroll-strip" ref={strip}>
       <SectionNav route={route} label="Chuyển màn hình lớp" />
@@ -739,9 +751,11 @@ function SectionNav({
   route,
   label,
 }: {
-  route: Extract<Route, { name: "class" }>;
+  route: ClassNavRoute;
   label: string;
 }) {
+  const active = route.name === "class" ? route.section : "reports";
+  const classId = route.classId!;
   return (
     <nav aria-label={label}>
       <ul className="section-nav">
@@ -751,15 +765,25 @@ function SectionNav({
               className="nav-link"
               href={
                 section.id === "learning"
-                  ? learningHref(route.classId, "content")
-                  : classHref(route.classId, section.id)
+                  ? learningHref(classId, "content")
+                  : classHref(classId, section.id)
               }
-              aria-current={route.section === section.id ? "page" : undefined}
+              aria-current={active === section.id ? "page" : undefined}
             >
               <NavIcon name={section.id} /> {section.label}
             </a>
           </li>
         ))}
+        {/* The class's monthly reports (round 3, Q20): one tab instead of a separate Báo cáo area. */}
+        <li>
+          <a
+            className="nav-link"
+            href={classHref(classId, "reports")}
+            aria-current={active === "reports" ? "page" : undefined}
+          >
+            <FileText size={18} aria-hidden="true" /> Báo cáo
+          </a>
+        </li>
       </ul>
     </nav>
   );
@@ -781,26 +805,23 @@ function ClassesScreen({
       !q ||
       matches(q, item.name, item.subject),
   );
+  // The next session of every class in the coming two weeks, in one read (the same one the calendar uses).
+  const now = todayDate();
+  const { data: upcoming } = useSwr(`classes-next:${now}`, () =>
+    me.access.canRead && classes.length
+      ? loadRange(now, shiftDate(now, 13))
+      : Promise.resolve(null),
+  );
+  const next = new Map<string, TodaySession>();
+  for (const s of upcoming?.sessions ?? [])
+    if (s.session.status !== "cancelled" && !next.has(s.classId)) next.set(s.classId, s);
   return (
     <>
       <div className="page-heading sticky-heading">
         <div>
-          <span className="eyebrow">KHÔNG GIAN GIẢNG DẠY</span>
           <h1>Lớp học của tôi</h1>
-          <p>Quản lý những lớp học của bạn.</p>
         </div>
         <div className="roster-actions">
-          {me.access.canRead && classes.length > 0 && (
-            <button
-              onClick={() =>
-                document
-                  .getElementById("all-students")
-                  ?.scrollIntoView({ block: "start" })
-              }
-            >
-              Tất cả học sinh
-            </button>
-          )}
           <button
             className="primary"
             disabled={!me.access.canWrite}
@@ -829,38 +850,34 @@ function ClassesScreen({
           className="class-grid compact-cards"
           aria-label="Danh sách lớp"
         >
-          {shown.map((item) => (
-            <article key={item.id} className="class-card">
-              <span className="subject">{item.subject}</span>
-              <h2>{item.name}</h2>
-              {item.description && <p>{item.description}</p>}
-              <div className="card-links">
-                <button
-                  onClick={() =>
-                    navigate({
-                      name: "class",
-                      classId: item.id,
-                      section: "students",
-                    })
-                  }
-                >
-                  Danh sách học sinh
-                </button>
-                <a
-                  className="button-link"
-                  href={classHref(item.id, "sessions")}
-                >
-                  Lịch học
+          {shown.map((item) => {
+            const n = next.get(item.id);
+            return (
+              // The whole card is one tap target that opens the class on its sessions (round 3, Q10).
+              <article key={item.id} className="class-card">
+                <a className="class-card-link" href={classHref(item.id, "sessions")}>
+                  <span className="class-card-head">
+                    <h2>{item.name}</h2>
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </span>
+                  <span className="subject">{item.subject}</span>
+                  <span className="class-card-next">
+                    {n ? (
+                      <>
+                        Buổi tới: <strong>{formatDay(n.session.date, now.slice(0, 4))} · {n.session.startTime.slice(0, 5)}</strong>
+                        {" · "}
+                        {n.students} học sinh
+                      </>
+                    ) : upcoming ? (
+                      "Chưa có buổi trong 2 tuần tới"
+                    ) : (
+                      " "
+                    )}
+                  </span>
                 </a>
-                <a className="button-link" href={classHref(item.id, "tuition")}>
-                  Học phí
-                </a>
-                <a className="button-link" href={learningHref(item.id, "exams")}>
-                  Đề kiểm tra
-                </a>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
       ) : (
         me.access.canRead && (
@@ -1001,8 +1018,9 @@ function AreaViews({
   classes: TeacherClass[];
 }) {
   const billing = route.name === "billing";
-  const all = billing ? "Công nợ mọi lớp" : "Tổng hợp tháng";
-  const one = billing ? "Học phí theo lớp" : "Báo cáo theo lớp";
+  // Plain words (round 3, Q8): no "công nợ". The one-class fee view holds the rate, QR and reserve settings.
+  const all = billing ? "Tất cả lớp" : "Tổng hợp tháng";
+  const one = billing ? "Từng lớp" : "Báo cáo theo lớp";
   if (classes.length === 0) return null;
   const chosen = route.classId ?? "";
   return (

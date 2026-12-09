@@ -59,10 +59,10 @@ async function openEditor(page: Page, classId: string) {
     (id) => (window.location.hash = `#/classes/${id}/sessions`),
     classId,
   );
-  await page
-    .getByRole("region", { name: "Lịch và điểm danh" })
-    .getByRole("button", { name: "Thiết lập lịch tuần" })
-    .click();
+  // Setting up the week is in the Lịch tab\'s "⋯" menu.
+  const workspace = page.getByRole("region", { name: "Lịch và điểm danh" });
+  await workspace.locator('summary[aria-label="Lịch tuần và tạo buổi"]').click();
+  await workspace.getByRole("button", { name: "Thiết lập lịch tuần" }).click();
 }
 
 // One row per weekday: ticking a day adds it, then its times are typed in the row.
@@ -107,9 +107,10 @@ test.describe("overlap between classes", () => {
     await page
       .getByRole("button", { name: "Lưu lịch tuần", exact: true })
       .click();
+    // Saved once the editor closes (the "⋯" menu stays on screen the whole time, so it cannot tell).
     await expect(
-      page.getByRole("button", { name: "Thiết lập lịch tuần" }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Lưu lịch tuần", exact: true }),
+    ).toHaveCount(0);
     const saved = await (
       await page.request.get(`/api/classes/${bId}/schedule`)
     ).json();

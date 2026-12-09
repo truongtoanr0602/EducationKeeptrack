@@ -40,9 +40,10 @@ export type Route =
   | { name: "admin-teachers"; teacherId?: string }
   | { name: "admin-settings" };
 
+// Lịch first: a class opens on its sessions, the daily task (design decisions 2026-12-09, round 3, Q20).
 export const sections: { id: Section; label: string; icon: string }[] = [
-  { id: "students", label: "Học sinh", icon: "◎" },
   { id: "sessions", label: "Lịch", icon: "▦" },
+  { id: "students", label: "Học sinh", icon: "◎" },
   { id: "learning", label: "Học tập", icon: "☷" },
 ];
 export const learningAreas: { id: LearningArea; label: string }[] = [
@@ -82,7 +83,7 @@ export function parse(hash: string): Route {
   const raw = hash.replace(/^#/, "");
   // Links from before screen navigation used "#<classId>".
   if (guid.test(raw))
-    return { name: "class", classId: raw, section: "students" };
+    return { name: "class", classId: raw, section: "sessions" };
   const [first, classId, section, tab, inner] = raw
     .replace(/^\//, "")
     .split("/");
@@ -134,7 +135,7 @@ export function parse(hash: string): Route {
     if (isArea(tab)) return learning(tab, isTab(inner) ? inner : undefined);
     return legacy(tab, inner) ?? learning("content");
   }
-  const known = sections.find((x) => x.id === section)?.id ?? "students";
+  const known = sections.find((x) => x.id === section)?.id ?? "sessions";
   return { name: "class", classId, section: known };
 }
 

@@ -105,7 +105,7 @@ test("Học phí, the receipt review and the payment sheet pass axe, 44px target
     expect(await noSideScroll(page), `list fits at ${width}px`).toBeTruthy();
     expect(await smallTargets(row), `list targets at ${width}px`).toEqual([]);
 
-    await row.getByRole("button", { name: "Ghi nhận đã thu" }).click();
+    await row.getByRole("button", { name: `Thu tiền ${studentName}` }).click();
     const receive = page.getByRole("dialog", { name: /^Nhận tiền học phí/ });
     await receive.getByLabel("Số tiền nhận (đồng)").fill("200000");
     expect(await smallTargets(receive), `form targets at ${width}px`).toEqual([]);
@@ -117,6 +117,7 @@ test("Học phí, the receipt review and the payment sheet pass axe, 44px target
     await page.keyboard.press("Escape");
     await expect(receive).toHaveCount(0);
 
+    await row.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
     await row.getByRole("button", { name: "Các lần thu" }).click();
     // The sheet keeps one dialog and retitles it per step.
     const sheet = page.getByRole("dialog");

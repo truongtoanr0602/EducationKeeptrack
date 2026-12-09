@@ -42,11 +42,13 @@ test("teacher finds a student across classes and opens their detail", async ({
       startDate: "2026-10-01",
     });
 
-  await page.evaluate(() => (window.location.hash = "#/classes"));
+  // Students are found with the quick search (the Lớp screen no longer lists every student).
   await page.reload();
-  const search = page.getByLabel("Tìm học sinh");
-  await search.fill(`đa lớp ${stamp}`);
-  await page.getByRole("link", { name: new RegExp(studentName) }).click();
+  await expect(page.getByRole("heading", { name: "Hôm nay" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const found = page.getByRole("dialog", { name: "Tìm nhanh" });
+  await found.getByRole("searchbox").fill(`đa lớp ${stamp}`);
+  await found.getByRole("link", { name: new RegExp(studentName) }).click();
 
   await expect(page.getByRole("heading", { name: studentName })).toBeVisible();
   await expect(page.getByLabel("Liên hệ")).toContainText("Cô Lan");

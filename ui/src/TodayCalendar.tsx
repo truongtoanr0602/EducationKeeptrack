@@ -236,10 +236,6 @@ export default function TodayCalendar({
           }}
         />
       )}
-      <p className="cal-legend">
-        ● đã có buổi · ◌ chưa tạo buổi · ■ chưa điểm danh hoặc quá hạn · bù: học
-        bù · chữ gạch: đã hủy. Màu chỉ để phân biệt lớp.
-      </p>
       {classes.size > 0 && (
         <p className="cal-classes">
           {[...classes].map(([id, name]) => (

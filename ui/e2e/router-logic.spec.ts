@@ -16,10 +16,10 @@ test.describe("routes (phase 4)", () => {
     expect(to("#/billing/classes/not-a-guid")).toBe("#/billing");
   });
 
-  test("the class keeps Học sinh, Lịch and Học tập", () => {
-    expect(to(`#${id}`)).toBe(`#/classes/${id}/students`);
-    expect(to(`#/classes/${id}/sessions`)).toBe(`#/classes/${id}/sessions`);
-    expect(to(`#/classes/${id}/unknown`)).toBe(`#/classes/${id}/students`);
+  test("the class keeps Lịch, Học sinh and Học tập, and opens on Lịch", () => {
+    expect(to(`#${id}`)).toBe(`#/classes/${id}/sessions`);
+    expect(to(`#/classes/${id}/students`)).toBe(`#/classes/${id}/students`);
+    expect(to(`#/classes/${id}/unknown`)).toBe(`#/classes/${id}/sessions`);
     expect(to(`#/classes/${id}/learning`)).toBe(`#/classes/${id}/learning/content`);
   });
 

@@ -114,9 +114,9 @@ test("the transfer popup writes the reminder, opens the parent's Zalo and record
   // The teacher can change the words; the edited text is what gets copied.
   await text.fill("Chào chị Lan, nhắc học phí của Bình: 700.000 đ.");
   const popup = page.waitForEvent("popup");
-  await reminder.getByRole("button", { name: "Mở chat Zalo 0901234567" }).click();
+  await reminder.getByRole("link", { name: "Mở chat Zalo 0901234567" }).click();
   expect((await popup).url()).toBe("https://zalo.me/0901234567");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
     "Chào chị Lan, nhắc học phí của Bình: 700.000 đ.",
   );
   await expect(reminder.getByRole("link", { name: "Tải ảnh QR" })).toHaveAttribute("download", "ma-qr-hoc-phi.png");

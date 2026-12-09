@@ -117,6 +117,8 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   const card = page.getByRole("listitem").filter({ hasText: studentName });
   // Download: the current export is chosen, the outdated one is skipped.
   const download = page.waitForEvent("download");
+  // Download, Zalo and preview sit in the row's "⋯" menu; the row itself has one button, Thu tiền.
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await card.getByRole("button", { name: "Tải báo cáo PDF" }).click();
   expect((await download).suggestedFilename()).toBe(
     `bao-cao-2026-10-${studentName.replace(/\s+/g, "-")}.pdf`,
@@ -125,22 +127,31 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   expect(calls).toContain("link fresh/download-link");
   expect(calls.some((c) => c.includes("old"))).toBe(false);
 
-  // Zalo: the PDF is downloaded and the chat of the parent's phone number opens in a new tab.
-  // Routed on the context: the new tab is not the page.
+  // Zalo: the PDF is downloaded first, and no tab opens while it is being made (it used to sit on about:blank).
+  // Then a real link opens the chat of the parent's phone number. Routed on the context: the new tab is not the page.
   await page
     .context()
     .route("https://zalo.me/**", (route) =>
       route.fulfill({ contentType: "text/html", body: "zalo" }),
     );
-  const zaloTab = page.waitForEvent("popup");
+  let early = false;
+  const onEarly = () => (early = true);
+  page.on("popup", onEarly);
   const zaloDownload = page.waitForEvent("download");
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await card.getByRole("button", { name: "Gửi qua Zalo" }).click();
   await zaloDownload;
-  const tab = await zaloTab;
-  await expect.poll(() => tab.url()).toBe("https://zalo.me/0901234567");
-  await expect(card.getByRole("status")).toContainText("Đính kèm file này");
+  await expect(card.getByRole("status")).toContainText("Mở Zalo của phụ huynh rồi đính kèm file vừa tải");
+  page.off("popup", onEarly);
+  expect(early).toBe(false);
+  const open = card.getByRole("link", { name: "Mở Zalo của phụ huynh" });
+  await expect(open).toHaveAttribute("href", "https://zalo.me/0901234567");
+  const zaloTab = page.waitForEvent("popup");
+  await open.click();
+  await expect.poll(async () => (await zaloTab).url()).toBe("https://zalo.me/0901234567");
 
   // The preview lives on the monthly report screen, reached from the row.
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await expect(
     card.getByRole("link", { name: "Xem trước PDF" }),
   ).toHaveAttribute(

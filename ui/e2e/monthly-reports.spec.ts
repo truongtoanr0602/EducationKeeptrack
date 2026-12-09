@@ -28,7 +28,7 @@ async function setup(page: Page, withFee = false) {
   }
   await page.goto(`/?reportClass=${classroom.id}&reportStudent=${student.id}&reportMonth=2026-10#/classes/${classroom.id}/reports`);
   const region = page.getByRole("region", { name: "Báo cáo PDF tháng", exact: true });
-  await expect(region.getByRole("button", { name: "Soạn nội dung báo cáo", exact: true })).toBeVisible();
+  await expect(region.getByLabel("Nhận xét báo cáo")).toBeVisible();
   return { region, classroom, student, write };
 }
 
@@ -38,14 +38,10 @@ test("teacher edits monthly draft, previews and downloads only selected student"
   const draft = await openReportDraft(region);
   await draft.getByLabel("Nhận xét báo cáo").fill(comment);
   await draft.getByLabel("Lộ trình báo cáo").fill("Luyện 10 bài toán");
-  // Closing keeps the typed text; until it is saved the preview stays disabled.
-  await page.keyboard.press("Escape");
-  await expect(draft).toHaveCount(0);
+  // Written in the report itself; until it is saved the preview stays disabled.
   await expect(region.getByRole("button", { name: "Xem trước báo cáo", exact: true })).toBeDisabled();
-  const again = await openReportDraft(region);
-  await expect(again.getByLabel("Nhận xét báo cáo")).toHaveValue(comment);
-  await again.getByRole("button", { name: "Lưu bản nháp báo cáo" }).click();
-  await expect(again).toHaveCount(0);
+  await draft.getByRole("button", { name: "Lưu bản nháp báo cáo" }).click();
+  await expect(region.getByRole("button", { name: "Xem trước báo cáo", exact: true })).toBeEnabled();
   const preview = await openReportPreview(region);
   const frame = page.frameLocator('iframe[title="Xem trước báo cáo tháng"]');
   await expect(frame.getByText(comment, { exact: true })).toBeVisible();
@@ -73,7 +69,7 @@ test("teacher edits monthly draft, previews and downloads only selected student"
   await page.goBack();
   await expect.poll(() => new URL(page.url()).hash).toBe(`#/classes/${classroom.id}/reports`);
   await page.reload();
-  await expect(region.getByRole("region", { name: "Nội dung báo cáo đã lưu" })).toContainText(comment);
+  await expect(region.getByLabel("Nhận xét báo cáo")).toHaveValue(comment);
   await expect(region.getByRole("group", { name: "Tháng báo cáo" })).toContainText("Tháng 10/2026");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });

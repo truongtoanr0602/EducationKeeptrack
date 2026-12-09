@@ -43,16 +43,11 @@ export async function openPaymentHistory(card: Locator): Promise<Locator> {
   return dialog;
 }
 
-// Monthly report: the draft form and the PDF preview each open in a dialog over the page.
+// Monthly report: the comment and roadmap are written in the report itself; the PDF preview opens in a dialog.
 export async function openReportDraft(region: Locator): Promise<Locator> {
-  await region
-    .getByRole("button", { name: "Soạn nội dung báo cáo", exact: true })
-    .click();
-  const dialog = region
-    .page()
-    .getByRole("dialog", { name: "Nội dung báo cáo" });
-  await dialog.waitFor();
-  return dialog;
+  const form = region.locator("form.report-draft");
+  await form.waitFor();
+  return form;
 }
 
 export async function openReportPreview(region: Locator): Promise<Locator> {

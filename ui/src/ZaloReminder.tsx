@@ -115,10 +115,12 @@ export function ZaloReminder({
     }
   }
 
-  async function openZalo() {
-    const copied = await copy(text);
-    window.open(`https://zalo.me/${phone}`, "_blank", "noopener");
-    if (copied) notify.success("Đã chép lời nhắc", { description: "Dán vào khung chat Zalo vừa mở." });
+  // Called from the link's click: the browser follows the link itself, so nothing waits on the clipboard first
+  // and no popup blocker steps in.
+  function copyForZalo() {
+    void copy(text).then((copied) => {
+      if (copied) notify.success("Đã chép lời nhắc", { description: "Dán vào khung chat Zalo vừa mở." });
+    });
   }
 
   return (
@@ -153,9 +155,15 @@ export function ZaloReminder({
           </button>
         )}
         {phone && (
-          <button type="button" className={canShare ? undefined : "primary"} disabled={!parent} onClick={() => void openZalo()}>
+          <a
+            className={canShare ? "button-link" : "button-link primary"}
+            href={`https://zalo.me/${phone}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={copyForZalo}
+          >
             Mở chat Zalo {phone}
-          </button>
+          </a>
         )}
         <button
           type="button"

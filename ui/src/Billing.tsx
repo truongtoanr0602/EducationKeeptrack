@@ -1,5 +1,8 @@
 import { MonthStepper } from "./ui/month-stepper";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { loadMonth } from "./reports-api";
+import { formatMonth } from "./format-date";
 import { useEffect, useState } from "react";
 import { api, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
@@ -8,7 +11,7 @@ import { useSwr } from "./swr";
 import { ReceiptForm } from "./ReceiptForm";
 import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
-import { classHref } from "./router";
+import { classHref, href } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
 import { Popup } from "./ui/popup";
 import { PaymentSheet } from "./PaymentSheet";
@@ -38,6 +41,11 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   // Students ticked for "Ghi nhận đã thu" in one go; kept as copies so paging does not drop them.
   const [picked, setPicked] = useState<Map<string, DebtItem>>(new Map());
   const [bulkOpen, setBulkOpen] = useState(false);
+  // Ticking several students is for "thu đủ nhiều em một lần"; the boxes only show after "Chọn nhiều".
+  const [choosing, setChoosing] = useState(false);
+  // The month in three plain numbers (round 3, Q2 and Q8): what the month's lessons cost, what came in, what is owed.
+  const { data: figures, reload: reloadFigures } = useSwr(`month:${month}`, () => loadMonth(month));
+  const monthMoney = figures?.[1];
   const toggle = (key: string, item: DebtItem) =>
     setPicked((current) => {
       const next = new Map(current);
@@ -47,6 +55,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     });
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<Record<string, string>>({});
+  // The parent's Zalo link, shown once the PDF is on the device: a real link the teacher clicks, so no tab is
+  // opened ahead of time and left blank while the PDF is being made.
+  const [zaloFor, setZaloFor] = useState<Record<string, string>>({});
   // The contact phone of a profile is the parent's number: it opens the right Zalo chat.
   const { data: students } = useSwr<Student[]>("students", () =>
     api<Student[]>("/students"),
@@ -54,10 +65,15 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const {
     data: view,
     error: failure,
-    reload: load,
+    reload: reloadDebts,
   } = useSwr<DebtsView>(`debts:${month}:${classId}:${page}:${show}`, () =>
     loadDebts(month, classId, page, PAGE_SIZE, show),
   );
+  // Money recorded here changes the figures on top as well as the list.
+  const load = () => {
+    void reloadFigures();
+    return reloadDebts();
+  };
   const error = failure
     ? failure instanceof Error
       ? failure.message
@@ -68,11 +84,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   }, [failure, denied]);
 
   async function prepare(item: DebtItem, key: string, zalo: boolean) {
-    setSharing(key);
+    setSharing(`${key}:${zalo ? "zalo" : "pdf"}`);
     setShareNote((n) => ({ ...n, [key]: "" }));
-    // A new tab can only be opened straight from the click, not after the PDF has been prepared.
-    const tab = zalo ? window.open("about:blank", "_blank") : null;
-    if (tab) tab.opener = null;
+    setZaloFor(({ [key]: _, ...rest }) => rest);
     try {
       const file = await monthlyReportFile(
         item.classId,
@@ -81,18 +95,18 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         item.name,
       );
       downloadFile(file);
-      if (tab)
-        tab.location.href = zaloUrl(
-          students?.find((s) => s.id === item.studentId)?.phone,
-        );
+      if (zalo)
+        setZaloFor((z) => ({
+          ...z,
+          [key]: zaloUrl(students?.find((s) => s.id === item.studentId)?.phone),
+        }));
       setShareNote((n) => ({
         ...n,
         [key]: zalo
-          ? "Đã tải PDF về máy. Đính kèm file này trong cuộc trò chuyện Zalo để gửi."
+          ? "Đã tải PDF về máy. Mở Zalo của phụ huynh rồi đính kèm file vừa tải."
           : "Đã tải PDF về máy.",
       }));
     } catch (e) {
-      tab?.close();
       setShareNote((n) => ({
         ...n,
         [key]: e instanceof Error ? e.message : "Không thể chuẩn bị báo cáo.",
@@ -109,7 +123,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
       <div className="page-heading compact">
         <div>
           <h1>Học phí</h1>
-          <p>Ai còn nợ, đã thu bao nhiêu lần, và sửa khoản thu nhập nhầm.</p>
         </div>
       </div>
       <div className="billing-filters">
@@ -123,6 +136,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             setPicked(new Map());
           }}
         />
+        {classes.length > 8 && (
         <label className="field">
           Lớp
           <select
@@ -140,7 +154,45 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             ))}
           </select>
         </label>
+        )}
       </div>
+      {monthMoney && (
+        <ul className="money-figures" aria-label={`Học phí tháng ${formatMonth(month)}`}>
+          <li>
+            <span>Tiền học tháng {formatMonth(month)}</span>
+            <strong>{money(monthMoney.feesVnd)}</strong>
+            <small>Số phải đóng cho các buổi trong tháng</small>
+          </li>
+          <li>
+            <span>Đã thu</span>
+            <strong className="is-in">{money(monthMoney.receivedVnd)}</strong>
+            <small>Tiền nhận trong tháng</small>
+          </li>
+          <li>
+            <span>Còn nợ</span>
+            <strong className="is-owed">{money(monthMoney.debtVnd)}</strong>
+            <small>Tất cả các tháng, đến hôm nay</small>
+          </li>
+        </ul>
+      )}
+      {classes.length > 1 && classes.length <= 8 && (
+        <div className="filter-chips class-chips" role="group" aria-label="Lớp">
+          {[{ id: "", name: "Tất cả lớp" }, ...classes].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="filter-chip"
+              aria-pressed={classId === c.id}
+              onClick={() => {
+                setClassId(c.id);
+                setPage(1);
+              }}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="filter-chips" role="group" aria-label="Hiển thị">
         {(
           [
@@ -170,10 +222,24 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
       {!view && !error && <Loading />}
       {view && (
         <>
-          <p className="billing-total" role="status">
-            Còn nợ <strong>{money(view.totalDebtVnd)}</strong> · {view.count}{" "}
-            học sinh{show === "all" ? " trong danh sách" : " còn nợ"}
-          </p>
+          <div className="billing-total-row">
+            <p className="billing-total" role="status">
+              Còn nợ <strong>{money(view.totalDebtVnd)}</strong> · {view.count}{" "}
+              học sinh{show === "all" ? " trong danh sách" : " còn nợ"}
+            </p>
+            {canWrite && view.items.some((x) => x.totalDebtVnd !== "0") && (
+              <button
+                type="button"
+                aria-pressed={choosing}
+                onClick={() => {
+                  if (choosing) setPicked(new Map());
+                  setChoosing(!choosing);
+                }}
+              >
+                {choosing ? "Xong chọn" : "Chọn nhiều"}
+              </button>
+            )}
+          </div>
           {warnings.length > 0 && (
             // One line however many classes are affected: a list of warnings pushed the students off the screen.
             <details className="notice billing-warnings">
@@ -246,7 +312,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               return (
                 <li key={key} className="billing-card">
                   <div className="billing-row">
-                    {canWrite && ready && !paid && (
+                    {choosing && canWrite && ready && !paid && (
                       <input
                         type="checkbox"
                         className="billing-pick"
@@ -255,25 +321,31 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                         onChange={() => toggle(key, item)}
                       />
                     )}
-                    <span className="billing-who">
+                    {/* The name opens the student page (round 3, Q7): contact, fees, reports of every class. */}
+                    <a className="billing-who" href={href({ name: "student", studentId: item.studentId })}>
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
-                    </span>
+                    </a>
                     <span className={paid ? "billing-debt is-paid" : "billing-debt"}>
                       {paid ? "Đã đủ" : money(item.totalDebtVnd)}
                     </span>
-                  </div>
-                  <div className="billing-actions">
                     {!paid && (
                       <button
                         aria-haspopup="dialog"
-                        className="primary"
+                        className="primary billing-pay"
                         disabled={!canWrite || !ready}
+                        aria-label={`Thu tiền ${item.name}`}
                         onClick={() => setReceiptFor(item)}
                       >
-                        Ghi nhận đã thu
+                        Thu tiền
                       </button>
                     )}
+                    {/* Everything else about this row, one tap away instead of five buttons on every row. */}
+                    <Menu
+                      label={`Thêm cho ${item.name}`}
+                      className="billing-more"
+                      trigger={<MoreHorizontal size={20} aria-hidden="true" />}
+                    >
                     <button
                       aria-haspopup="dialog"
                       onClick={() => setHistoryFor(item)}
@@ -284,13 +356,13 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       disabled={sharing !== null}
                       onClick={() => void prepare(item, key, false)}
                     >
-                      {sharing === key ? "Đang chuẩn bị…" : "Tải báo cáo PDF"}
+                      {sharing === `${key}:pdf` ? "Đang chuẩn bị PDF…" : "Tải báo cáo PDF"}
                     </button>
                     <button
                       disabled={sharing !== null}
                       onClick={() => void prepare(item, key, true)}
                     >
-                      Gửi qua Zalo
+                      {sharing === `${key}:zalo` ? "Đang chuẩn bị PDF…" : "Gửi qua Zalo"}
                     </button>
                     <a
                       className="button-link"
@@ -302,10 +374,21 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       className="button-link"
                       href={classHref(item.classId, "tuition")}
                     >
-                      Chi tiết
+                      Học phí cả lớp
                     </a>
+                    </Menu>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
+                  {zaloFor[key] && (
+                    <a
+                      className="button-link primary"
+                      href={zaloFor[key]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Mở Zalo của phụ huynh
+                    </a>
+                  )}
                 </li>
               );
             })}

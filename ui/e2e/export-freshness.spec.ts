@@ -27,7 +27,7 @@ test("teacher sees which saved PDFs are outdated, reads what changed and exports
   await heldSession(classroom.id, student.id, "2026-10-02");
   await page.goto(`/?reportClass=${classroom.id}&reportStudent=${student.id}&reportMonth=2026-10#/classes/${classroom.id}/reports`);
   const region = page.getByRole("region", { name: "Báo cáo PDF tháng", exact: true });
-  await expect(region.getByRole("button", { name: "Soạn nội dung báo cáo", exact: true })).toBeVisible();
+  await expect(region.getByLabel("Nhận xét báo cáo")).toBeVisible();
 
   const draft = await openReportDraft(region);
   await draft.getByLabel("Nhận xét báo cáo").fill("Bản đầu tiên");

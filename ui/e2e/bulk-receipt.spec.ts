@@ -81,6 +81,9 @@ async function report(page: Page, classId: string) {
 // are kept while the class filter changes.
 async function pick(page: Page, classId: string, names: string[]) {
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classId);
+  // The tick boxes show after "Chọn nhiều"; the mode (and the ticks) survive a change of class.
+  const mode = page.getByRole("button", { name: /^(Chọn nhiều|Xong chọn)$/ });
+  if ((await mode.textContent()) === "Chọn nhiều") await mode.click();
   for (const name of names)
     await page
       .getByRole("checkbox", { name: new RegExp(`^Chọn ${name}`) })

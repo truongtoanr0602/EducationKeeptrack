@@ -263,6 +263,12 @@ function SessionCard({
             {marked}/{item.students} đã điểm danh
           </span>
         </span>
+        {/* The one thing a teacher opens this screen for, as big as the card. */}
+        {!open && status !== "cancelled" && (
+          <span className="today-cta" aria-hidden="true">
+            {marked > 0 ? "Xem / sửa điểm danh" : "Điểm danh"}
+          </span>
+        )}
       </button>
       {open && (
         <div className="today-body">
@@ -422,26 +428,9 @@ export function Today({ me }: { me: Me }) {
           </button>
         )}
       </div>
-      <ToDo
-        me={me}
-        attention={attention}
-        onJump={(d) => setDate(d === now ? undefined : d)}
-      />
+      <SetupCard me={me} />
       <div className="today-layout">
-        <div>
-          <Suspense fallback={null}>
-            <TodayCalendar
-              selected={current ?? date ?? now}
-              today={now}
-              refreshKey={refreshKey}
-              canWrite={canWrite}
-              onCreated={() => void refresh()}
-              onSelect={(d) => setDate(d === now ? undefined : d)}
-              onAttention={setAttention}
-            />
-          </Suspense>
-        </div>
-        <aside aria-label="Buổi học của ngày đang chọn">
+        <aside className="today-main" aria-label="Buổi học của ngày đang chọn">
           {error && (
             <p role="alert" className="error">
               {error}
@@ -477,6 +466,23 @@ export function Today({ me }: { me: Me }) {
             </ul>
           )}
         </aside>
+        <div className="today-side">
+          <ToDo
+            attention={attention}
+            onJump={(d) => setDate(d === now ? undefined : d)}
+          />
+          <Suspense fallback={null}>
+            <TodayCalendar
+              selected={current ?? date ?? now}
+              today={now}
+              refreshKey={refreshKey}
+              canWrite={canWrite}
+              onCreated={() => void refresh()}
+              onSelect={(d) => setDate(d === now ? undefined : d)}
+              onAttention={setAttention}
+            />
+          </Suspense>
+        </div>
       </div>
     </>
   );
@@ -488,20 +494,23 @@ export function Today({ me }: { me: Me }) {
  * reads every class and would slow the landing screen down.
  */
 function ToDo({
-  me,
   attention,
   onJump,
 }: {
-  me: Me;
   attention: Attention | null;
   onJump: (date: string) => void;
 }) {
   const a = attention;
   const gaps = a && (a.missing > 0 || a.overdue > 0) && a.oldest;
+  const count = 2 + (gaps ? 1 : 0) + (a && a.unplanned > 0 ? 1 : 0);
+  // One line under the day's sessions; it opens by itself only when attendance is missing, the one item that is urgent.
   return (
     <section className="todo" aria-labelledby="todo-title">
-      <h2 id="todo-title">Việc cần làm</h2>
-      <SetupCard me={me} />
+      <details key={gaps ? "attn" : "calm"} open={!!gaps}>
+      <summary>
+        <h2 id="todo-title">Việc cần làm</h2>
+        <span className={gaps ? "todo-count attn" : "todo-count"}>{count}</span>
+      </summary>
       <ul className="todo-list">
         {gaps && (
           <li className="todo-item attn">
@@ -542,6 +551,7 @@ function ToDo({
           </a>
         </li>
       </ul>
+      </details>
     </section>
   );
 }

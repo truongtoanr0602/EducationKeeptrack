@@ -19,9 +19,12 @@ import {
   type DateRange,
 } from "./session-api";
 import { formatDate, formatMonth } from "./format-date";
+import { CalendarPlus } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { MonthStepper } from "./ui/month-stepper";
 
-function monthRange(): DateRange {
-  const date = today();
+/** The whole calendar month holding `date` (yyyy-MM-dd or yyyy-MM). */
+function monthRange(date = today()): DateRange {
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
   return {
@@ -29,6 +32,8 @@ function monthRange(): DateRange {
     to: `${date.slice(0, 7)}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`,
   };
 }
+// A phone shows the chosen session in a sheet over the list; a wide screen keeps list and session side by side.
+const narrow = () => window.matchMedia?.("(max-width: 1023px)").matches ?? false;
 const shortDays = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 export function Sessions({
@@ -53,6 +58,21 @@ export function Sessions({
   }, []);
   const [range, setRange] = useState(initialRange);
   const [appliedRange, setAppliedRange] = useState(initialRange);
+  const [phone, setPhone] = useState(narrow);
+  useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 1023px)");
+    if (!query) return;
+    const update = () => setPhone(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const month = appliedRange.from.slice(0, 7);
+  const showMonth = (value: string) => {
+    const next = monthRange(value);
+    setRange(next);
+    setSelectedId(null);
+    void load(next);
+  };
   const [schedule, setSchedule] = useState<WeeklySchedule>({
     version: 0,
     effectiveFrom: null,
@@ -181,22 +201,44 @@ export function Sessions({
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading section-actions">
-          <h2 className="sr-only">Lịch và điểm danh</h2>
-          <div className="roster-actions">
+        <h2 className="sr-only">Lịch và điểm danh</h2>
+        {/* The month and its sessions first; setting up the week and one-off sessions are occasional, so they sit
+            in the "⋯" menu (design decisions 2026-12-09, round 3, Q6). */}
+        <div className="sessions-bar">
+          <MonthStepper
+            label="Tháng xem buổi"
+            value={month}
+            disabled={loading || busy}
+            onChange={showMonth}
+          />
+          <Menu
+            label="Lịch tuần và tạo buổi"
+            className="sessions-more"
+            // Not a second "⋯": the class header already has one for the class itself.
+            trigger={<CalendarPlus size={22} aria-hidden="true" />}
+          >
             <button
+              type="button"
               disabled={!access.canWrite || !!form || loading}
               onClick={() => setForm({ kind: "schedule" })}
             >
               Thiết lập lịch tuần
             </button>
             <button
+              type="button"
               disabled={!access.canWrite || !!form}
               onClick={() => setForm({ kind: "session" })}
             >
               Tạo buổi riêng / học bù
             </button>
-          </div>
+            <button
+              type="button"
+              disabled={!access.canWrite || loading || busy || !schedule.version}
+              onClick={() => void generate()}
+            >
+              Tạo buổi theo lịch tháng này
+            </button>
+          </Menu>
         </div>
         {!access.canWrite && (
           <p className="notice">
@@ -204,7 +246,7 @@ export function Sessions({
             nhập chưa lưu vẫn được giữ.
           </p>
         )}
-        <ul aria-label="Lịch tuần đã lưu">
+        <ul className="schedule-inline" aria-label="Lịch tuần đã lưu">
           {schedule.slots.map((slot, index) => (
             <li key={index}>
               {weekDays[slot.dayOfWeek]} · {slot.startTime.slice(0, 5)}–
@@ -212,12 +254,7 @@ export function Sessions({
             </li>
           ))}
         </ul>
-        {schedule.effectiveFrom && (
-          <p>
-            Áp dụng từ {formatDate(schedule.effectiveFrom)}. Buổi đã tạo
-            trước đó giữ nguyên khi đổi lịch.
-          </p>
-        )}
+
         {form && (
           <Popup
             open
@@ -268,57 +305,20 @@ export function Sessions({
             )}
           </Popup>
         )}
-        <div className="session-range">
-          <label>
-            Xem từ ngày
-            <input
-              type="date"
-              value={range.from}
-              disabled={busy}
-              onChange={(e) => setRange({ ...range, from: e.target.value })}
-            />
-          </label>
-          <label>
-            Xem đến ngày
-            <input
-              type="date"
-              value={range.to}
-              disabled={busy}
-              onChange={(e) => setRange({ ...range, to: e.target.value })}
-            />
-          </label>
-          <button
-            disabled={loading || busy}
-            onClick={() => {
-              setSelectedId(null);
-              void load(range);
-            }}
-          >
-            Xem buổi
-          </button>
-          <button
-            className="primary"
-            disabled={!access.canWrite || loading || busy || !schedule.version}
-            onClick={() => void generate()}
-          >
-            {busy ? "Đang tạo buổi…" : "Tạo buổi theo lịch"}
-          </button>
-        </div>
         {error && (
           <p role="alert" className="error">
             {error}
           </p>
         )}
         {loading && <p role="status">Đang tải lịch và buổi…</p>}
+        {busy && <p role="status">Đang tạo buổi…</p>}
+        {/* Only when something is missing: an all-clear note is noise on a phone. */}
+        {missing.length > 0 && (
         <aside
           className="missing-attendance"
           aria-label="Nhắc điểm danh trước tổng kết"
         >
-          <p>
-            {missing.length
-              ? `Còn ${missing.length} lượt chưa điểm danh trước tổng kết.`
-              : "Không còn điểm danh thiếu ở các buổi đã diễn ra."}
-          </p>
+          <p>Còn {missing.length} lượt chưa điểm danh trước tổng kết.</p>
           <ul>
             {missing.map((m) => (
               <li key={`${m.sessionId}-${m.studentId}`}>
@@ -330,6 +330,7 @@ export function Sessions({
             ))}
           </ul>
         </aside>
+        )}
         <div className="sessions-split">
           <div className="sessions-pane">
             <ul className="session-list" aria-label="Buổi học đã lưu">
@@ -369,7 +370,7 @@ export function Sessions({
             </ul>
             {!loading && !error && sessions.length === 0 && (
               <div className="empty">
-                <p>Chưa có buổi trong khoảng ngày đã chọn.</p>
+                <p>Chưa có buổi trong tháng {formatMonth(month)}.</p>
                 {access.canWrite && !schedule.slots.length && (
                   <button
                     className="primary"
@@ -379,16 +380,50 @@ export function Sessions({
                     Đặt lịch tuần cho lớp
                   </button>
                 )}
+                {access.canWrite && schedule.slots.length > 0 && (
+                  <button
+                    className="primary"
+                    disabled={!!form || busy}
+                    onClick={() => void generate()}
+                  >
+                    Tạo buổi theo lịch tháng này
+                  </button>
+                )}
               </div>
             )}
           </div>
           <div className="sessions-pane sessions-detail">
-            {!selected && sessions.length > 0 && (
+            {!selected && sessions.length > 0 && !phone && (
               <p className="sessions-hint">
-                Chọn một buổi ở bên trái để đổi trạng thái và điểm danh.
+                Chọn một buổi để đổi trạng thái và điểm danh.
               </p>
             )}
-            {selected && (
+            {selected && !phone && detail(selected)}
+          </div>
+        </div>
+        {selected && phone && (
+          <Popup
+            open
+            variant="side"
+            title={`${sessionLabel(selected)}${selected.kind === "makeup" ? " · Học bù" : ""}`}
+            onOpenChange={(next) => {
+              if (!next) setSelectedId(null);
+            }}
+          >
+            {detail(selected)}
+          </Popup>
+        )}
+      </div>
+      {!access.canRead && !sessionExpired && (
+        <p role="alert" className="error">
+          Tài khoản hiện không được truy cập lịch và điểm danh.
+        </p>
+      )}
+    </section>
+  );
+
+  function detail(selected: ClassSession) {
+    return (
               <section className="selected-session">
                 <h3>
                   {sessionLabel(selected)}
@@ -408,9 +443,11 @@ export function Sessions({
                 {selected.status === "cancelled" && (
                   <button
                     disabled={!access.canWrite || !!form}
-                    onClick={() =>
-                      setForm({ kind: "session", source: selected })
-                    }
+                    onClick={() => {
+                      // On a phone the session sheet makes way for the make-up form.
+                      if (phone) setSelectedId(null);
+                      setForm({ kind: "session", source: selected });
+                    }}
                   >
                     Tạo học bù cho buổi này
                   </button>
@@ -427,15 +464,6 @@ export function Sessions({
                   onDenied={denied}
                 />
               </section>
-            )}
-          </div>
-        </div>
-      </div>
-      {!access.canRead && !sessionExpired && (
-        <p role="alert" className="error">
-          Tài khoản hiện không được truy cập lịch và điểm danh.
-        </p>
-      )}
-    </section>
-  );
+    );
+  }
 }

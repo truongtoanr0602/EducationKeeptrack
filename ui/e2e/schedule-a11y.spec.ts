@@ -53,10 +53,10 @@ test("the schedule editor passes axe, 44px targets and fits every width, with th
   // The popup is a dialog from 768px and a bottom drawer below, so it is opened afresh at each width.
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page
-      .getByRole("region", { name: "Lịch và điểm danh" })
-      .getByRole("button", { name: "Thiết lập lịch tuần" })
-      .click();
+    // Setting up the week is in the Lịch tab\'s "⋯" menu.
+    const workspace = page.getByRole("region", { name: "Lịch và điểm danh" });
+    await workspace.locator('summary[aria-label="Lịch tuần và tạo buổi"]').click();
+    await workspace.getByRole("button", { name: "Thiết lập lịch tuần" }).click();
     for (const day of ["Thứ Hai", "Thứ Năm"])
       await dialog
         .getByRole("group", { name: day, exact: true })

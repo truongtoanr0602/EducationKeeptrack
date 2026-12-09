@@ -62,10 +62,6 @@ export function ReportDraftForm({
     >
       <fieldset disabled={disabled || aiBusy}>
         <legend>Nội dung báo cáo</legend>
-        <p>
-          Các tên và liên hệ bên dưới chỉ thay đổi cách hiển thị trên báo cáo.
-          Học phí lấy từ dữ liệu đã đối chiếu.
-        </p>
 
         {path && (
           <div
@@ -84,7 +80,7 @@ export function ReportDraftForm({
                 alignItems: "center",
               }}
             >
-              <span style={{ fontWeight: 600, color: "#1a73e8" }}>
+              <span style={{ fontWeight: 600, color: "var(--color-primary)" }}>
                 <Sparkles size={18} aria-hidden="true" /> Soạn nhận xét bằng AI
               </span>
               <button
@@ -115,6 +111,27 @@ export function ReportDraftForm({
           </div>
         )}
 
+        <label>
+          Nhận xét báo cáo
+          <textarea
+            rows={5}
+            maxLength={10000}
+            value={draft.comment}
+            onChange={(e) => onChange({ ...draft, comment: e.target.value })}
+          />
+        </label>
+        <label>
+          Lộ trình báo cáo
+          <textarea
+            rows={5}
+            maxLength={10000}
+            value={draft.roadmap}
+            onChange={(e) => onChange({ ...draft, roadmap: e.target.value })}
+          />
+        </label>
+        {/* How the student and parent are named on the PDF: rarely changed, so folded away. */}
+        <details className="report-extra">
+          <summary>Tên, liên hệ và biểu tượng trên báo cáo</summary>
         <label>
           Tên hiển thị trên báo cáo
           <input
@@ -147,24 +164,6 @@ export function ReportDraftForm({
           />
         </label>
         <label>
-          Nhận xét báo cáo
-          <textarea
-            rows={5}
-            maxLength={10000}
-            value={draft.comment}
-            onChange={(e) => onChange({ ...draft, comment: e.target.value })}
-          />
-        </label>
-        <label>
-          Lộ trình báo cáo
-          <textarea
-            rows={5}
-            maxLength={10000}
-            value={draft.roadmap}
-            onChange={(e) => onChange({ ...draft, roadmap: e.target.value })}
-          />
-        </label>
-        <label>
           Biểu tượng báo cáo
           <select
             value={draft.emoji}
@@ -176,6 +175,7 @@ export function ReportDraftForm({
             <option value="📘">📘 Sách</option>
           </select>
         </label>
+        </details>
         <button disabled={!dirty} type="submit">
           Lưu bản nháp báo cáo
         </button>

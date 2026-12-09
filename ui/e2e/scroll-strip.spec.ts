@@ -31,15 +31,22 @@ test("the current tab is in view and hidden tabs are hinted at", async ({
   expect(created.ok()).toBeTruthy();
   const id = (await created.json()).id as string;
 
-  // Three class sections (ADR 0009) fit a 390px screen: nothing is hidden, so no edge is hinted at.
+  // Four class tabs (Lịch, Học sinh, Học tập, Báo cáo): the current one is in view, and an edge is hinted only
+  // on the side where a tab is hidden.
   await page.goto(`/#/classes/${id}/learning/progress/competency`);
   await page.reload();
   const sections = page.locator(".section-tabs");
   const learning = sections.locator('[aria-current="page"]');
   await expect(learning).toHaveText(/Học tập/);
   await expect.poll(() => fullyInside(learning, sections)).toBe(true);
-  await expect(sections).not.toHaveAttribute("data-more-start", "");
-  await expect(sections).not.toHaveAttribute("data-more-end", "");
+  const hidden = await sections.evaluate((e) => ({
+    start: e.scrollLeft > 1,
+    end: e.scrollLeft + e.clientWidth < e.scrollWidth - 1,
+  }));
+  if (hidden.start) await expect(sections).toHaveAttribute("data-more-start", "");
+  else await expect(sections).not.toHaveAttribute("data-more-start", "");
+  if (hidden.end) await expect(sections).toHaveAttribute("data-more-end", "");
+  else await expect(sections).not.toHaveAttribute("data-more-end", "");
 
   // The area's tabs: the current one is in view; an edge hides more tabs only when the strip overflows.
   const subTabs = page.getByRole("navigation", { name: "Mục Tiến bộ" });
