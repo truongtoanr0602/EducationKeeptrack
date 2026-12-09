@@ -43,6 +43,8 @@ export type PopupProps = {
   suspended?: boolean;
   footer?: ReactNode;
   children: ReactNode;
+  /** Ask before a reload or tab close drops typed input (default). Off for a search box, where nothing is lost. */
+  guard?: boolean;
 };
 
 const overlay = "popup-overlay fixed inset-0 z-[60] bg-slate-900/45";
@@ -60,6 +62,7 @@ export function Popup({
   suspended = false,
   footer,
   children,
+  guard = true,
 }: PopupProps) {
   const desktop = useDesktop();
   const hidden = suspended ? { display: "none" } : undefined;
@@ -70,14 +73,14 @@ export function Popup({
     if (!open) setDirty(false);
   }, [open]);
   useEffect(() => {
-    if (!open || !dirty) return;
+    if (!open || !dirty || !guard) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [open, dirty]);
+  }, [open, dirty, guard]);
   const body = (
     <>
       {description && <p className={descriptionClass}>{description}</p>}

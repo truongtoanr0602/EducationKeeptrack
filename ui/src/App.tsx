@@ -9,7 +9,9 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
-import { LogOut, Plus } from "lucide-react";
+import { LogOut, Plus, Search } from "lucide-react";
+import { QuickSearch } from "./QuickSearch";
+import { matches } from "./text-search";
 import { QuickActions } from "./QuickActions";
 import type { CreateClassDraft } from "./CreateClass";
 import { Login } from "./Login";
@@ -110,6 +112,7 @@ export function App() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [resume, setResume] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [screen, setScreen] = useState<"login" | "register" | "forgot">(
     "login",
   );
@@ -158,6 +161,18 @@ export function App() {
     }
     const timer = window.setTimeout(warm, 2000);
     return () => window.clearTimeout(timer);
+  }, [me]);
+  // Ctrl+K (⌘K on a Mac) opens the quick search from anywhere in the teacher workspace.
+  useEffect(() => {
+    if (!me || me.role === "Admin") return;
+    const open = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", open);
+    return () => window.removeEventListener("keydown", open);
   }, [me]);
   // A user input, rather than a timer/poll, renews idle activity at most once/minute.
   useEffect(() => {
@@ -478,6 +493,19 @@ export function App() {
               </>
             )}
           </nav>
+          <button
+            type="button"
+            className="search-top"
+            aria-label="Tìm nhanh học sinh hoặc lớp"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search size={20} aria-hidden="true" />
+            <span className="search-top-text">Tìm học sinh, lớp…</span>
+            <kbd className="search-top-kbd" aria-hidden="true">
+              Ctrl K
+            </kbd>
+          </button>
           {me.access.canWrite && (
             <button
               type="button"
@@ -637,6 +665,7 @@ export function App() {
           <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
         </button>
       )}
+      <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} classes={classes} />
       <QuickActions
         open={quickOpen}
         onOpenChange={setQuickOpen}
@@ -734,12 +763,11 @@ function ClassesScreen({
   onCreate: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const q = query.trim().toLocaleLowerCase("vi");
+  const q = query.trim();
   const shown = classes.filter(
     (item) =>
       !q ||
-      item.name.toLocaleLowerCase("vi").includes(q) ||
-      item.subject.toLocaleLowerCase("vi").includes(q),
+      matches(q, item.name, item.subject),
   );
   return (
     <>
