@@ -117,6 +117,8 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   const card = page.getByRole("listitem").filter({ hasText: studentName });
   // Download: the current export is chosen, the outdated one is skipped.
   const download = page.waitForEvent("download");
+  // Download, Zalo and preview sit in the row's "⋯" menu; the row itself has one button, Thu tiền.
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await card.getByRole("button", { name: "Tải báo cáo PDF" }).click();
   expect((await download).suggestedFilename()).toBe(
     `bao-cao-2026-10-${studentName.replace(/\s+/g, "-")}.pdf`,
@@ -136,6 +138,7 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   const onEarly = () => (early = true);
   page.on("popup", onEarly);
   const zaloDownload = page.waitForEvent("download");
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await card.getByRole("button", { name: "Gửi qua Zalo" }).click();
   await zaloDownload;
   await expect(card.getByRole("status")).toContainText("Mở Zalo của phụ huynh rồi đính kèm file vừa tải");
@@ -148,6 +151,7 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   await expect.poll(async () => (await zaloTab).url()).toBe("https://zalo.me/0901234567");
 
   // The preview lives on the monthly report screen, reached from the row.
+  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await expect(
     card.getByRole("link", { name: "Xem trước PDF" }),
   ).toHaveAttribute(

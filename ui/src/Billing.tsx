@@ -1,5 +1,8 @@
 import { MonthStepper } from "./ui/month-stepper";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { loadMonth } from "./reports-api";
+import { formatMonth } from "./format-date";
 import { useEffect, useState } from "react";
 import { api, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
@@ -38,6 +41,11 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   // Students ticked for "Ghi nhận đã thu" in one go; kept as copies so paging does not drop them.
   const [picked, setPicked] = useState<Map<string, DebtItem>>(new Map());
   const [bulkOpen, setBulkOpen] = useState(false);
+  // Ticking several students is for "thu đủ nhiều em một lần"; the boxes only show after "Chọn nhiều".
+  const [choosing, setChoosing] = useState(false);
+  // The month in three plain numbers (round 3, Q2 and Q8): what the month's lessons cost, what came in, what is owed.
+  const { data: figures, reload: reloadFigures } = useSwr(`month:${month}`, () => loadMonth(month));
+  const monthMoney = figures?.[1];
   const toggle = (key: string, item: DebtItem) =>
     setPicked((current) => {
       const next = new Map(current);
@@ -57,10 +65,15 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   const {
     data: view,
     error: failure,
-    reload: load,
+    reload: reloadDebts,
   } = useSwr<DebtsView>(`debts:${month}:${classId}:${page}:${show}`, () =>
     loadDebts(month, classId, page, PAGE_SIZE, show),
   );
+  // Money recorded here changes the figures on top as well as the list.
+  const load = () => {
+    void reloadFigures();
+    return reloadDebts();
+  };
   const error = failure
     ? failure instanceof Error
       ? failure.message
@@ -110,7 +123,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
       <div className="page-heading compact">
         <div>
           <h1>Học phí</h1>
-          <p>Ai còn nợ, đã thu bao nhiêu lần, và sửa khoản thu nhập nhầm.</p>
         </div>
       </div>
       <div className="billing-filters">
@@ -124,6 +136,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             setPicked(new Map());
           }}
         />
+        {classes.length > 8 && (
         <label className="field">
           Lớp
           <select
@@ -141,7 +154,45 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
             ))}
           </select>
         </label>
+        )}
       </div>
+      {monthMoney && (
+        <ul className="money-figures" aria-label={`Học phí tháng ${formatMonth(month)}`}>
+          <li>
+            <span>Tiền học tháng {formatMonth(month)}</span>
+            <strong>{money(monthMoney.feesVnd)}</strong>
+            <small>Số phải đóng cho các buổi trong tháng</small>
+          </li>
+          <li>
+            <span>Đã thu</span>
+            <strong className="is-in">{money(monthMoney.receivedVnd)}</strong>
+            <small>Tiền nhận trong tháng</small>
+          </li>
+          <li>
+            <span>Còn nợ</span>
+            <strong className="is-owed">{money(monthMoney.debtVnd)}</strong>
+            <small>Tất cả các tháng, đến hôm nay</small>
+          </li>
+        </ul>
+      )}
+      {classes.length > 1 && classes.length <= 8 && (
+        <div className="filter-chips class-chips" role="group" aria-label="Lớp">
+          {[{ id: "", name: "Tất cả lớp" }, ...classes].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="filter-chip"
+              aria-pressed={classId === c.id}
+              onClick={() => {
+                setClassId(c.id);
+                setPage(1);
+              }}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="filter-chips" role="group" aria-label="Hiển thị">
         {(
           [
@@ -171,10 +222,24 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
       {!view && !error && <Loading />}
       {view && (
         <>
-          <p className="billing-total" role="status">
-            Còn nợ <strong>{money(view.totalDebtVnd)}</strong> · {view.count}{" "}
-            học sinh{show === "all" ? " trong danh sách" : " còn nợ"}
-          </p>
+          <div className="billing-total-row">
+            <p className="billing-total" role="status">
+              Còn nợ <strong>{money(view.totalDebtVnd)}</strong> · {view.count}{" "}
+              học sinh{show === "all" ? " trong danh sách" : " còn nợ"}
+            </p>
+            {canWrite && view.items.some((x) => x.totalDebtVnd !== "0") && (
+              <button
+                type="button"
+                aria-pressed={choosing}
+                onClick={() => {
+                  if (choosing) setPicked(new Map());
+                  setChoosing(!choosing);
+                }}
+              >
+                {choosing ? "Xong chọn" : "Chọn nhiều"}
+              </button>
+            )}
+          </div>
           {warnings.length > 0 && (
             // One line however many classes are affected: a list of warnings pushed the students off the screen.
             <details className="notice billing-warnings">
@@ -247,7 +312,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               return (
                 <li key={key} className="billing-card">
                   <div className="billing-row">
-                    {canWrite && ready && !paid && (
+                    {choosing && canWrite && ready && !paid && (
                       <input
                         type="checkbox"
                         className="billing-pick"
@@ -256,25 +321,34 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                         onChange={() => toggle(key, item)}
                       />
                     )}
-                    <span className="billing-who">
+                    {/* The name opens the student's own fee page: payments, reminders, reserve, fee detail. */}
+                    <a
+                      className="billing-who"
+                      href={`${location.pathname}?tuitionStudent=${item.studentId}${classHref(item.classId, "tuition")}`}
+                    >
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
-                    </span>
+                    </a>
                     <span className={paid ? "billing-debt is-paid" : "billing-debt"}>
                       {paid ? "Đã đủ" : money(item.totalDebtVnd)}
                     </span>
-                  </div>
-                  <div className="billing-actions">
                     {!paid && (
                       <button
                         aria-haspopup="dialog"
-                        className="primary"
+                        className="primary billing-pay"
                         disabled={!canWrite || !ready}
+                        aria-label={`Thu tiền ${item.name}`}
                         onClick={() => setReceiptFor(item)}
                       >
-                        Ghi nhận đã thu
+                        Thu tiền
                       </button>
                     )}
+                    {/* Everything else about this row, one tap away instead of five buttons on every row. */}
+                    <Menu
+                      label={`Thêm cho ${item.name}`}
+                      className="billing-more"
+                      trigger={<MoreHorizontal size={20} aria-hidden="true" />}
+                    >
                     <button
                       aria-haspopup="dialog"
                       onClick={() => setHistoryFor(item)}
@@ -303,8 +377,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       className="button-link"
                       href={classHref(item.classId, "tuition")}
                     >
-                      Chi tiết
+                      Học phí cả lớp
                     </a>
+                    </Menu>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
                   {zaloFor[key] && (

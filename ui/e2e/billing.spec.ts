@@ -77,7 +77,7 @@ test("teacher sees debts across classes, records a partial receipt and the debt 
   await expect(card).toContainText(className);
   await expect(card).toContainText("500.000");
 
-  await card.getByRole("button", { name: "Ghi nhận đã thu" }).click();
+  await card.getByRole("button", { name: `Thu tiền ${studentName}` }).click();
   // The receipt form opens in a dialog over the list.
   const dialog = page.getByRole("dialog", { name: /^Nhận tiền học phí/ });
   const form = dialog.getByRole("form", { name: "Ghi nhận tiền" });
