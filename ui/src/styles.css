@@ -1552,3 +1552,18 @@
   .attendance-board .attendance-actions .primary { min-height: 48px; }
   .attendance-hint { color: var(--color-muted-foreground); font-size: 0.9rem; }
 }
+
+@layer components {
+  .report-autosave { min-height: 1.4em; margin: 4px 0; color: var(--color-muted-foreground); font-size: 0.9rem; }
+}
+
+@layer components {
+  .report-progress { margin: 8px 0 12px; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+  .report-progress > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
+  .report-progress ul { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 4px; }
+  .report-progress button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+  .report-progress button[aria-current] { border-color: var(--color-primary); }
+  .report-state { font-size: 0.85rem; padding: 2px 8px; border-radius: 999px; background: var(--color-muted); color: var(--color-muted-foreground); white-space: nowrap; }
+  .report-state.written { background: #e0ecff; color: #1e3a8a; }
+  .report-state.exported { background: #dcfce7; color: var(--color-success-fg); }
+}

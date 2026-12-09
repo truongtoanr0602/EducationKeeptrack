@@ -19,7 +19,7 @@ import {
   type DateRange,
 } from "./session-api";
 import { formatDate, formatMonth } from "./format-date";
-import { MoreHorizontal } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { Menu } from "./ui/menu";
 import { MonthStepper } from "./ui/month-stepper";
 
@@ -214,7 +214,8 @@ export function Sessions({
           <Menu
             label="Lịch tuần và tạo buổi"
             className="sessions-more"
-            trigger={<MoreHorizontal size={22} aria-hidden="true" />}
+            // Not a second "⋯": the class header already has one for the class itself.
+            trigger={<CalendarPlus size={22} aria-hidden="true" />}
           >
             <button
               type="button"
