@@ -835,3 +835,13 @@
     gap: 8px;
   }
 }
+
+/* Phase 5: a restored form draft. */
+@layer components {
+  .draft-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}

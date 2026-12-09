@@ -7,6 +7,7 @@ import {
   useFieldErrors,
   type FieldErrors,
 } from "./ui/field-errors";
+import { DraftNotice, useDraft } from "./ui/draft";
 
 export function SessionForm({
   classId,
@@ -36,6 +37,26 @@ export function SessionForm({
   );
   const [kind, setKind] = useState(source ? "makeup" : "regular");
   const [replacesSessionId, setSource] = useState(source?.id ?? "");
+  // The typed date and times survive a reload (MASTER §8).
+  const [initial] = useState(() => ({
+    date: today(),
+    startTime: source?.startTime.slice(0, 5) ?? "18:00",
+    endTime: source?.endTime.slice(0, 5) ?? "19:30",
+    kind: source ? "makeup" : "regular",
+    replacesSessionId: source?.id ?? "",
+  }));
+  const kept = useDraft(
+    `session.${classId}${source ? `:${source.id}` : ""}`,
+    { date, startTime, endTime, kind, replacesSessionId },
+    (v) => {
+      setDate(v.date);
+      setStartTime(v.startTime);
+      setEndTime(v.endTime);
+      setKind(v.kind);
+      setSource(v.replacesSessionId);
+    },
+    initial,
+  );
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     onLockChange?.(busy);
@@ -69,6 +90,7 @@ export function SessionForm({
         replacesSessionId:
           kind === "makeup" && replacesSessionId ? replacesSessionId : null,
       });
+      kept.clear();
       onSaved();
     } catch (e) {
       fields.show(
@@ -90,6 +112,7 @@ export function SessionForm({
   return (
     <form className="roster-form" onSubmit={submit} noValidate aria-busy={busy}>
       <h3>Tạo buổi riêng / học bù</h3>
+      {kept.restored && <DraftNotice onDiscard={kept.discard} />}
       <div className="field">
         <label htmlFor="session-date">Ngày buổi học</label>
         <input
@@ -164,7 +187,15 @@ export function SessionForm({
         </p>
       )}
       <div className="roster-actions">
-        <button type="button" disabled={busy} onClick={onCancel}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            // "Hủy" means the input is not wanted; closing the popup any other way keeps the draft.
+            kept.clear();
+            onCancel();
+          }}
+        >
           Hủy tạo buổi
         </button>
         <button className="primary" disabled={busy || !canWrite}>

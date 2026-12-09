@@ -12,6 +12,7 @@ import { NavIcon } from "./ui/icons";
 import { LogOut, Plus, Search } from "lucide-react";
 import { QuickSearch } from "./QuickSearch";
 import { matches } from "./text-search";
+import { clearDrafts, setDraftOwner } from "./ui/draft";
 import { QuickActions } from "./QuickActions";
 import type { CreateClassDraft } from "./CreateClass";
 import { Login } from "./Login";
@@ -162,6 +163,10 @@ export function App() {
     const timer = window.setTimeout(warm, 2000);
     return () => window.clearTimeout(timer);
   }, [me]);
+  // Drafts of popup forms are kept per signed-in teacher.
+  useEffect(() => {
+    setDraftOwner(me?.email ?? null);
+  }, [me?.email]);
   // Ctrl+K (⌘K on a Mac) opens the quick search from anywhere in the teacher workspace.
   useEffect(() => {
     if (!me || me.role === "Admin") return;
@@ -300,6 +305,8 @@ export function App() {
     setError("");
     try {
       await api("/auth/logout", "POST");
+      // Typed drafts hold student names and phone numbers: an explicit sign-out removes them from this device.
+      if (me) clearDrafts(me.email);
       setMe(null);
       setClasses([]);
       setDraft(emptyDraft);
