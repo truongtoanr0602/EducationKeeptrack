@@ -27,7 +27,7 @@ test.describe("quick search", () => {
 
     // The keyboard shortcut on a desktop; the top-bar button on a phone.
     if (testInfo.project.name === "desktop") await page.keyboard.press("Control+k");
-    else await page.getByRole("button", { name: "Tìm nhanh học sinh hoặc lớp" }).click();
+    else await page.getByRole("button", { name: "Tìm học sinh, lớp" }).click();
     const dialog = page.getByRole("dialog", { name: "Tìm nhanh" });
     const box = dialog.getByRole("searchbox");
     await expect(box).toBeFocused();

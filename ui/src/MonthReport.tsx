@@ -94,13 +94,30 @@ export function MonthReport({
               <small>Tất cả các kỳ, tính đến hôm nay</small>
             </li>
           </ul>
-          {warnings.map((c) => (
-            <p key={c.classId} className="notice">
-              {c.className}: {notReady[c.status] ?? c.status}. Số liệu có thể
-              chưa đầy đủ; mở{" "}
-              <a href={classHref(c.classId, "tuition")}>chi tiết học phí</a>.
-            </p>
-          ))}
+          {warnings.length > 0 && (
+            // One notice, not one paragraph per class: an account with many classes got a wall of warnings.
+            <div className="notice report-warnings" role="note">
+              <p>
+                Số liệu học phí của {warnings.length} lớp có thể chưa đầy đủ.
+              </p>
+              <details>
+                <summary>Xem các lớp và mở học phí từng lớp</summary>
+                <ul>
+                  {warnings.map((c) => (
+                    <li key={c.classId}>
+                      <a href={classHref(c.classId, "tuition")}>
+                        {c.className}
+                      </a>
+                      <span className="muted">
+                        {" "}
+                        · {notReady[c.status] ?? c.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
         </>
       )}
       <h2 className="report-sub">Báo cáo PDF gửi phụ huynh</h2>

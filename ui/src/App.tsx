@@ -503,12 +503,12 @@ export function App() {
           <button
             type="button"
             className="search-top"
-            aria-label="Tìm nhanh học sinh hoặc lớp"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={() => setSearchOpen(true)}
           >
             <Search size={20} aria-hidden="true" />
-            <span className="search-top-text">Tìm học sinh, lớp…</span>
+            {/* The visible text is the button's name; below 1024px it is only hidden from view (WCAG 2.5.3). */}
+            <span className="search-top-text">Tìm học sinh, lớp</span>
             <kbd className="search-top-kbd" aria-hidden="true">
               Ctrl K
             </kbd>

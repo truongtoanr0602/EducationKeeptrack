@@ -51,7 +51,7 @@ test("Hôm nay and the quick search pass axe, 44px targets and fit every width",
       `top bar targets at ${width}px`,
     ).toEqual([]);
 
-    await page.getByRole("button", { name: "Tìm nhanh học sinh hoặc lớp" }).click();
+    await page.getByRole("button", { name: "Tìm học sinh, lớp" }).click();
     const search = page.getByRole("dialog", { name: "Tìm nhanh" });
     await search.getByRole("searchbox").fill("a");
     await expect(search.getByText(/kết quả|Không tìm thấy/)).toBeVisible();

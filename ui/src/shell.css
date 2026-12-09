@@ -437,7 +437,7 @@ label.inline input {
   gap: 0.5rem;
 }
 .chips button {
-  min-height: 36px;
+  min-height: 44px; /* touch target, MASTER §9 */
   padding: 0.35rem 0.8rem;
   font-size: 0.85rem;
 }

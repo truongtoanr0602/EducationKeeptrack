@@ -783,9 +783,16 @@
       padding: 0;
       width: 44px;
     }
-    .search-top-text,
     .search-top-kbd {
       display: none;
+    }
+    .search-top-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
   }
   .quick-search {
@@ -843,5 +850,47 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+}
+
+/* Phase 6: classes whose report figures are not ready, folded into one notice. */
+@layer components {
+  .report-warnings summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  /* A flex summary loses the native triangle: draw one so the line still reads as something to open. */
+  .report-warnings summary::before {
+    content: "▸";
+    transition: transform 0.15s;
+  }
+  .report-warnings details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .report-warnings summary::before {
+      transition: none;
+    }
+  }
+  .report-warnings ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .report-warnings li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 44px;
+  }
+  .report-warnings li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
