@@ -1599,3 +1599,17 @@
   .report-preview iframe { display: none; }
   .report-preview .report-preview-open { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
 }
+
+/* Round 3, Q11: on a phone the top bar already names the class; the page keeps the name for screen readers only,
+   and the subject and the class menu share one short row. */
+@media (max-width: 1023px) {
+  .class-heading.page-heading { align-items: center; margin: 0 0 4px; padding: 0; border: 0; min-height: 0; }
+  .class-heading h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .class-heading p { margin: 0; }
+}
+@media (max-width: 1023px) {
+  .workspace:has(> .class-heading), .workspace:has(> * > .class-heading) { padding-top: 12px; }
+  .class-heading + section { margin-top: 8px; padding-top: 0; border-top: 0; }
+}
