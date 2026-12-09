@@ -22,6 +22,8 @@ import {
   normalizeAccountName,
 } from "./banks";
 
+import { ZaloReminder } from "./ZaloReminder";
+import type { ReminderSummary } from "./zalo-reminder";
 export type Recipient = {
   bankBin: string;
   bankName: string;
@@ -432,21 +434,28 @@ export function RecipientSettings({
 
 export function PaymentQr({
   classId,
+  className,
   studentId,
   studentName,
   month,
   version,
   recipient,
   enabled,
+  reminder,
+  onReminded,
   onDenied,
 }: {
   classId: string;
+  className: string;
   studentId: string;
   studentName: string;
   month: string;
   version: number;
   recipient: Recipient | null;
   enabled: boolean;
+  /** Reminders already sent this month, shown in the popup. */
+  reminder?: ReminderSummary;
+  onReminded: () => void;
   onDenied: (e: ApiError) => void;
 }) {
   const [transfer, setTransfer] = useState<Transfer | null>(null);
@@ -652,6 +661,29 @@ export function PaymentQr({
                   Quét QR không xác nhận đã nhận tiền. Chỉ ghi nhận sau khi kiểm
                   tra tài khoản ngân hàng.
                 </p>
+                <ZaloReminder
+                  classId={classId}
+                  className={className}
+                  studentId={studentId}
+                  studentName={studentName}
+                  month={month}
+                  summary={reminder}
+                  onReminded={onReminded}
+                  onDenied={onDenied}
+                  transfer={{
+                    amountVnd: transfer.amountVnd,
+                    content: transfer.content,
+                    bankName: transfer.bankName,
+                    accountNo: transfer.accountNo,
+                    accountName: transfer.accountName,
+                    // The image the popup shows is the one sent: VietQR with the amount, else the static QR.
+                    qrDataUrl:
+                      !fallback && !imageFailed
+                        ? transfer.qrDataUrl
+                        : (fallbackQr ?? null),
+                    qrHasAmount: !fallback && !imageFailed && !chosenStatic,
+                  }}
+                />
               </>
             )}
           </section>

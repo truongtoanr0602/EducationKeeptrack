@@ -894,3 +894,31 @@
     min-height: 44px;
   }
 }
+
+/* Zalo debt reminder inside the transfer popup. */
+@layer components {
+  .zalo-reminder {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .zalo-reminder textarea {
+    width: 100%;
+    font: inherit;
+  }
+  .zalo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .zalo-actions > *,
+  .zalo-reminder > button {
+    min-height: 44px;
+  }
+  .zalo-actions .button-link {
+    display: inline-flex;
+    align-items: center;
+  }
+}

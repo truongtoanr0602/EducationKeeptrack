@@ -8,8 +8,10 @@ import { PaymentSheet } from "./PaymentSheet";
 import { PaymentQr, RecipientSettings, type Recipient } from "./PaymentQr";
 import { formatDate, formatMonth } from "./format-date";
 
+import { reminderText, remindersPath, type ReminderSummary } from "./zalo-reminder";
 export function Payments({
   classId,
+  className,
   month,
   refreshToken,
   canWrite,
@@ -18,6 +20,7 @@ export function Payments({
   studentId,
 }: {
   classId: string;
+  className: string;
   month: string;
   refreshToken: string;
   canWrite: boolean;
@@ -35,6 +38,19 @@ export function Payments({
   const [recipientOpen, setRecipientOpen] = useState(false);
   const [receiptLocked, setReceiptLocked] = useState(false);
   const request = useRef(0);
+  // Debt reminders sent to parents this month ("Đã nhắc 08/12"); a failure only hides the line.
+  const [reminders, setReminders] = useState<Record<string, ReminderSummary>>({});
+  const loadReminders = useCallback(async () => {
+    try {
+      const list = await api<{ students: ReminderSummary[] }>(remindersPath(classId, month));
+      setReminders(Object.fromEntries(list.students.map((r) => [r.studentId, r])));
+    } catch {
+      setReminders({});
+    }
+  }, [classId, month]);
+  useEffect(() => {
+    void loadReminders();
+  }, [loadReminders]);
   const load = useCallback(async () => {
     const current = ++request.current;
     setLoading(true);
@@ -184,8 +200,16 @@ export function Payments({
                     </ul>
                   </div>
                   <div className="pay-actions">
+                    {reminders[student.studentId] && (
+                      <p className="muted reminder-line">
+                        {reminderText(reminders[student.studentId])}
+                      </p>
+                    )}
                     <PaymentQr
                       classId={classId}
+                      className={className}
+                      reminder={reminders[student.studentId]}
+                      onReminded={() => void loadReminders()}
                       studentId={student.studentId}
                       studentName={student.name}
                       month={month}

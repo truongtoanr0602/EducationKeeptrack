@@ -476,6 +476,7 @@ export function Tuition({
             <Payments
               key={classroom.id}
               classId={classroom.id}
+              className={classroom.name}
               month={appliedMonth}
               refreshToken={`${refreshToken}:${report?.version ?? 0}`}
               studentId={activeId}

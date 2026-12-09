@@ -96,6 +96,11 @@ Nguyên tắc thiết kế chung: `design-system/education-keeptrack/MASTER.md` 
 - **Nói:** "VietQR tạo **tại máy chủ** theo chuẩn EMVCo/NAPAS 247, có sẵn số tiền và nội dung; không gọi dịch vụ bên ngoài. QR tĩnh là ảnh của ngân hàng, không kèm số tiền nên hiện cảnh báo. Mã QR không xác nhận tiền đã về; giáo viên phải tự kiểm tra tài khoản rồi mới ghi nhận."
 - **Code:** `ui/src/PaymentQr.tsx`, `QrCropper.tsx`, `png-image.ts`, `SampleQr.tsx` → `BillingModule.cs:87` (`POST /recipient`), `:89` (`/sample-qr`), `:56` (`/transfer-request`) → `Application/PaymentQrService.cs` (`ChooseAsync`) → `Infrastructure/LocalVietQrGenerator.cs` (`VietQrPayload.Build`, CRC-16).
 
+### Bước 11b. Nhắc phụ huynh qua Zalo
+- **Làm:** Trong popup "Yêu cầu chuyển khoản" của một em còn nợ, xem phần **Nhắc phụ huynh qua Zalo**: lời nhắc soạn sẵn (lớp, tên em, số tiền, tài khoản, nội dung chuyển khoản), sửa một chữ → "Mở chat Zalo 09…" (hoặc "Gửi qua Zalo…" trên điện thoại để gửi cả chữ lẫn ảnh QR) → "Đã gửi xong: ghi là đã nhắc hôm nay". Đóng popup: thẻ công nợ hiện "Đã nhắc phụ huynh ngày …".
+- **Nói:** "Ứng dụng không tự nhắn: gửi tự động qua Zalo cần đăng ký doanh nghiệp và trả phí từng tin. Ứng dụng soạn sẵn lời nhắc và mã QR đúng số tiền, giáo viên gửi từ Zalo của mình; hệ thống chỉ ghi lại là đã nhắc (ADR 0010)."
+- **Code:** `ui/src/ZaloReminder.tsx`, `zalo-reminder.ts` → `BillingModule.cs` (`GET/POST /reminders`) → `Application/ReminderService.cs`, bảng `billing."DebtReminders"`.
+
 ## Bước 12. Học tập: đánh giá, rubric, chấm bài từ ảnh
 - **Làm:** Trong lớp, tab "Học tập" → mục "Tiến bộ" → "Đánh giá" → tạo bài tập + rubric → nhập kết quả một em → tải ảnh bài làm → "Chấm bằng AI" → giáo viên sửa/xác nhận.
 - **Nói:** "AI chỉ **đề xuất**, giáo viên xác nhận mới thành kết quả. Mỗi lần gọi AI trừ hạn mức theo kiểu **giữ chỗ → xác nhận / hoàn lại**: lỗi thì không mất lượt. Ảnh lưu ở kho riêng tư, xem qua link có token."

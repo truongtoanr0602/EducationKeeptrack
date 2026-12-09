@@ -15,9 +15,14 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
     public DbSet<PaymentReview> PaymentReviews => Set<PaymentReview>();
     public DbSet<ReserveRequest> ReserveRequests => Set<ReserveRequest>();
     public DbSet<ReserveUse> ReserveUses => Set<ReserveUse>();
+    public DbSet<DebtReminder> DebtReminders => Set<DebtReminder>();
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.HasDefaultSchema("billing");
+        var reminder = model.Entity<DebtReminder>(); reminder.HasKey(x => x.Id); reminder.Property(x => x.Id).ValueGeneratedNever();
+        reminder.Property(x => x.OwnerId).HasMaxLength(450); reminder.Property(x => x.AmountVnd).HasPrecision(18, 0);
+        reminder.HasIndex(x => new { x.OwnerId, x.ClassId, x.Period });
+        reminder.ToTable("DebtReminders", table => table.HasCheckConstraint("CK_DebtReminder_Amount", "\"AmountVnd\" > 0"));
         var adjustment = model.Entity<FeeAdjustment>(); adjustment.HasKey(x => x.Id); adjustment.Property(x => x.Id).ValueGeneratedNever();
         adjustment.Ignore(x => x.SignedAmount);
         adjustment.Property(x => x.OwnerId).HasMaxLength(450); adjustment.Property(x => x.RecordedBy).HasMaxLength(450);
