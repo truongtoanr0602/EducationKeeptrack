@@ -104,10 +104,13 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   });
   await page.route(`**${path}/exports/*/download-link`, (route) => {
     calls.push(`link ${route.request().url().split("/exports/")[1]}`);
-    return route.fulfill({ json: { url: "/stub-report.pdf" } });
+    return route.fulfill({ json: { url: "/stub-report.pdf", imageUrl: "/stub-report.png" } });
   });
   await page.route("**/stub-report.pdf", (route) =>
     route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4 stub" }),
+  );
+  await page.route("**/stub-report.png", (route) =>
+    route.fulfill({ contentType: "image/png", body: "png stub" }),
   );
 
   await page.evaluate(() => (window.location.hash = "#/billing"));
@@ -127,7 +130,7 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   expect(calls).toContain("link fresh/download-link");
   expect(calls.some((c) => c.includes("old"))).toBe(false);
 
-  // Zalo: the PDF is downloaded first, and no tab opens while it is being made (it used to sit on about:blank).
+  // Zalo: the picture of page 1 is downloaded first (parents read an image in the chat), and no tab opens while it is being made (it used to sit on about:blank).
   // Then a real link opens the chat of the parent's phone number. Routed on the context: the new tab is not the page.
   await page
     .context()
@@ -140,8 +143,10 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   const zaloDownload = page.waitForEvent("download");
   await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await card.getByRole("button", { name: "Gửi qua Zalo" }).click();
-  await zaloDownload;
-  await expect(card.getByRole("status")).toContainText("Mở Zalo của phụ huynh rồi đính kèm file vừa tải");
+  expect((await zaloDownload).suggestedFilename()).toBe(
+    `bao-cao-2026-10-${studentName.replace(/\s+/g, "-")}.png`,
+  );
+  await expect(card.getByRole("status")).toContainText("Mở Zalo của phụ huynh rồi gửi ảnh vừa tải");
   page.off("popup", onEarly);
   expect(early).toBe(false);
   const open = card.getByRole("link", { name: "Mở Zalo của phụ huynh" });

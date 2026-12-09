@@ -1613,3 +1613,7 @@
   .workspace:has(> .class-heading), .workspace:has(> * > .class-heading) { padding-top: 12px; }
   .class-heading + section { margin-top: 8px; padding-top: 0; border-top: 0; }
 }
+@layer components {
+  .fit-note { margin: -4px 0 8px; font-size: 13px; color: var(--color-muted-foreground, #4a5870); }
+  .fit-note.over { color: #9a3412; font-weight: 600; }
+}

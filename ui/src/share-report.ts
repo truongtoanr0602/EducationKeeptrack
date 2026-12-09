@@ -23,29 +23,32 @@ async function currentExport(path: string, create: boolean) {
   });
 }
 
-// The monthly report PDF of one student (ADR 0005): the "Hóa đơn" screen has no separate receipt. The teacher
+// The monthly report of one student (ADR 0005): the "Hóa đơn" screen has no separate receipt. The teacher
 // downloads it, or downloads it and opens Zalo to attach it; the system never sends anything itself.
+// `image` asks for the PNG of page 1 (what parents read on Zalo); an export made before images existed gives its PDF.
 export async function monthlyReportFile(
   classId: string,
   studentId: string,
   month: string,
   studentName: string,
+  image = false,
 ): Promise<File> {
   const path = reportPath(classId, studentId, month);
   const item = await currentExport(path, true);
   if (!item || item.state !== "ready")
     throw new Error("PDF chưa sẵn sàng. Vui lòng thử lại sau ít phút.");
-  const link = await api<{ url: string }>(
+  const link = await api<{ url: string; imageUrl: string | null }>(
     `${path}/exports/${item.id}/download-link`,
     "POST",
     {},
   );
-  const response = await fetch(link.url, { credentials: "same-origin" });
-  if (!response.ok) throw new Error("Không thể tải file PDF.");
+  const png = image && !!link.imageUrl;
+  const response = await fetch(png ? link.imageUrl! : link.url, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(png ? "Không thể tải ảnh báo cáo." : "Không thể tải file PDF.");
   return new File(
     [await response.blob()],
-    `bao-cao-${month}-${studentName.replace(/\s+/g, "-")}.pdf`,
-    { type: "application/pdf" },
+    `bao-cao-${month}-${studentName.replace(/\s+/g, "-")}.${png ? "png" : "pdf"}`,
+    { type: png ? "image/png" : "application/pdf" },
   );
 }
 

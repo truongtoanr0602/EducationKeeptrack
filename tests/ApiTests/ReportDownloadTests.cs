@@ -107,7 +107,20 @@ public sealed class ReportDownloadTests(TestApplication app) : IClassFixture<Tes
             using var pdf = PdfDocument.Open(bytes);
             var text = string.Join(" ",pdf.GetPages().Select(p=>p.Text));
             Assert.Contains("Tiến bộ về phân số",text); Assert.Contains("Luyện 10 bài",text);
-            Assert.Contains("Tổng cần thu: 0 đồng",text); Assert.DoesNotContain("QR thanh toán",text);
+            Assert.Contains("Đã thanh toán đủ",text); Assert.DoesNotContain("QR thanh toán",text);
+            // Page 1 stands alone for a screenshot: the comment, the roadmap and the payment state are all on it.
+            var first = pdf.GetPage(1).Text;
+            Assert.Contains("Tiến bộ về phân số",first); Assert.Contains("Luyện 10 bài",first); Assert.Contains("Đã thanh toán đủ",first);
+            // The same export also has a PNG of page 1, for sending as a picture.
+            var link = await (await TestApplication.Post(client,exportPath+"/download-link",new{})).Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(export.GetProperty("hasImage").GetBoolean());
+            var image = await client.GetAsync(link.GetProperty("imageUrl").GetString());
+            Assert.Equal(HttpStatusCode.OK,image.StatusCode); Assert.Equal("image/png",image.Content.Headers.ContentType!.MediaType);
+            var png = await image.Content.ReadAsByteArrayAsync();
+            Assert.Equal(new byte[]{0x89,0x50,0x4E,0x47},png[..4]);
+            // Twice the 736px layout width, and taller than wide like a page.
+            var width = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16,4)); var height = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20,4));
+            Assert.Equal(1472,width); Assert.True(height>width,$"{width}x{height}");
             Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsJsonAsync(exportPath+"/download-link",new{})).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync(exportPath+"/file?token=forged")).StatusCode);
             using var anonymous = app.Client(); Assert.Equal(HttpStatusCode.Unauthorized,(await anonymous.GetAsync(url)).StatusCode);

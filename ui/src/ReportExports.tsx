@@ -8,9 +8,9 @@ const freshnessText = {
   unknown: "",
 } as const;
 
-export function ReportExports({ items, busy, canUpdate, onDownload, onRecheck, onUpdate }: {
+export function ReportExports({ items, busy, canUpdate, onDownload, onDownloadImage, onRecheck, onUpdate }: {
   items: MonthlyExport[]; busy: boolean; canUpdate: boolean;
-  onDownload: (id: string) => void; onRecheck: () => void; onUpdate: () => void;
+  onDownload: (id: string) => void; onDownloadImage: (id: string) => void; onRecheck: () => void; onUpdate: () => void;
 }) {
   const outdated = items.filter(x => x.freshness?.state === "outdated");
   return <div className="report-exports"><h3>Các bản xuất đã lưu</h3>
@@ -29,7 +29,11 @@ export function ReportExports({ items, busy, canUpdate, onDownload, onRecheck, o
           <ul>{item.freshness.changes.map((c, i) => <li key={i}><strong>{c.label}</strong>: {c.before} → {c.after}</li>)}</ul>
         </details> : null}
         {item.warnings.map(w => <p className="notice" key={w}>{w}</p>)}
-        {item.state === "ready" && <button disabled={busy} onClick={() => onDownload(item.id)}>Tải PDF</button>}
+        {item.state === "ready" && <div className="roster-actions">
+          {/* The image is page 1 of the same export: what the teacher sends on Zalo. Exports made before it existed have the PDF only. */}
+          {item.hasImage && <button className="primary" disabled={busy} onClick={() => onDownloadImage(item.id)}>Tải ảnh</button>}
+          <button disabled={busy} onClick={() => onDownload(item.id)}>Tải PDF</button>
+        </div>}
       </article>;
     })}
   </div>;

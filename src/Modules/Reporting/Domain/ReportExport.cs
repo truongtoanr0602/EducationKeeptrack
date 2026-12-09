@@ -20,6 +20,10 @@ public sealed class ReportExport
     public long ByteLength { get; private set; }
     public string ContentType { get; private set; } = "application/pdf";
     public string TemplateVersion { get; private set; } = "monthly-v1";
+    /// <summary>Exports from this template on also store a PNG of page 1 next to the PDF; earlier ones have the PDF only.</summary>
+    public const string ImageTemplate = "monthly-v2";
+    public string? ImageKey => TemplateVersion == ImageTemplate && ObjectKey is not null ? ImageKeyOf(ObjectKey) : null;
+    public static string ImageKeyOf(string pdfKey) => pdfKey[..^".pdf".Length] + ".png";
     public string WarningsJson { get; private set; } = "[]";
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
@@ -38,7 +42,7 @@ public sealed class ReportExport
         State = "pending"; LeaseOwner = Guid.NewGuid(); LeaseUntil = now.AddSeconds(120); return LeaseOwner;
     }
     public bool Owns(Guid attempt, DateTimeOffset now) => State == "pending" && LeaseOwner == attempt && LeaseUntil > now;
-    public void Complete(string key, string sha256, long length, string warnings, DateTimeOffset now)
-    { ObjectKey = key; Sha256 = sha256; ByteLength = length; WarningsJson = warnings; CompletedAt = now; State = "ready"; }
+    public void Complete(string key, string sha256, long length, string warnings, bool withImage, DateTimeOffset now)
+    { TemplateVersion = withImage ? ImageTemplate : "monthly-v1"; ObjectKey = key; Sha256 = sha256; ByteLength = length; WarningsJson = warnings; CompletedAt = now; State = "ready"; }
     public void Fail() { if (State != "ready") State = "failed"; }
 }

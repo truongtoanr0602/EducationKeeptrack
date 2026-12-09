@@ -53,11 +53,11 @@ public static class ReportingModule
             http.Response.Headers.CacheControl="no-store";
             return Respond(await service.IssueAsync(Scope(http,classId,studentId,month),exportId,http.RequestAborted));
         });
-        group.MapGet("/exports/{exportId:guid}/file", async (Guid classId,Guid studentId,string month,Guid exportId,string? token,HttpContext http,DownloadService service) =>
+        group.MapGet("/exports/{exportId:guid}/file", async (Guid classId,Guid studentId,string month,Guid exportId,string? token,bool? image,HttpContext http,DownloadService service) =>
         {
             http.Response.Headers.CacheControl="no-store"; http.Response.Headers.XContentTypeOptions="nosniff";
-            var result=await service.OpenAsync(Scope(http,classId,studentId,month),exportId,token??"",http.RequestAborted);
-            return result.Value is { } file ? Results.File(file.Stream,"application/pdf",file.FileName,enableRangeProcessing:false) : Respond(result);
+            var result=await service.OpenAsync(Scope(http,classId,studentId,month),exportId,token??"",image==true,http.RequestAborted);
+            return result.Value is { } file ? Results.File(file.Stream,file.ContentType,file.FileName,enableRangeProcessing:false) : Respond(result);
         });
         group.MapGet("/exports", async (Guid classId, Guid studentId, string month, HttpContext http, ExportFreshnessService service) =>
             Respond(await service.ListAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
