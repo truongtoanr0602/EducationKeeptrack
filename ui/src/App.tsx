@@ -414,16 +414,20 @@ export function App() {
         Đang chuyển tới khu vực quản trị…
       </main>
     );
+  // A class's monthly reports are its Báo cáo tab: same top bar and tabs as the class screens.
+  const classReports = route.name === "reports" && !!route.classId;
   const current =
-    route.name === "class"
+    route.name === "class" || classReports
       ? classes.find((item) => item.id === route.classId)
       : undefined;
   const sectionLabel =
     route.name === "class"
       ? sections.find((x) => x.id === route.section)?.label
-      : undefined;
+      : classReports
+        ? "Báo cáo"
+        : undefined;
   const activeTab: MainTab =
-    route.name === "class" || route.name === "student"
+    route.name === "class" || route.name === "student" || classReports
       ? "classes"
       : route.name === "admin-teachers" || route.name === "admin-settings"
         ? "account"
@@ -489,7 +493,7 @@ export function App() {
       <div className="shell-main">
         <header className="topbar">
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
-            {route.name === "class" ? (
+            {route.name === "class" || classReports ? (
               // On a phone this is only a back chevron; the class name beside it says where you are.
               <a href={href({ name: "classes" })} className="crumb-back" aria-label="Lớp học">
                 <ChevronLeft size={20} aria-hidden="true" />
@@ -534,7 +538,9 @@ export function App() {
             </button>
           )}
         </header>
-        {route.name === "class" && current && <SectionTabs route={route} />}
+        {(route.name === "class" || (route.name === "reports" && route.classId)) && current && (
+          <SectionTabs route={route} />
+        )}
         <main className="workspace" id="screen" tabIndex={-1}>
           <Suspense fallback={<Loading />}>
             {route.name !== "account" && <ServiceNotice access={me.access} />}
@@ -583,8 +589,15 @@ export function App() {
                 }}
               />
             )}
-            {(route.name === "billing" || route.name === "reports") && (
+            {(route.name === "billing" || (route.name === "reports" && !route.classId)) && (
               <AreaViews route={route} classes={classes} />
+            )}
+            {route.name === "reports" && route.classId && (
+              <div className="page-heading compact">
+                <div>
+                  <h1>Báo cáo tháng</h1>
+                </div>
+              </div>
             )}
             {route.name === "billing" && !route.classId && (
               <Billing me={me} classes={classes} />
@@ -720,10 +733,13 @@ export function App() {
   );
 }
 
+// A class screen, or the class's monthly reports (#/reports/classes/<id>), which show as the class's Báo cáo tab.
+type ClassNavRoute = Extract<Route, { name: "class" }> | Extract<Route, { name: "reports" }>;
+
 // On a phone the class sections scroll sideways above the screen; the current one is kept in view.
-function SectionTabs({ route }: { route: Extract<Route, { name: "class" }> }) {
+function SectionTabs({ route }: { route: ClassNavRoute }) {
   const strip = useRef<HTMLDivElement>(null);
-  useScrollStrip(strip, route.section);
+  useScrollStrip(strip, route.name === "class" ? route.section : "reports");
   return (
     <div className="section-tabs scroll-strip" ref={strip}>
       <SectionNav route={route} label="Chuyển màn hình lớp" />
@@ -735,9 +751,11 @@ function SectionNav({
   route,
   label,
 }: {
-  route: Extract<Route, { name: "class" }>;
+  route: ClassNavRoute;
   label: string;
 }) {
+  const active = route.name === "class" ? route.section : "reports";
+  const classId = route.classId!;
   return (
     <nav aria-label={label}>
       <ul className="section-nav">
@@ -747,10 +765,10 @@ function SectionNav({
               className="nav-link"
               href={
                 section.id === "learning"
-                  ? learningHref(route.classId, "content")
-                  : classHref(route.classId, section.id)
+                  ? learningHref(classId, "content")
+                  : classHref(classId, section.id)
               }
-              aria-current={route.section === section.id ? "page" : undefined}
+              aria-current={active === section.id ? "page" : undefined}
             >
               <NavIcon name={section.id} /> {section.label}
             </a>
@@ -758,7 +776,11 @@ function SectionNav({
         ))}
         {/* The class's monthly reports (round 3, Q20): one tab instead of a separate Báo cáo area. */}
         <li>
-          <a className="nav-link" href={classHref(route.classId, "reports")}>
+          <a
+            className="nav-link"
+            href={classHref(classId, "reports")}
+            aria-current={active === "reports" ? "page" : undefined}
+          >
             <FileText size={18} aria-hidden="true" /> Báo cáo
           </a>
         </li>
