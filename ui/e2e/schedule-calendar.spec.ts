@@ -36,10 +36,10 @@ async function openEditor(page: Page, classId: string) {
     (id) => (window.location.hash = `#/classes/${id}/sessions`),
     classId,
   );
-  await page
-    .getByRole("region", { name: "Lịch và điểm danh" })
-    .getByRole("button", { name: "Thiết lập lịch tuần" })
-    .click();
+  // Setting up the week is in the Lịch tab\'s "⋯" menu.
+  const workspace = page.getByRole("region", { name: "Lịch và điểm danh" });
+  await workspace.locator('summary[aria-label="Lịch tuần và tạo buổi"]').click();
+  await workspace.getByRole("button", { name: "Thiết lập lịch tuần" }).click();
 }
 
 // One row per weekday: ticking the day adds it at the default time; its times are edited in the row.
@@ -238,7 +238,7 @@ test.describe("weekly schedule editor", () => {
     await expect(page.getByText("Chưa có khung giờ nào")).toBeVisible();
     await save(page);
     await expect(
-      page.getByRole("button", { name: "Thiết lập lịch tuần" }),
+      page.locator('summary[aria-label="Lịch tuần và tạo buổi"]'),
     ).toBeEnabled();
     await expect(saved(page).getByRole("listitem")).toHaveCount(0);
   });

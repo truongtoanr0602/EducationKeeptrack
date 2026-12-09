@@ -9,7 +9,7 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
-import { ChevronLeft, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
 import { Menu } from "./ui/menu";
 import { QuickSearch } from "./QuickSearch";
 import { matches } from "./text-search";
@@ -20,7 +20,11 @@ import { Login } from "./Login";
 import { Today } from "./Today";
 import { aiVisible } from "./access";
 import { prefetch } from "./swr";
-import { loadToday } from "./today-api";
+import { loadToday, shiftDate, type TodaySession } from "./today-api";
+import { loadRange } from "./calendar-api";
+import { today as todayDate } from "./roster-api";
+import { formatDay } from "./format-date";
+import { useSwr } from "./swr";
 import { firstStep, savedStep } from "./setup-progress";
 
 // Rarely used or role-specific screens load on demand so the first paint ships less code.
@@ -48,9 +52,6 @@ const MonthReport = lazy(() =>
 );
 const StudentDetail = lazy(() =>
   import("./StudentDetail").then((m) => ({ default: m.StudentDetail })),
-);
-const StudentList = lazy(() =>
-  import("./StudentList").then((m) => ({ default: m.StudentList })),
 );
 const ReportsScreen = lazy(() =>
   import("./ReportsScreen").then((m) => ({ default: m.ReportsScreen })),
@@ -499,7 +500,7 @@ export function App() {
             {current && (
               <>
                 <span aria-hidden="true">/</span>
-                <a href={classHref(current.id, "students")}>{current.name}</a>
+                <a href={classHref(current.id, "sessions")}>{current.name}</a>
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{sectionLabel}</span>
               </>
@@ -628,7 +629,7 @@ export function App() {
                     setCreating(true);
                   }}
                 />
-                {me.access.canRead && classes.length > 0 && <StudentList />}
+
               </>
             )}
             {route.name === "class" &&
@@ -773,26 +774,23 @@ function ClassesScreen({
       !q ||
       matches(q, item.name, item.subject),
   );
+  // The next session of every class in the coming two weeks, in one read (the same one the calendar uses).
+  const now = todayDate();
+  const { data: upcoming } = useSwr(`classes-next:${now}`, () =>
+    me.access.canRead && classes.length
+      ? loadRange(now, shiftDate(now, 13))
+      : Promise.resolve(null),
+  );
+  const next = new Map<string, TodaySession>();
+  for (const s of upcoming?.sessions ?? [])
+    if (s.session.status !== "cancelled" && !next.has(s.classId)) next.set(s.classId, s);
   return (
     <>
       <div className="page-heading sticky-heading">
         <div>
-          <span className="eyebrow">KHÔNG GIAN GIẢNG DẠY</span>
           <h1>Lớp học của tôi</h1>
-          <p>Quản lý những lớp học của bạn.</p>
         </div>
         <div className="roster-actions">
-          {me.access.canRead && classes.length > 0 && (
-            <button
-              onClick={() =>
-                document
-                  .getElementById("all-students")
-                  ?.scrollIntoView({ block: "start" })
-              }
-            >
-              Tất cả học sinh
-            </button>
-          )}
           <button
             className="primary"
             disabled={!me.access.canWrite}
@@ -821,38 +819,34 @@ function ClassesScreen({
           className="class-grid compact-cards"
           aria-label="Danh sách lớp"
         >
-          {shown.map((item) => (
-            <article key={item.id} className="class-card">
-              <span className="subject">{item.subject}</span>
-              <h2>{item.name}</h2>
-              {item.description && <p>{item.description}</p>}
-              <div className="card-links">
-                <button
-                  onClick={() =>
-                    navigate({
-                      name: "class",
-                      classId: item.id,
-                      section: "students",
-                    })
-                  }
-                >
-                  Danh sách học sinh
-                </button>
-                <a
-                  className="button-link"
-                  href={classHref(item.id, "sessions")}
-                >
-                  Lịch học
+          {shown.map((item) => {
+            const n = next.get(item.id);
+            return (
+              // The whole card is one tap target that opens the class on its sessions (round 3, Q10).
+              <article key={item.id} className="class-card">
+                <a className="class-card-link" href={classHref(item.id, "sessions")}>
+                  <span className="class-card-head">
+                    <h2>{item.name}</h2>
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </span>
+                  <span className="subject">{item.subject}</span>
+                  <span className="class-card-next">
+                    {n ? (
+                      <>
+                        Buổi tới: <strong>{formatDay(n.session.date, now.slice(0, 4))} · {n.session.startTime.slice(0, 5)}</strong>
+                        {" · "}
+                        {n.students} học sinh
+                      </>
+                    ) : upcoming ? (
+                      "Chưa có buổi trong 2 tuần tới"
+                    ) : (
+                      " "
+                    )}
+                  </span>
                 </a>
-                <a className="button-link" href={classHref(item.id, "tuition")}>
-                  Học phí
-                </a>
-                <a className="button-link" href={learningHref(item.id, "exams")}>
-                  Đề kiểm tra
-                </a>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </section>
       ) : (
         me.access.canRead && (

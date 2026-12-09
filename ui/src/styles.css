@@ -1460,3 +1460,27 @@
     }
   }
 }
+
+/* Round 3: the class Lịch tab opens on the month and its sessions; set-up lives in the "⋯" menu. */
+@layer components {
+  .sessions-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .sessions-bar .month-stepper { flex: 1; }
+  .schedule-inline {
+    list-style: none; margin: 0 0 12px; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--color-muted-foreground); font-size: 0.9rem;
+  }
+}
+
+/* Round 3: a class card is one link; it shows the next session instead of four buttons. */
+@layer components {
+  .class-card { padding: 0; }
+  .class-card .class-card-link {
+    display: grid; gap: 4px; padding: 16px; color: inherit; text-decoration: none; min-height: 44px;
+  }
+  .class-card .class-card-link:hover { background: var(--color-muted); }
+  .class-card .class-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-primary); }
+  .class-card .class-card-head h2 { margin: 0; color: var(--color-foreground); }
+  .class-card .subject { justify-self: start; }
+  .class-card .class-card-next { color: var(--color-muted-foreground); font-size: 0.95rem; }
+  .class-card .class-card-next strong { color: var(--color-foreground); }
+}

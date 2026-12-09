@@ -62,7 +62,7 @@ export function QuickSearch({
           const first = foundStudents[0]
             ? href({ name: "student", studentId: foundStudents[0].id })
             : foundClasses[0]
-              ? href({ name: "class", classId: foundClasses[0].id, section: "students" })
+              ? href({ name: "class", classId: foundClasses[0].id, section: "sessions" })
               : null;
           if (first) go(first);
         }}
@@ -127,7 +127,7 @@ export function QuickSearch({
               {foundClasses.slice(0, LIMIT).map((c) => (
                 <li key={c.id}>
                   <a
-                    href={href({ name: "class", classId: c.id, section: "students" })}
+                    href={href({ name: "class", classId: c.id, section: "sessions" })}
                     onClick={() => onOpenChange(false)}
                   >
                     <BookOpen size={18} aria-hidden="true" />

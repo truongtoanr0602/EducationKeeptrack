@@ -19,8 +19,10 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name, exact: true }) })
-    .getByRole("button", { name: "Danh sách học sinh" })
+    .getByRole("link")
     .click();
+  // A class opens on Lịch; the roster is the Học sinh tab.
+  await page.locator("nav:visible").getByRole("link", { name: "Học sinh", exact: true }).first().click();
   await page
     .getByRole("button", { name: "Thêm học sinh mới", exact: true })
     .click();
