@@ -825,3 +825,13 @@
     color: var(--color-muted-foreground);
   }
 }
+
+/* Phase 5: an empty list says one sentence and offers the next step (MASTER §6). */
+@layer components {
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}

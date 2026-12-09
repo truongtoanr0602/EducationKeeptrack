@@ -228,6 +228,11 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                   ? "Lớp đang chọn chưa có học sinh nào."
                   : "Tất cả học sinh đã trả đủ học phí."}
               </p>
+              {show === "owing" && (
+                <button type="button" onClick={() => setShow("all")}>
+                  Xem tất cả học sinh
+                </button>
+              )}
             </section>
           )}
           <ul

@@ -68,7 +68,10 @@ export function CrossClass({
       ) : (
         <section className="empty">
           <h2>Chưa có lớp nào</h2>
-          <p>Tạo lớp trong mục Lớp & học sinh để bắt đầu.</p>
+          <p>Tạo lớp trong mục Lớp để bắt đầu.</p>
+          <a className="button-link primary" href="#/classes">
+            Tạo lớp đầu tiên
+          </a>
         </section>
       )}
     </>

@@ -246,7 +246,23 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
         )}
         {loading && <p role="status">Đang tải danh sách…</p>}
         {!loading && !error && items.length === 0 && (
-          <p>Chưa có học sinh trong lớp này.</p>
+          <div className="empty">
+            <p>Chưa có học sinh trong lớp này.</p>
+            {access.canWrite && (
+              <div className="empty-actions">
+                <button
+                  className="primary"
+                  disabled={!!form}
+                  onClick={() => setForm({ kind: "paste" })}
+                >
+                  Dán cả danh sách học sinh
+                </button>
+                <button disabled={!!form} onClick={() => setForm({ kind: "student" })}>
+                  Thêm từng em
+                </button>
+              </div>
+            )}
+          </div>
         )}
         <div className="roster-list compact">
           {shown.map((item) => (

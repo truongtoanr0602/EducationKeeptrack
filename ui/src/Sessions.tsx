@@ -374,7 +374,18 @@ export function Sessions({
               ))}
             </ul>
             {!loading && !error && sessions.length === 0 && (
-              <p>Chưa có buổi trong khoảng ngày đã chọn.</p>
+              <div className="empty">
+                <p>Chưa có buổi trong khoảng ngày đã chọn.</p>
+                {access.canWrite && !schedule.slots.length && (
+                  <button
+                    className="primary"
+                    disabled={!!form}
+                    onClick={() => setForm({ kind: "schedule" })}
+                  >
+                    Đặt lịch tuần cho lớp
+                  </button>
+                )}
+              </div>
             )}
           </div>
           <div className="sessions-pane sessions-detail">
