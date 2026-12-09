@@ -21,17 +21,20 @@ export function MonthlyReports({ classId, students, canWrite, onDenied }: { clas
     const url = new URL(location.href); url.searchParams.set("reportClass", classId); url.searchParams.set("reportStudent", selected); url.searchParams.set("reportMonth", month);
     history.replaceState(null, "", url);
   }, [classId, selected, month]);
+  const at = students.findIndex(s => s.id === selected);
+  const next = at >= 0 && at < students.length - 1 ? students[at + 1] : null;
   return <section className="monthly-reports" aria-label="Báo cáo PDF tháng">
-    <h2>Báo cáo PDF tháng</h2><p>Lưu nhận xét, kiểm tra nguồn và xuất báo cáo riêng cho từng học sinh.</p>
+    <h2 className="sr-only">Báo cáo PDF tháng</h2>
     <div className="report-scope sticky-scope">
       <label>Học sinh báo cáo<select value={selected} onChange={e => setStudentId(e.target.value)}>{students.map(s => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
       <MonthStepper label="Tháng báo cáo" value={month} onChange={setMonth} />
     </div>
-    {selected ? <ReportEditor key={`${classId}/${selected}/${month}`} path={reportPath(classId, selected, month)} classId={classId} canWrite={canWrite} onDenied={onDenied} /> : <p>Thêm học sinh vào lớp để lập báo cáo.</p>}
+    {selected ? <ReportEditor key={`${classId}/${selected}/${month}`} path={reportPath(classId, selected, month)} classId={classId} canWrite={canWrite} onDenied={onDenied}
+      next={next ? { name: next.name, go: () => { setStudentId(next.id); window.scrollTo({ top: 0 }); } } : null} /> : <p>Thêm học sinh vào lớp để lập báo cáo.</p>}
   </section>;
 }
 
-function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; classId: string; canWrite: boolean; onDenied: (error: ApiError) => void }) {
+function ReportEditor({ path, classId, canWrite, onDenied, next }: { path: string; classId: string; canWrite: boolean; onDenied: (error: ApiError) => void; next: { name: string; go: () => void } | null }) {
   const [draft, setDraft] = useState<ReportDraft | null>(null);
   const [saved, setSaved] = useState("");
   const [preview, setPreview] = useState<MonthlyPreview | null>(null);
@@ -39,7 +42,6 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
-  const [draftOpen, setDraftOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const command = useRef<ExportCommand | null>(null);
   const inFlight = useRef(false);
@@ -61,7 +63,7 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   async function save() {
     if (!draft || !canWrite) return;
     const result = await api<ReportDraft>(path + "/draft", "PUT", draft);
-    setDraft(result); setSaved(JSON.stringify(result)); setPreview(null); notify.success("Đã lưu bản nháp báo cáo."); setDraftOpen(false);
+    setDraft(result); setSaved(JSON.stringify(result)); setPreview(null); notify.success("Đã lưu bản nháp báo cáo.");
   }
   async function showPreview() {
     if (dirty || uncertain) return;
@@ -95,22 +97,17 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   return <>
     {!canWrite && <p className="notice">Bản đã lưu vẫn được xem trước, xuất và tải. Nội dung báo cáo hiện chỉ đọc.</p>}
     {error && <p role="alert" className="error">{error}</p>}
-    <section className="report-summary" aria-label="Nội dung báo cáo đã lưu">
-      <p><strong>Nhận xét:</strong> {draft.comment.trim() ? excerpt(draft.comment) : "Chưa có nhận xét."}</p>
-      <p><strong>Lộ trình:</strong> {draft.roadmap.trim() ? excerpt(draft.roadmap) : "Chưa có lộ trình."}</p>
-    </section>
+    <ReportDraftForm draft={draft} path={path} disabled={!canWrite || busy || uncertain} dirty={dirty} onChange={value => { setDraft(value); setPreview(null); }} onSave={() => void act(save)} />
     {dirty && <p className="notice">Lưu nội dung trước khi xem trước hoặc xuất PDF.</p>}
     {uncertain && <p className="notice">Lệnh xuất chưa rõ kết quả. Thử lại cùng lệnh để tránh xuất trùng.</p>}
-    <div className="roster-actions sticky-actions">
-      <button onClick={() => setDraftOpen(true)}>Soạn nội dung báo cáo</button>
+    <div className="roster-actions report-actions">
       <button disabled={busy || dirty || uncertain} onClick={() => void act(showPreview)}>Xem trước báo cáo</button>
       <button disabled={busy || dirty || !preview} onClick={() => void act(exportPdf)}>{uncertain ? "Thử lại lệnh xuất" : "Xuất PDF"}</button>
       <a className="button-link" href={classHref(classId, "tuition")}>Đối chiếu học phí</a>
+      {next && <button className="primary" disabled={busy} onClick={() => void act(async () => { if (dirty && canWrite) await save(); next.go(); })}>
+        {dirty && canWrite ? "Lưu và sang" : "Sang"} em tiếp theo: {next.name}
+      </button>}
     </div>
-    {draftOpen && <Popup open variant="side" title="Nội dung báo cáo" locked={busy} onOpenChange={next => { if (!next) setDraftOpen(false); }}>
-      {error && <p role="alert" className="error">{error}</p>}
-      <ReportDraftForm draft={draft} path={path} disabled={!canWrite || busy || uncertain} dirty={dirty} onChange={value => { setDraft(value); setPreview(null); }} onSave={() => void act(save)} />
-    </Popup>}
     {previewOpen && preview && <Popup open wide title="Xem trước báo cáo" locked={busy || uncertain} onOpenChange={next => { if (!next) setPreviewOpen(false); }}
       footer={<button className="primary" disabled={busy || dirty || !preview} onClick={() => void act(exportPdf)}>{uncertain ? "Thử lại lệnh xuất" : "Xuất PDF"}</button>}>
       {error && <p role="alert" className="error">{error}</p>}
@@ -121,7 +118,3 @@ function ReportEditor({ path, classId, canWrite, onDenied }: { path: string; cla
   </>;
 }
 
-function excerpt(text: string) {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > 220 ? flat.slice(0, 220) + "…" : flat;
-}

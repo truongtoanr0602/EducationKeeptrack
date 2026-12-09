@@ -1535,3 +1535,10 @@
   .student-call { display: flex; gap: 8px; margin: 0 0 12px; }
   .student-call a { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; }
 }
+
+/* Round 3: the monthly report is written in place; name overrides are folded away. */
+@layer components {
+  .report-extra { margin: 8px 0; }
+  .report-extra > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-primary); font-weight: 600; }
+  .report-actions { margin: 12px 0; }
+}
