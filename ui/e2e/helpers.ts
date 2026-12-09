@@ -69,7 +69,7 @@ export async function openReportPreview(region: Locator): Promise<Locator> {
 // Rates and fee adjustments open in a dialog; every field, the submit button and "Tải lại bảng phí" are inside it.
 export async function openRateForm(region: Locator): Promise<Locator> {
   await region
-    .getByRole("button", { name: "Thêm đơn giá", exact: true })
+    .getByRole("button", { name: /^(Đặt|Đổi) đơn giá$/ })
     .click();
   const dialog = region
     .page()
@@ -113,4 +113,12 @@ export async function pickMonth(scope: Page | Locator, label: string, month: str
     await panel.getByRole("button", { name: shown < Number(year) ? "Năm sau" : "Năm trước" }).click();
   }
   await panel.getByRole("button", { name: `Tháng ${number}/${year}`, exact: true }).click();
+}
+
+// Học phí theo lớp lists the students; a student's fees, payments and reserve open on their own page.
+export async function openStudentFees(page: Page, name: string) {
+  const back = page.getByRole("button", { name: "Tất cả học sinh" });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole("button", { name: `Chọn học sinh ${name}`, exact: true }).click();
+  await back.waitFor();
 }

@@ -19,6 +19,7 @@ export function Payments({
   onDenied,
   onChanged,
   studentId,
+  cards = true,
 }: {
   classId: string;
   className: string;
@@ -27,6 +28,8 @@ export function Payments({
   canWrite: boolean;
   /** Show only this student (the detail pane of the tuition screen); all students when omitted. */
   studentId?: string | null;
+  /** False on the class list: only the account that receives money and the class total; no student cards. */
+  cards?: boolean;
   onDenied: (error: ApiError) => void;
   onChanged: () => void;
 }) {
@@ -104,6 +107,7 @@ export function Payments({
       <div className="card-heading">
         <h3>Thanh toán và công nợ</h3>
       </div>
+      {!studentId && (
       <div className="recipient-summary">
         <p>
           {recipient
@@ -114,6 +118,7 @@ export function Payments({
           Thiết lập tài khoản nhận tiền
         </button>
       </div>
+      )}
       {recipientOpen && (
         <Popup
           open
@@ -129,7 +134,7 @@ export function Payments({
           />
         </Popup>
       )}
-      <p>
+      <p hidden={!!studentId}>
         Trả kỳ nợ cũ nhất trước. Tiền dư được giữ riêng, chưa tự dùng cho kỳ sau
         hoặc hoàn tiền. Quét QR hay ảnh chuyển khoản chưa xác nhận đã nhận tiền.
       </p>
@@ -160,9 +165,9 @@ export function Payments({
                     ? "Có tiền phân bổ vượt phí sau thay đổi học phí. Khoản này đang giữ để đối chiếu, không tự dùng lại. Chưa thể nhận tiền mới; cần xử lý qua nghiệp vụ điều chỉnh."
                     : ""}
           </p>
-          <p>Tổng công nợ các kỳ: {money(report.totalDebtVnd)}</p>
-          <div className="tuition-students">
-            {report.students
+          {!studentId && <p>Tổng công nợ các kỳ: {money(report.totalDebtVnd)}</p>}
+          <div className="tuition-students" hidden={!cards}>
+            {cards && report.students
               .filter(
                 (student) => !studentId || student.studentId === studentId,
               )
@@ -174,24 +179,28 @@ export function Payments({
                 >
                   <div className="pay-summary">
                     <h4>Công nợ: {student.name}</h4>
-                    <div className="pay-figures">
-                      <p>
-                        Nợ trước tháng {formatMonth(report.month)}:{" "}
-                        {money(student.oldDebtVnd)}
-                      </p>
-                      <p>
-                        Nợ tháng {formatMonth(report.month)}:{" "}
-                        {money(student.currentDebtVnd)}
-                      </p>
-                      <p>Tổng cần thu: {money(student.totalDebtVnd)}</p>
+                    <p className="pay-due">Tổng cần thu: {money(student.totalDebtVnd)}</p>
+                    {student.unallocatedVnd !== "0" && (
                       <p>Tiền chưa phân bổ: {money(student.unallocatedVnd)}</p>
-                    </div>
+                    )}
                     {student.allocationExcessVnd !== "0" && (
                       <p className="notice">
                         Tiền giữ để đối chiếu:{" "}
                         {money(student.allocationExcessVnd)}
                       </p>
                     )}
+                    <details className="pay-periods">
+                      <summary>Chi tiết theo kỳ</summary>
+                      <div className="pay-figures">
+                        <p>
+                          Nợ trước tháng {formatMonth(report.month)}:{" "}
+                          {money(student.oldDebtVnd)}
+                        </p>
+                        <p>
+                          Nợ tháng {formatMonth(report.month)}:{" "}
+                          {money(student.currentDebtVnd)}
+                        </p>
+                      </div>
                     <ul aria-label="Công nợ từng kỳ">
                       {student.periods.map((period) => (
                         <li key={period.month}>
@@ -205,6 +214,7 @@ export function Payments({
                         </li>
                       ))}
                     </ul>
+                    </details>
                   </div>
                   <div className="pay-actions">
                     {reminders[student.studentId] && (
@@ -234,7 +244,7 @@ export function Payments({
                     />
                     <button
                       type="button"
-                      className="receipt-toggle"
+                      className="receipt-toggle primary"
                       onClick={() => setReceiptFor(student.studentId)}
                     >
                       Nhập khoản nhận tiền

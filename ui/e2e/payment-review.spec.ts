@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openReceiptForm, submitReceipt } from "./helpers";
+import { openReceiptForm, submitReceipt, openStudentFees } from "./helpers";
 
 test("fee reduction holds allocated money and safe receipt retry remains possible", async ({
   page,
@@ -55,6 +55,7 @@ test("fee reduction holds allocated money and safe receipt retry remains possibl
   await page.goto(`/?tuitionMonth=2026-10#/classes/${classId}/tuition`, {
     waitUntil: "domcontentloaded",
   });
+  await openStudentFees(page, "An đối chiếu");
   const payments = page.getByRole("region", { name: "Thanh toán và công nợ" });
   const card = payments.getByRole("article", { name: "Công nợ An đối chiếu" });
   await expect(

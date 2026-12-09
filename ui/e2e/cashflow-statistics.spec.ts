@@ -133,6 +133,8 @@ test("cashflow and period totals reconcile with details after correction and rel
     .getByRole("button", { name: "Mở lịch sử khoản nhận tiền", exact: true })
     .click();
   expect(new URL(page.url()).hash).toBe(`#/billing/classes/${classId}`);
+  // Picking the receipt's student opens their fee page; the statistics live on the class list.
+  await page.getByRole("button", { name: "Tất cả học sinh" }).click();
   await stats
     .getByRole("button", { name: "Công nợ theo kỳ học", exact: true })
     .click();

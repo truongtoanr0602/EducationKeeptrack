@@ -1162,3 +1162,94 @@
     pointer-events: none;
   }
 }
+
+/* UX polish step 3 (Q4, Q14): Học phí theo lớp is one list of students; a student opens their own fee page. */
+@layer components {
+  .rate-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+  }
+  .rate-card > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .rate-now {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .rate-now .muted {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .rate-history summary,
+  .pay-periods summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  .tuition-total,
+  .tuition-debt-total {
+    margin: 8px 0 0;
+  }
+  .fee-list {
+    list-style: none;
+    margin: 12px 0 20px;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .fee-list .fee-row {
+    display: grid;
+    justify-content: stretch;
+    width: 100%;
+    text-align: left;
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    grid-template-areas: "name debt go" "fee fee go" "reminded reminded go";
+    row-gap: 2px;
+    min-height: 64px;
+    padding: 10px 12px 10px 16px;
+  }
+  .fee-list .fee-row .fr-debt {
+    font-size: 1rem;
+    justify-self: end;
+  }
+  .fee-list .fee-row .fr-fee {
+    font-size: 0.85rem;
+  }
+  .fee-row .fr-reminded {
+    grid-area: reminded;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+  }
+  .fee-row .fr-go {
+    grid-area: go;
+    color: var(--color-muted-foreground);
+  }
+  .fee-student {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin: 12px 0 20px;
+    scroll-margin-top: calc(var(--topbar-h, 64px) + 12px);
+  }
+  .fee-back {
+    justify-self: start;
+  }
+  .pay-due {
+    margin: 4px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}

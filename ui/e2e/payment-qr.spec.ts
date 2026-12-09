@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openRecipientSettings, classIdOf, openSection } from "./helpers";
+import { openRecipientSettings, classIdOf, openSection, openStudentFees } from "./helpers";
 
 test("recipient preview and QR modes retain manual instructions without recording money", async ({
   page,
@@ -95,6 +95,7 @@ test("recipient preview and QR modes retain manual instructions without recordin
     exact: true,
   });
   await page.reload({ waitUntil: "domcontentloaded" });
+  await openStudentFees(page, "An QR");
   const student = payments.getByRole("article", { name: "Công nợ An QR" });
   const request = student.getByRole("region", {
     name: /^Yêu cầu chuyển khoản/,

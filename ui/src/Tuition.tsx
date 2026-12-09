@@ -1,4 +1,6 @@
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { reminderText, remindersPath, type ReminderSummary } from "./zalo-reminder";
 import { MonthStepper } from "./ui/month-stepper";
 import { notify } from "./ui/notify";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,10 +18,15 @@ import { CashflowStatistics } from "./CashflowStatistics";
 import {
   money,
   feeBasis,
+  type StudentTuition,
   type RatePlan,
   type TuitionReport,
 } from "./tuition-api";
 import { formatDate, formatMonth, vnDateTime } from "./format-date";
+
+// Sessions that cost the student something this month (present, or charged by the class rules).
+const charged = (student: StudentTuition) =>
+  student.lines.filter((line) => line.amountVnd !== null && line.amountVnd !== "0").length;
 
 export function Tuition({
   classroom,
@@ -48,9 +55,30 @@ export function Tuition({
   const [adjustFor, setAdjustFor] = useState<string | null>(null);
   const [formLocked, setFormLocked] = useState(false);
   // The student whose fees, payments and reserve fill the detail pane; the first one until another is picked.
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The student whose fee page is open, kept in the address so a reload stays on it.
+  const [selectedId, setSelectedIdState] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("tuitionStudent"),
+  );
+  const setSelectedId = useCallback((id: string | null) => {
+    setSelectedIdState(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("tuitionStudent", id);
+    else url.searchParams.delete("tuitionStudent");
+    window.history.replaceState(null, "", url);
+  }, []);
   // Debt per student for the list on the left, from the same API the payments section uses.
   const [debts, setDebts] = useState<Record<string, string>>({});
+  // "Đã nhắc 08/12" under a student who owes; a failure only hides the line.
+  const [reminders, setReminders] = useState<Record<string, ReminderSummary>>({});
+  useEffect(() => {
+    let active = true;
+    api<{ students: ReminderSummary[] }>(remindersPath(classroom.id, month))
+      .then((list) => active && setReminders(Object.fromEntries(list.students.map((r) => [r.studentId, r]))))
+      .catch(() => active && setReminders({}));
+    return () => {
+      active = false;
+    };
+  }, [classroom.id, month, selectedId]);
   const request = useRef(0);
   const path = `/billing/classes/${classroom.id}`;
   const denied = useCallback((e: ApiError) => {
@@ -152,22 +180,21 @@ export function Tuition({
     setSessionExpired(false);
     await load(appliedMonth);
   }
-  const activeId =
-    report?.students.find((s) => s.studentId === selectedId)?.studentId ??
-    report?.students[0]?.studentId ??
-    null;
+  const activeStudent =
+    report?.students.find((s) => s.studentId === selectedId) ?? null;
   function pick(id: string) {
     setSelectedId(id);
-    // On a phone the detail sits under the list: bring it into view.
-    if (window.matchMedia("(max-width: 1023px)").matches)
-      window.setTimeout(
-        () =>
-          document
-            .getElementById("fee-detail")
-            ?.scrollIntoView({ block: "start" }),
-        50,
-      );
+    window.setTimeout(
+      () => document.getElementById("fee-detail")?.scrollIntoView({ block: "start" }),
+      50,
+    );
   }
+  // The rate in force today: the latest one that has started, else the first one to come.
+  const now = today();
+  const started = plan.rates.filter((r) => r.effectiveFrom <= now);
+  const currentRate =
+    started.sort((x, y) => x.effectiveFrom.localeCompare(y.effectiveFrom)).at(-1) ??
+    plan.rates[0];
   const adjustTarget = report?.students.find(
     (student) => student.studentId === adjustFor,
   );
@@ -186,28 +213,39 @@ export function Tuition({
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading">
-          <div>
-            <h2>Học phí theo buổi</h2>
-            <p>
-              Tính buổi đã diễn ra có mặt và điều chỉnh có lý do. Tổng học phí
-              chưa trừ thanh toán.
-            </p>
-          </div>
-        </div>
+        <h2 className="sr-only">Học phí theo buổi</h2>
         {!access.canWrite && (
           <p className="notice">
             Quyền sử dụng đã hết hạn. Bạn chỉ có thể xem bảng phí đã lưu; dữ
             liệu nhập chưa lưu vẫn được giữ.
           </p>
         )}
-        <div className="roster-actions">
+        <div className="rate-card">
+          <div>
+            <p className="rate-now">
+              {currentRate
+                ? <>{money(currentRate.unitPriceVnd)}/buổi <span className="muted">từ {formatDate(currentRate.effectiveFrom)}</span></>
+                : "Chưa đặt đơn giá"}
+            </p>
+            {plan.rates.length > 0 && (
+              <details className="rate-history">
+                <summary>Các mức đã đặt ({plan.rates.length})</summary>
+                <ul aria-label="Đơn giá đã lưu">
+                  {plan.rates.map((rate) => (
+                    <li key={rate.id}>
+                      Từ {formatDate(rate.effectiveFrom)} · {money(rate.unitPriceVnd)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
           <button
             type="button"
             disabled={!access.canWrite || loading}
             onClick={() => setRateOpen(true)}
           >
-            Thêm đơn giá
+            {plan.rates.length ? "Đổi đơn giá" : "Đặt đơn giá"}
           </button>
         </div>
         {rateOpen && (
@@ -244,18 +282,6 @@ export function Tuition({
             />
           </Popup>
         )}
-        {message && (
-          <p role="status" className="notice success">
-            {message}
-          </p>
-        )}
-        <ul aria-label="Đơn giá đã lưu">
-          {plan.rates.map((rate) => (
-            <li key={rate.id}>
-              Từ {formatDate(rate.effectiveFrom)} · {money(rate.unitPriceVnd)}
-            </li>
-          ))}
-        </ul>
         <MonthStepper
           label="Tháng học phí"
           value={month}
@@ -285,11 +311,7 @@ export function Tuition({
                     ? "Chưa có đơn giá cho một số buổi thực học. Tổng đã tính chưa gồm các buổi đó."
                     : ""}
             </p>
-            <p
-              className="tuition-total"
-              role="status"
-              aria-label="Tổng học phí"
-            >
+            <p className="tuition-total" role="status" aria-label="Tổng học phí">
               {report.status === "ready" ? "Học phí phát sinh" : "Tổng đã tính"}
               : {money(report.totalVnd)}
             </p>
@@ -342,50 +364,31 @@ export function Tuition({
             )}
           </>
         )}
-        <div className="fee-split">
-          {report && report.students.length > 0 && (
-            <aside className="fee-master" aria-label="Học sinh của lớp">
-              <ul>
-                {report.students.map((student) => {
-                  const debt = debts[student.studentId];
-                  const owes = debt !== undefined && debt !== "0";
-                  return (
-                    <li key={student.studentId}>
-                      <button
-                        className="fee-row"
-                        aria-pressed={student.studentId === activeId}
-                        aria-label={`Chọn học sinh ${student.name}`}
-                        onClick={() => pick(student.studentId)}
-                      >
-                        <span className="fr-name">{student.name}</span>
-                        <span className="fr-fee">
-                          Học phí {money(student.totalVnd)}
-                        </span>
-                        <span
-                          className={`fr-debt ${debt === undefined ? "" : owes ? "owes" : "clear"}`}
-                        >
-                          {debt === undefined
-                            ? "…"
-                            : owes
-                              ? `Nợ ${money(debt)}`
-                              : "Đã đủ"}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </aside>
-          )}
-          <div className="fee-detail" id="fee-detail">
-            {report && (
-              <div className="tuition-students">
-                {report.students
-                  .filter((student) => student.studentId === activeId)
-                  .map((student) => (
+        {report && activeStudent ? (
+          // One student's fees: what is owed, taking money, the transfer QR with the Zalo reminder, and the detail.
+          <div className="fee-student" id="fee-detail">
+            <button type="button" className="fee-back" onClick={() => setSelectedId(null)}>
+              <ChevronLeft size={18} aria-hidden="true" /> Tất cả học sinh
+            </button>
+            <Payments
+              key={classroom.id}
+              classId={classroom.id}
+              className={classroom.name}
+              month={appliedMonth}
+              refreshToken={`${refreshToken}:${report?.version ?? 0}`}
+              studentId={activeStudent.studentId}
+              canWrite={access.canWrite && !sessionExpired}
+              onDenied={denied}
+              onChanged={() => void load(appliedMonth)}
+            />
+            <div className="tuition-students">
+              {[activeStudent].map((student) => (
                     <article className="class-card" key={student.studentId}>
                       <h3>Học phí: {student.name}</h3>
-                      <p>{money(student.totalVnd)}</p>
+                      <p>
+                        Tháng {formatMonth(report.month)}: {money(student.totalVnd)} ·{" "}
+                        {charged(student)} buổi tính phí
+                      </p>
                       <button
                         aria-expanded={expanded === student.studentId}
                         onClick={() =>
@@ -462,32 +465,69 @@ export function Tuition({
                         )}
                       </div>
                     </article>
-                  ))}
-              </div>
-            )}
-            <Payments
-              key={classroom.id}
-              classId={classroom.id}
-              className={classroom.name}
-              month={appliedMonth}
-              refreshToken={`${refreshToken}:${report?.version ?? 0}`}
-              studentId={activeId}
-              canWrite={access.canWrite && !sessionExpired}
-              onDenied={denied}
-              onChanged={() => void load(appliedMonth)}
-            />
+              ))}
+            </div>
             <Reserve
               key={`reserve:${classroom.id}`}
               classId={classroom.id}
               month={appliedMonth}
               refreshToken={`${refreshToken}:${report?.version ?? 0}`}
-              studentId={activeId}
+              studentId={activeStudent.studentId}
               canWrite={access.canWrite && !sessionExpired}
               onDenied={denied}
               onChanged={() => void load(appliedMonth)}
             />
           </div>
-        </div>
+        ) : (
+          report && report.students.length > 0 && (
+            <ul className="fee-list" aria-label="Học sinh của lớp">
+              {report.students.map((student) => {
+                const debt = debts[student.studentId];
+                const owes = debt !== undefined && debt !== "0";
+                const reminded = reminders[student.studentId];
+                return (
+                  <li key={student.studentId}>
+                    <button
+                      type="button"
+                      className="fee-row"
+                      aria-label={`Chọn học sinh ${student.name}`}
+                      onClick={() => pick(student.studentId)}
+                    >
+                      <span className="fr-name">{student.name}</span>
+                      <span
+                        className={`fr-debt ${debt === undefined ? "" : owes ? "owes" : "clear"}`}
+                      >
+                        {debt === undefined ? "…" : owes ? `Còn nợ ${money(debt)}` : "Đã đủ"}
+                      </span>
+                      <span className="fr-fee">
+                        Tháng này: {charged(student)} buổi · {money(student.totalVnd)}
+                      </span>
+                      {reminded && owes && (
+                        <span className="fr-reminded">{reminderText(reminded)}</span>
+                      )}
+                      <ChevronRight size={18} aria-hidden="true" className="fr-go" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        )}
+        {!activeStudent && (
+          <Payments
+            key={`list:${classroom.id}`}
+            classId={classroom.id}
+            className={classroom.name}
+            month={appliedMonth}
+            refreshToken={`${refreshToken}:${report?.version ?? 0}`}
+            studentId={null}
+            cards={false}
+            canWrite={access.canWrite && !sessionExpired}
+            onDenied={denied}
+            onChanged={() => void load(appliedMonth)}
+          />
+        )}
+        {!activeStudent && (
         <CashflowStatistics
           key={`statistics:${classroom.id}`}
           classId={classroom.id}
@@ -501,6 +541,7 @@ export function Tuition({
             if (found) setSelectedId(found.studentId);
           }}
         />
+        )}
       </div>
       {!access.canRead && !sessionExpired && (
         <p className="error" role="alert">

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openStudentFees } from "./helpers";
 import AxeBuilder from "@axe-core/playwright";
 import { reminderMessage, zaloPhone } from "../src/zalo-reminder";
 
@@ -96,6 +97,7 @@ test("the transfer popup writes the reminder, opens the parent's Zalo and record
   // zalo.me is outside the app: catch the new tab instead of loading it.
   await context.route("https://zalo.me/**", (route) => route.fulfill({ body: "zalo" }));
   await page.evaluate((id) => (window.location.hash = `#/billing/classes/${id}`), made.id);
+  await openStudentFees(page, "Bình Zalo");
   const payments = page.getByRole("region", { name: "Thanh toán và công nợ", exact: true });
   const card = payments.getByRole("article", { name: "Công nợ Bình Zalo" });
   await expect(async () => {

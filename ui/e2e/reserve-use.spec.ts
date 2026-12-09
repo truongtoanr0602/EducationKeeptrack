@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openStudentFees } from "./helpers";
 
 test("teacher deducts an approved reserve from the next month, reverses it and cancels the reserve", async ({ page }) => {
   await page.goto("/");
@@ -36,6 +37,7 @@ test("teacher deducts an approved reserve from the next month, reverses it and c
 
   await page.goto(`/#/classes/${classroom.id}/tuition`);
   await page.reload();
+  await openStudentFees(page, "An khấu trừ");
   const panel = page.getByRole("region", { name: "Tiền trả trước và bảo lưu" });
   const balance = panel.getByTestId(`reserve-balance-${student.id}`);
   await expect(balance).toContainText("Đã duyệt 450.000");
@@ -58,7 +60,7 @@ test("teacher deducts an approved reserve from the next month, reverses it and c
   await expect(panel.getByRole("list", { name: "Các lần khấu trừ bảo lưu" })).toContainText("Kỳ 11/2026");
   await expect(panel.getByTestId(`reserve-movements-${student.id}`)).toContainText("chuyển sang kỳ sau 0");
   // The tuition screen shows the November debt net of the reserve: 500.000 of fees - 450.000 = 50.000.
-  await expect(page.getByText("Tổng công nợ các kỳ: 50.000")).toBeVisible();
+  await expect(page.getByText("Tổng cần thu: 50.000")).toBeVisible();
 
   // A reserve with an active use cannot be cancelled until the use is reversed.
   await panel.getByRole("button", { name: "Hủy bảo lưu", exact: true }).count().then((n) => expect(n).toBe(0));
@@ -67,7 +69,7 @@ test("teacher deducts an approved reserve from the next month, reverses it and c
   await panel.getByLabel("Lý do hủy khấu trừ").fill("Nhập nhầm kỳ");
   await panel.getByRole("button", { name: "Xác nhận hủy khấu trừ" }).click();
   await expect(balance).toContainText("Còn lại 450.000");
-  await expect(page.getByText("Tổng công nợ các kỳ: 500.000")).toBeVisible();
+  await expect(page.getByText("Tổng cần thu: 500.000")).toBeVisible();
 
   await panel.getByRole("button", { name: "Hủy bảo lưu", exact: true }).click();
   await panel.getByRole("button", { name: "Xác nhận hủy bảo lưu" }).click();

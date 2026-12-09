@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openPaymentHistory, openReceiptForm, submitReceipt } from "./helpers";
+import { openPaymentHistory, openReceiptForm, submitReceipt, openStudentFees } from "./helpers";
 
 test("receipt corrections preserve history and restore balances after reload", async ({
   page,
@@ -58,6 +58,7 @@ test("receipt corrections preserve history and restore balances after reload", a
   await page.goto(`/?tuitionMonth=2026-10#/classes/${classId}/tuition`, {
     waitUntil: "domcontentloaded",
   });
+  await openStudentFees(page, "An sửa thu");
   const card = page.getByRole("article", { name: "Công nợ An sửa thu" });
   await expect(
     card.getByText("Tổng cần thu: 500.000", { exact: false }),

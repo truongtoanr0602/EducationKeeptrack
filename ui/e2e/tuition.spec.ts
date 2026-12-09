@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { classIdOf, openSection, openRateForm, pickMonth } from "./helpers";
+import { classIdOf, openSection, openRateForm, pickMonth, openStudentFees } from "./helpers";
 
 test("teacher sets effective tuition, reloads the monthly breakdown, and sees corrected attendance", async ({
   page,
@@ -95,6 +95,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await expect(
     tuition.getByRole("status", { name: "Tổng học phí" }),
   ).toContainText("1.200.000");
+  await openStudentFees(page, "An học phí");
   await tuition.getByRole("button", { name: "Chi tiết An học phí" }).click();
   await expect(
     tuition
@@ -148,6 +149,8 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await expect(page.getByText(/Đang chờ cập nhật/)).toHaveCount(0);
   await rate2.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
   await expect(rate2.getByRole("alert")).toHaveCount(0);
+  // Past rates fold under the current one.
+  await tuition.getByText(/^Các mức đã đặt/).click();
   await expect(
     tuition.getByRole("list", { name: "Đơn giá đã lưu" }),
   ).toContainText("250.000");
