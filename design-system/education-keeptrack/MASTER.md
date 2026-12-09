@@ -90,7 +90,7 @@ Toast copy pattern: **past-tense verb + object + amount/name**, for example "Đ�
 
 Bottom tabs, or the sidebar from `lg`:
 
-1. **Hôm nay**: week/month calendar, today's sessions with quick attendance, and a to-do list (debts, work waiting to be graded, monthly reports not yet exported).
+1. **Hôm nay**: week/month calendar, today's sessions with quick attendance, and a to-do list ("Việc cần làm"). The list uses only data the screen already loads: unfinished setup steps, sessions not yet marked or overdue in the visible week/month (with "Tới ngày cũ nhất"), scheduled sessions not yet created, and links to Học phí and Báo cáo. It does not count debts or ungraded work: that would read every class, which made Hôm nay slow on accounts with many classes.
 2. **Lớp**: the class list. Inside a class: **Học sinh · Lịch · Học tập**. Học tập has **Nội dung · Kiểm tra · Tiến bộ**.
 3. **Học phí**: every class's tuition, filtered by month, status (còn nợ / đã đủ / trả dư) and class. This merges the old Hóa đơn tab with the old per-class Học phí section.
 4. **Báo cáo**: monthly reports and cash-flow statistics.
@@ -117,7 +117,12 @@ Floating **+** (phone) or header button (desktop): Ghi nhận tiền · Tạo bu
   - Inputs: time chips (common start times) plus duration chips; each ticked weekday becomes an editable row; sessions are always generated for N weeks.
   - From `lg`, a sticky live week calendar sits beside the form and shows other classes and overlaps.
   - On phone, a summary strip above Save ("T3 17:30 · T5 17:30 · 16 buổi · trùng 1") opens the calendar in a bottom sheet.
-- **Popup forms**: keep a draft of the typed input, and ask before discarding it on close or reload.
+- **Popup forms**: ask before discarding typed input on close or reload. The student form and the one-off session form also keep a draft (`ui/draft.tsx`):
+  - stored in this browser per signed-in teacher (`ekt.draft.<email>.<form>`), restored with "Đã khôi phục bản nháp chưa lưu · Bỏ nháp";
+  - dropped after a successful save, on "Hủy" or "Bỏ nháp", after 7 days, and for every form on an explicit sign-out (an expired session keeps it);
+  - an edit form stores the record's version and drops a draft made against an older one;
+  - never used for money forms, where a restored amount could be saved by mistake.
+- **Quick search**: Ctrl/⌘+K or the top-bar button; students (name, parent, phone) and classes, matched without diacritics (`text-search.ts`).
 
 ## 9. Pre-delivery checklist (every PR)
 
