@@ -19,6 +19,8 @@ public interface IBillingRepository
 {
     /// <summary>The classes of a teacher that have at least one fee rate.</summary>
     Task<IReadOnlyList<Guid>> PricedClassIdsAsync(string owner, CancellationToken ct);
+    /// <summary>Every class's billing snapshot for one teacher, in one consistent read; classes with no billing rows are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, BillingSnapshot>> SnapshotsAsync(string owner, CancellationToken ct);
     Task<TuitionLedger?> LedgerAsync(string owner, Guid classId, CancellationToken ct);
     Task<IReadOnlyList<SessionCharge>> ChargesAsync(string owner, Guid classId, CancellationToken ct);
     Task<IReadOnlyList<Receipt>> ReceiptsAsync(string owner, Guid classId, CancellationToken ct);

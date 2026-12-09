@@ -27,10 +27,10 @@ public sealed class DebtService(IBillingRepository repository, IClassroomBilling
         }
         var items = new List<DebtItem>();
         var states = new List<DebtClass>();
+        var scans = await MoneyScanner.ScanAllAsync(repository, classroom, owner, classes.Select(x => x.Id).ToArray(), ct);
         foreach (var item in classes)
         {
-            var scan = await MoneyScanner.ScanAsync(repository, classroom, owner, item.Id, ct);
-            if (scan is null) continue;
+            if (!scans.TryGetValue(item.Id, out var scan)) continue;
             var version = scan.Snapshot.Ledger?.Version ?? 0;
             states.Add(new(item.Id, item.Name, scan.Status, version));
             foreach (var student in scan.Source.Students)

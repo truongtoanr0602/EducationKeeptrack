@@ -149,6 +149,22 @@ public sealed class BillingRepository(BillingDatabase db) : IBillingRepository
     public void Add(BillingInbox inbox) => db.Inbox.Add(inbox);
     public void Add(BillingOutbox change) => db.Outbox.Add(change);
     public async Task SaveAsync(CancellationToken ct) => await db.SaveChangesAsync(ct);
+    public async Task<IReadOnlyDictionary<Guid, BillingSnapshot>> SnapshotsAsync(string owner, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var ledgers = await db.Ledgers.AsNoTracking().Include(x => x.Rates).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var charges = await db.Charges.AsNoTracking().Include(x => x.Fees).Where(x => x.OwnerId == owner).OrderBy(x => x.Date).ThenBy(x => x.StartTime).ToListAsync(ct);
+        var receipts = await db.Receipts.AsNoTracking().Include(x => x.Allocations).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var reviews = await db.PaymentReviews.AsNoTracking().Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var adjustments = await db.Adjustments.AsNoTracking().Where(x => x.OwnerId == owner).ToListAsync(ct);
+        var uses = await db.ReserveUses.AsNoTracking().Include(x => x.Sources).Where(x => x.OwnerId == owner).ToListAsync(ct);
+        await transaction.CommitAsync(ct);
+        var ids = ledgers.Select(x => x.ClassId).Concat(charges.Select(x => x.ClassId)).Concat(receipts.Select(x => x.ClassId))
+            .Concat(reviews.Select(x => x.ClassId)).Concat(adjustments.Select(x => x.ClassId)).Concat(uses.Select(x => x.ClassId)).Distinct();
+        var c = charges.ToLookup(x => x.ClassId); var r = receipts.ToLookup(x => x.ClassId); var v = reviews.ToLookup(x => x.ClassId);
+        var a = adjustments.ToLookup(x => x.ClassId); var u = uses.ToLookup(x => x.ClassId); var l = ledgers.ToDictionary(x => x.ClassId);
+        return ids.ToDictionary(id => id, id => new BillingSnapshot(l.GetValueOrDefault(id), c[id].ToList(), r[id].ToList(), v[id].ToList(), a[id].ToList(), u[id].ToList()));
+    }
     public async Task<BillingSnapshot> SnapshotAsync(string owner, Guid classId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
