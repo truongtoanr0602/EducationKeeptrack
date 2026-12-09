@@ -130,7 +130,10 @@ test.describe("create a class in one flow", () => {
       dialog.getByLabel("Học phí mỗi buổi", { exact: false }),
       "150000",
     );
-    // The preview shows exactly the days that will be created: 3 slots over 4 weeks.
+    // The preview shows exactly the days that will be created: 3 slots over 4 weeks. On a phone it sits in the
+    // week strip, opened here only to check it (not a step the teacher needs).
+    const peek = dialog.locator(".schedule-peek");
+    if (await peek.isVisible()) await peek.click();
     await expect(dialog.getByText("Xem trước 4 tuần tới")).toBeVisible();
     await expect(
       dialog.locator(".month-preview td[data-sessions]"),

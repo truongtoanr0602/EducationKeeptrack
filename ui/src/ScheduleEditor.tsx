@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown, Plus, X } from "lucide-react";
 import { weekDays } from "./session-api";
 import {
-  clashSentence,
+  clashText,
+  clashesOf,
+  type Clash,
   clashingIndexes,
   loadOtherSchedules,
   otherSlots,
@@ -333,10 +335,7 @@ export function ScheduleEditor({
                           </p>
                         )}
                         {!problems.has(index) && clashing.has(index) && (
-                          <p className="warn" role="status">
-                            {clashSentence(slot, otherList)}. Vẫn lưu được nếu
-                            bạn dạy ghép.
-                          </p>
+                          <ClashNote clashes={clashesOf(slot, otherList)} />
                         )}
                       </div>
                     ))}
@@ -406,6 +405,34 @@ export function ScheduleEditor({
           {calendar}
         </div>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * The overlap warning under a row. Two classes are named in the sentence; any more are counted and listed on
+ * request, so a teacher with many classes at the same hour does not get a wall of text.
+ */
+function ClashNote({ clashes }: { clashes: Clash[] }) {
+  const shown = clashes.slice(0, 2);
+  const rest = clashes.slice(2);
+  return (
+    <div className="warn clash-note" role="status">
+      <p>
+        {shown.map(clashText).join("; ")}
+        {rest.length > 0 && ` và ${rest.length} lớp khác`}. Vẫn lưu được nếu
+        bạn dạy ghép.
+      </p>
+      {rest.length > 0 && (
+        <details>
+          <summary>Xem {rest.length} lớp khác</summary>
+          <ul>
+            {rest.map((clash, i) => (
+              <li key={i}>{clashText(clash)}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

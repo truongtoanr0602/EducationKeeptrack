@@ -46,21 +46,22 @@ test("the schedule editor passes axe, 44px targets and fits every width, with th
     })
   ).json();
   await page.evaluate((id) => (window.location.hash = `#/classes/${id}/sessions`), made.id);
-  await page
-    .getByRole("region", { name: "Lịch và điểm danh" })
-    .getByRole("button", { name: "Thiết lập lịch tuần" })
-    .click();
   const dialog = page.getByRole("dialog");
-  for (const day of ["Thứ Hai", "Thứ Năm"])
-    await dialog
-      .getByRole("group", { name: day, exact: true })
-      .getByRole("button", { name: day, exact: true })
-      .click();
   const aside = dialog.getByRole("complementary", { name: "Lịch tuần" });
   const peek = aside.getByRole("button", { name: /lịch tuần/ });
 
+  // The popup is a dialog from 768px and a bottom drawer below, so it is opened afresh at each width.
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await page
+      .getByRole("region", { name: "Lịch và điểm danh" })
+      .getByRole("button", { name: "Thiết lập lịch tuần" })
+      .click();
+    for (const day of ["Thứ Hai", "Thứ Năm"])
+      await dialog
+        .getByRole("group", { name: day, exact: true })
+        .getByRole("button", { name: day, exact: true })
+        .click();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       `fits at ${width}px`,
@@ -83,5 +84,11 @@ test("the schedule editor passes axe, 44px targets and fits every width, with th
       await peek.click();
     }
     if (width === 375 || width === 1440) await axe(page, "[role=dialog]");
+    await dialog.getByRole("button", { name: "Hủy thiết lập lịch", exact: true }).click();
+    // Two days were ticked: closing asks before throwing them away.
+    const discard = page.getByRole("alertdialog");
+    if (await discard.isVisible().catch(() => false))
+      await discard.getByRole("button").first().click();
+    await expect(dialog).toHaveCount(0);
   }
 });
