@@ -188,14 +188,13 @@ export default function TodayCalendar({
               data-date={date}
               aria-pressed={date === selected}
               aria-current={date === today ? "date" : undefined}
-              aria-label={dayLabel(date, list, today)}
               tabIndex={date === selected ? 0 : -1}
               className={`cal-day${date === today ? " today" : ""}${out ? " out" : ""}`}
               onClick={() => onSelect(date)}
             >
-              <span className="num" aria-hidden="true">
-                {+date.slice(8)}
-              </span>
+              {/* The visible day number starts the button's name, followed by the full description (WCAG 2.5.3). */}
+              <span className="num">{+date.slice(8)}</span>
+              <span className="sr-only">, {dayLabel(date, list, today)}</span>
               <span className="cal-dots" aria-hidden="true">
                 {list.slice(0, MAX_DOTS).map((e) => (
                   <Dot key={e.key} entry={e} today={today} />

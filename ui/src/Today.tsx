@@ -472,8 +472,8 @@ function ToDo({
       <SetupCard me={me} />
       <ul className="todo-list">
         {gaps && (
-          <li className="todo-item attn" role="status">
-            <span>
+          <li className="todo-item attn">
+            <span role="status">
               {a.unit === "tuần" ? "Tuần này" : "Tháng này"}:{" "}
               {[
                 a.missing > 0 && `${a.missing} buổi chưa điểm danh`,
