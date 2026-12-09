@@ -43,9 +43,13 @@ test("teacher edits monthly draft, previews and downloads only selected student"
   await draft.getByRole("button", { name: "Lưu bản nháp báo cáo" }).click();
   await expect(region.getByRole("button", { name: "Xem trước báo cáo", exact: true })).toBeEnabled();
   const preview = await openReportPreview(region);
+  // A phone opens the preview in its own tab (a frame inside the sheet does not scroll by touch); the page is
+  // checked through the same frame either way, it is only hidden on a phone.
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone) await expect(preview.getByRole("link", { name: "Mở xem trước toàn màn hình" })).toBeVisible();
   const frame = page.frameLocator('iframe[title="Xem trước báo cáo tháng"]');
-  await expect(frame.getByText(comment, { exact: true })).toBeVisible();
-  await expect(frame.locator(".kv").filter({ hasText: /Họ và tên\s*An báo cáo tháng/ })).toBeVisible();
+  await expect(frame.getByText(comment, { exact: true })).toBeAttached();
+  await expect(frame.locator(".kv").filter({ hasText: /Họ và tên\s*An báo cáo tháng/ })).toBeAttached();
   await expect(frame.getByText("Bình không được chọn")).toHaveCount(0);
   expect(await page.evaluate(() => Reflect.get(window, "reportInjected"))).toBeUndefined();
   await expect(preview.getByText("Tổng cần thu: 500.000 đồng", { exact: true })).toBeVisible();

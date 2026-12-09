@@ -1590,3 +1590,12 @@
   .hub-figures .is-owed { color: var(--color-danger); }
   .hub-figures .is-in { color: var(--color-success-fg); }
 }
+
+@layer components {
+  .report-preview-open { min-height: 44px; display: inline-flex; align-items: center; }
+}
+/* Unlayered like density.css, which sizes the frame: on a phone the frame gives way to the full-screen link. */
+@media (max-width: 767px) {
+  .report-preview iframe { display: none; }
+  .report-preview .report-preview-open { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+}
