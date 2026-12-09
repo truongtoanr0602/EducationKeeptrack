@@ -47,6 +47,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     });
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<Record<string, string>>({});
+  // The parent's Zalo link, shown once the PDF is on the device: a real link the teacher clicks, so no tab is
+  // opened ahead of time and left blank while the PDF is being made.
+  const [zaloFor, setZaloFor] = useState<Record<string, string>>({});
   // The contact phone of a profile is the parent's number: it opens the right Zalo chat.
   const { data: students } = useSwr<Student[]>("students", () =>
     api<Student[]>("/students"),
@@ -68,11 +71,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
   }, [failure, denied]);
 
   async function prepare(item: DebtItem, key: string, zalo: boolean) {
-    setSharing(key);
+    setSharing(`${key}:${zalo ? "zalo" : "pdf"}`);
     setShareNote((n) => ({ ...n, [key]: "" }));
-    // A new tab can only be opened straight from the click, not after the PDF has been prepared.
-    const tab = zalo ? window.open("about:blank", "_blank") : null;
-    if (tab) tab.opener = null;
+    setZaloFor(({ [key]: _, ...rest }) => rest);
     try {
       const file = await monthlyReportFile(
         item.classId,
@@ -81,18 +82,18 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         item.name,
       );
       downloadFile(file);
-      if (tab)
-        tab.location.href = zaloUrl(
-          students?.find((s) => s.id === item.studentId)?.phone,
-        );
+      if (zalo)
+        setZaloFor((z) => ({
+          ...z,
+          [key]: zaloUrl(students?.find((s) => s.id === item.studentId)?.phone),
+        }));
       setShareNote((n) => ({
         ...n,
         [key]: zalo
-          ? "Đã tải PDF về máy. Đính kèm file này trong cuộc trò chuyện Zalo để gửi."
+          ? "Đã tải PDF về máy. Mở Zalo của phụ huynh rồi đính kèm file vừa tải."
           : "Đã tải PDF về máy.",
       }));
     } catch (e) {
-      tab?.close();
       setShareNote((n) => ({
         ...n,
         [key]: e instanceof Error ? e.message : "Không thể chuẩn bị báo cáo.",
@@ -284,13 +285,13 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       disabled={sharing !== null}
                       onClick={() => void prepare(item, key, false)}
                     >
-                      {sharing === key ? "Đang chuẩn bị…" : "Tải báo cáo PDF"}
+                      {sharing === `${key}:pdf` ? "Đang chuẩn bị PDF…" : "Tải báo cáo PDF"}
                     </button>
                     <button
                       disabled={sharing !== null}
                       onClick={() => void prepare(item, key, true)}
                     >
-                      Gửi qua Zalo
+                      {sharing === `${key}:zalo` ? "Đang chuẩn bị PDF…" : "Gửi qua Zalo"}
                     </button>
                     <a
                       className="button-link"
@@ -306,6 +307,16 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                     </a>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
+                  {zaloFor[key] && (
+                    <a
+                      className="button-link primary"
+                      href={zaloFor[key]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Mở Zalo của phụ huynh
+                    </a>
+                  )}
                 </li>
               );
             })}
