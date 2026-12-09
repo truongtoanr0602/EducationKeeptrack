@@ -194,6 +194,30 @@ test.describe("weekly schedule editor", () => {
     await expect(saved(page).getByRole("listitem")).toHaveCount(2);
   });
 
+  test("a day turned off by mistake comes back with its own times", async ({ page }) => {
+    await login(page);
+    await openEditor(page, await newClass(page));
+    await toggle(page, "Thứ Hai");
+    await row(page, "Thứ Hai").getByLabel("Kết thúc", { exact: true }).fill("20:15");
+    await toggle(page, "Thứ Hai");
+    await expect(row(page, "Thứ Hai").getByRole("status")).toContainText("Đã bỏ Thứ Hai (T2 18:00–20:15)");
+    await row(page, "Thứ Hai").getByRole("button", { name: "Hoàn tác" }).click();
+    await expect(row(page, "Thứ Hai").getByLabel("Kết thúc", { exact: true })).toHaveValue("20:15");
+  });
+
+  test("Escape inside the open week strip closes only the strip (phones)", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile", "the strip is the phone layout");
+    await login(page);
+    await openEditor(page, await newClass(page));
+    await toggle(page, "Thứ Hai");
+    const peek = aside(page).getByRole("button", { name: /lịch tuần/ });
+    await peek.click();
+    await expect(peek).toHaveAttribute("aria-expanded", "true");
+    await peek.press("Escape");
+    await expect(peek).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
   test("removing every slot and saving stops the weekly schedule", async ({
     page,
   }) => {

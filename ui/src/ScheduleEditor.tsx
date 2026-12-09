@@ -70,7 +70,7 @@ export function ScheduleEditor({
   const [duration, setDuration] = useState(90);
   const [customStart, setCustomStart] = useState(false);
   const [peek, setPeek] = useState(false);
-  // A day turned off with several slots can be brought back once.
+  // The day turned off last can be brought back once, with its times.
   const [removed, setRemoved] = useState<{ day: number; slots: Slot[] } | null>(null);
   const rows = useRef(new Map<number, HTMLInputElement | null>());
   // The other classes' schedules are only a hint: when they cannot be read the editor works without them.
@@ -90,6 +90,19 @@ export function ScheduleEditor({
       active = false;
     };
   }, [exceptClassId]);
+  // While the week strip is open, Escape closes it and not the popup or create dialog around it. The popup library
+  // listens on the document in the capture phase, so this has to be earlier still: the window, capturing.
+  useEffect(() => {
+    if (!peek) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPeek(false);
+    };
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
+  }, [peek]);
   const otherList = otherSlots(others);
   const clashing = clashingIndexes(slots, otherList);
   const problems = slotProblems(slots);
@@ -108,7 +121,8 @@ export function ScheduleEditor({
     const own = slots.filter((s) => s.dayOfWeek === day);
     if (own.length > 0) {
       change(slots.filter((s) => s.dayOfWeek !== day));
-      if (own.length > 1) setRemoved({ day, slots: own });
+      // Any day turned off can be brought back with its own times: a stray tap while scrolling is easy.
+      setRemoved({ day, slots: own });
       return;
     }
     if (!end) return;
@@ -352,7 +366,9 @@ export function ScheduleEditor({
                 )}
                 {removed?.day === day && (
                   <p className="day-undo" role="status">
-                    Đã bỏ {removed.slots.length} khung giờ {weekDays[day]}.{" "}
+                    {removed.slots.length > 1
+                      ? `Đã bỏ ${removed.slots.length} khung giờ ${weekDays[day]}.`
+                      : `Đã bỏ ${weekDays[day]} (${removed.slots.map(slotText).join(", ")}).`}{" "}
                     <button
                       type="button"
                       onClick={() => {
@@ -378,14 +394,6 @@ export function ScheduleEditor({
           className="schedule-peek"
           aria-expanded={peek}
           onClick={() => setPeek(!peek)}
-          onKeyDown={(e) => {
-            // Escape closes the calendar, not the whole form around it.
-            if (e.key === "Escape" && peek) {
-              e.preventDefault();
-              e.stopPropagation();
-              setPeek(false);
-            }
-          }}
         >
           <CalendarDays size={20} aria-hidden="true" />
           <span className="schedule-peek-text">
