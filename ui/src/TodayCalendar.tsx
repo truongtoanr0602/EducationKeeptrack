@@ -25,6 +25,15 @@ import { prefetch, useSwr } from "./swr";
 import { shiftDate } from "./today-api";
 
 const hhmm = (t: string) => t.slice(0, 5);
+
+/** What the shown week or month still needs; Hôm nay lists it under "Việc cần làm" (no request of its own). */
+export type Attention = {
+  missing: number;
+  overdue: number;
+  oldest?: string;
+  unplanned: number;
+  unit: "tuần" | "tháng";
+};
 const dows = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const MAX_DOTS = 4;
 
@@ -40,6 +49,7 @@ export default function TodayCalendar({
   refreshKey,
   canWrite,
   onCreated,
+  onAttention,
 }: {
   selected: string;
   today: string;
@@ -49,6 +59,7 @@ export default function TodayCalendar({
   canWrite: boolean;
   /** Sessions were created from the overview: refresh the day list. */
   onCreated: () => void;
+  onAttention?: (attention: Attention) => void;
 }) {
   const [month, setMonth] = useState(false);
   const dates = month ? monthDays(selected) : weekDays(selected);
@@ -75,6 +86,15 @@ export default function TodayCalendar({
 
   const days = groupByDay(data);
   const attn = attention(days, dates, today);
+  let unplanned = 0;
+  for (const date of dates)
+    for (const e of days.get(date) ?? []) if (e.kind === "unplanned") unplanned++;
+  const unitName = month ? "tháng" : "tuần";
+  useEffect(() => {
+    if (data)
+      onAttention?.({ ...attn, unplanned, unit: unitName });
+    // The counts are numbers: compare them, not the object made each render.
+  }, [data, attn.missing, attn.overdue, attn.oldest, unplanned, unitName, onAttention]); // eslint-disable-line react-hooks/exhaustive-deps
   const moved = useRef(false);
   const grid = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -140,18 +160,6 @@ export default function TodayCalendar({
           Không tải được lịch. Danh sách buổi trong ngày vẫn dùng được.
         </p>
       ) : null}
-      {(attn.missing > 0 || attn.overdue > 0) && attn.oldest && (
-        <div className="cal-alert" role="status">
-          <span>
-            ⚠ {attn.missing > 0 && `${attn.missing} buổi chưa điểm danh`}
-            {attn.missing > 0 && attn.overdue > 0 && " · "}
-            {attn.overdue > 0 && `${attn.overdue} buổi quá hạn`}
-          </span>
-          <button onClick={() => onSelect(attn.oldest!)}>
-            Tới ngày cũ nhất
-          </button>
-        </div>
-      )}
       <div className="cal-dows" aria-hidden="true">
         {dows.map((d) => (
           <div key={d}>{d}</div>
