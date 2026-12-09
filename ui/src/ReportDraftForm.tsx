@@ -80,7 +80,7 @@ export function ReportDraftForm({
                 alignItems: "center",
               }}
             >
-              <span style={{ fontWeight: 600, color: "#1a73e8" }}>
+              <span style={{ fontWeight: 600, color: "var(--color-primary)" }}>
                 <Sparkles size={18} aria-hidden="true" /> Soạn nhận xét bằng AI
               </span>
               <button

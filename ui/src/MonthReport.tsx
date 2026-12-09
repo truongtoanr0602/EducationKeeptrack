@@ -49,7 +49,6 @@ export function MonthReport({
     <>
       <div className="page-heading compact">
         <div>
-          <span className="eyebrow">BÁO CÁO THÁNG</span>
           <h1>Báo cáo</h1>
         </div>
       </div>

@@ -102,6 +102,9 @@ const mainTabs: { name: MainTab; label: string; short: string }[] = [
   { name: "reports", label: "Báo cáo", short: "Báo cáo" },
   { name: "account", label: "Tài khoản & dịch vụ", short: "Tôi" },
 ];
+// Four tabs on the bar (round 3, Q2): reports are reached from the class (its Báo cáo tab), the student page and
+// Hôm nay; the month's money is on top of Học phí. #/reports still opens and keeps its title.
+const navTabs = mainTabs.filter((tab) => tab.name !== "reports");
 
 export function App() {
   const route = useRoute();
@@ -439,7 +442,7 @@ export function App() {
           Education Keeptrack
         </a>
         <nav aria-label="Không gian giảng dạy">
-          {mainTabs.map((tab) => (
+          {navTabs.map((tab) => (
             <a
               key={tab.name}
               className="nav-link"
@@ -659,7 +662,7 @@ export function App() {
         </main>
       </div>
       <nav className="bottom-tabs" aria-label="Điều hướng nhanh">
-        {mainTabs.map((tab) => (
+        {navTabs.map((tab) => (
           <a
             key={tab.name}
             href={href({ name: tab.name })}
@@ -753,6 +756,12 @@ function SectionNav({
             </a>
           </li>
         ))}
+        {/* The class's monthly reports (round 3, Q20): one tab instead of a separate Báo cáo area. */}
+        <li>
+          <a className="nav-link" href={classHref(route.classId, "reports")}>
+            <FileText size={18} aria-hidden="true" /> Báo cáo
+          </a>
+        </li>
       </ul>
     </nav>
   );

@@ -303,7 +303,6 @@ export function CreateClass({
     >
       <form noValidate onSubmit={submit} aria-busy={busy}>
         <div className="dialog-top">
-          <span className="eyebrow">LỚP HỌC</span>
           <button
             type="button"
             className="icon-button"
