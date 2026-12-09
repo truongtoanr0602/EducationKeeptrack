@@ -524,7 +524,9 @@ export function App() {
               className="quick-top primary"
               onClick={() => setQuickOpen(true)}
             >
-              <Plus size={18} aria-hidden="true" /> Tạo nhanh
+              <Plus size={20} aria-hidden="true" />
+              {/* Text stays the button's name; on a phone only the + shows (one create button, no floating one). */}
+              <span className="quick-top-text">Tạo nhanh</span>
             </button>
           )}
         </header>
@@ -667,16 +669,6 @@ export function App() {
           </a>
         ))}
       </nav>
-      {me.access.canWrite && route.name !== "setup" && (
-        <button
-          type="button"
-          className="quick-fab"
-          aria-label="Tạo nhanh"
-          onClick={() => setQuickOpen(true)}
-        >
-          <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-      )}
       <QuickSearch open={searchOpen} onOpenChange={setSearchOpen} classes={classes} />
       <QuickActions
         open={quickOpen}

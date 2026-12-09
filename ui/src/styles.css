@@ -1403,3 +1403,60 @@
     }
   }
 }
+
+/* Round 3 (mobile first): the day's sessions come right after the day stepper; to-do and calendar follow. */
+@layer components {
+  .today-layout > .today-main { margin-bottom: 16px; }
+  @media (min-width: 1024px) {
+    .today-layout > .today-main { grid-column: 2; grid-row: 1; margin-bottom: 0; }
+    .today-layout > .today-side { grid-column: 1; grid-row: 1; }
+  }
+  .today-head .today-cta {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .todo { padding: 0; }
+  .todo summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .todo summary::-webkit-details-marker { display: none; }
+  .todo summary h2 { font-size: 1rem; margin: 0; flex: 1; }
+  .todo-count {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-muted);
+    font-weight: 700;
+    font-size: 0.875rem;
+  }
+  .todo-count.attn { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .todo .todo-list { padding: 0 16px 12px; }
+}
+
+/* Round 3: one create button. On a phone it is a 44px "+" in the top bar; the floating button is gone. */
+@layer components {
+  @media (max-width: 1023px) {
+    .quick-top { min-width: 44px; min-height: 44px; padding: 0 10px; }
+    .quick-top .quick-top-text {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+  }
+}
