@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
@@ -54,7 +55,7 @@ export function StudentDetail({
   return (
     <>
       <p className="breadcrumb">
-        <a href={href({ name: "classes" })}>← Lớp & học sinh</a>
+        <a href={href({ name: "classes" })}><ArrowLeft size={18} aria-hidden="true" /> Lớp học</a>
       </p>
       {error && (
         <p role="alert" className="error">

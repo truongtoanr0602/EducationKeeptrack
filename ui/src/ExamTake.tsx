@@ -1,3 +1,4 @@
+import { Check, ChevronLeft, ChevronRight, CircleDashed, PencilLine, Star, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -116,7 +117,7 @@ export function ExamTake({ token }: { token: string }) {
     <main className="take" lang="vi">
       <header className="take-header">
         <span className="take-brand" aria-hidden="true">
-          ✎
+          <PencilLine size={22} />
         </span>
         <h1>{attempt?.title ?? entry?.title ?? "Bài kiểm tra"}</h1>
       </header>
@@ -304,7 +305,7 @@ function AttemptView({
     return (
       <section className="take-card take-done" aria-label="Đã nộp bài">
         <p className="take-big" aria-hidden="true">
-          🌟
+          <Star size={48} fill="currentColor" />
         </p>
         <h2>Em đã nộp bài, giỏi lắm {attempt.studentName}!</h2>
         {attempt.attemptStatus === "auto_submitted" && (
@@ -396,18 +397,18 @@ function AttemptView({
         {saving === "saving"
           ? "Đang lưu…"
           : saving === "saved"
-            ? "Đã lưu ✓"
+            ? <><Check size={16} aria-hidden="true" /> Đã lưu</>
             : saving === "error"
               ? "Chưa lưu được, em bấm lại đáp án nhé."
               : ""}
       </p>
       <div className="take-actions">
         <button disabled={index === 0} onClick={() => setIndex(index - 1)}>
-          ← Câu trước
+          <ChevronLeft size={18} aria-hidden="true" /> Câu trước
         </button>
         {index < items.length - 1 ? (
           <button className="primary" onClick={() => setIndex(index + 1)}>
-            Câu sau →
+            Câu sau <ChevronRight size={18} aria-hidden="true" />
           </button>
         ) : (
           <button className="primary" onClick={() => setConfirming(true)}>
@@ -812,8 +813,8 @@ function ResultList({ result }: { result: NonNullable<Attempt["result"]> }) {
                       : "wrong"
               }
             >
-              <span aria-hidden="true">
-                {essay ? "✎" : x.correct ? "✓" : partial ? "◐" : "✗"}
+              <span aria-hidden="true" className="take-mark">
+                {essay ? <PencilLine size={16} /> : x.correct ? <Check size={16} /> : partial ? <CircleDashed size={16} /> : <X size={16} />}
               </span>{" "}
               Câu {x.number}: {x.stem}
               <span className="take-key">

@@ -22,8 +22,7 @@ export const statusLabels: Record<ServiceStatus, string> = {
   expired: "Hết hạn",
 };
 
-export const vnDateTime = (value: string) =>
-  new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+export { vnDateTime } from "./format-date";
 
 export type AdminRequest = {
   id: string;

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import "./calendar.css";
 import { BulkCreate } from "./BulkCreate";
@@ -141,14 +142,14 @@ export default function TodayCalendar({
   return (
     <section className="cal" aria-label="Lịch tuần và tháng">
       <div className="cal-bar">
-        <button aria-label={`Xem ${unit} trước`} onClick={() => step(-1)}>
-          ‹
+        <button className="icon-button" aria-label={`Xem ${unit} trước`} onClick={() => step(-1)}>
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <h2 className="cal-title" aria-live="polite">
           {title}
         </h2>
-        <button aria-label={`Xem ${unit} sau`} onClick={() => step(1)}>
-          ›
+        <button className="icon-button" aria-label={`Xem ${unit} sau`} onClick={() => step(1)}>
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
         <button onClick={() => onSelect(today)}>Về hôm nay</button>
         <button aria-expanded={month} onClick={() => setMonth(!month)}>

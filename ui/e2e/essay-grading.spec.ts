@@ -184,7 +184,7 @@ test("the teacher scores two essays, the totals follow, and confirming waits unt
   await grading.getByRole("button", { name: "½" }).click();
   await expect(grading.getByLabel(/^Điểm/)).toHaveValue("2");
   await grading.getByRole("button", { name: "Lưu", exact: true }).click();
-  await expect(grading.getByText("Đã lưu ✓")).toBeVisible();
+  await expect(grading.getByText("Đã lưu")).toBeVisible();
 
   // Nothing waits any more: the board shows the totals and the exam can be confirmed.
   await expect(grading).not.toContainText("chờ chấm)");

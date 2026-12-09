@@ -206,7 +206,6 @@ export function CashflowStatistics({
       )}
       {report && (
         <>
-          <p>Phiên bản thống kê: {report.data.version}</p>
           {report.data.status !== "ready" && (
             <p role="status" className="notice">
               {report.data.status === "pending"

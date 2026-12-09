@@ -80,6 +80,17 @@ public static class BillingModule
             return access.CanRead ? await next(context)
                 : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
         });
+        // The first class without a fee rate, for the Hôm nay setup card; readable like the class fee screens.
+        var unpriced = endpoints.MapGroup("/api/billing/unpriced").RequireAuthorization(policy => policy.RequireRole("Teacher"));
+        unpriced.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var access = await http.RequestServices.GetRequiredService<IAccountAccess>().GetAsync(Owner(http), http.RequestAborted);
+            return access.CanRead ? await next(context)
+                : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
+        });
+        unpriced.MapGet("/", async (HttpContext http, BillingService service) =>
+            Results.Ok(await service.FirstUnpricedAsync(Owner(http), http.RequestAborted)));
         summary.MapGet("/", async (string month, HttpContext http, MonthSummaryService service) =>
             Respond(await service.MonthAsync(Owner(http), month, http.RequestAborted)));
         var recipient = endpoints.MapGroup("/api/billing/recipient").RequireAuthorization(policy => policy.RequireRole("Teacher"));

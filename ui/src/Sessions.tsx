@@ -179,12 +179,8 @@ export function Sessions({
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading">
-          <div>
-            <span className="eyebrow">LỊCH VÀ BUỔI HỌC</span>
-            <h2>Lịch và điểm danh · {classroom.name}</h2>
-            <p>Ngày và giờ buổi học theo Asia/Ho_Chi_Minh (UTC+7).</p>
-          </div>
+        <div className="page-heading section-actions">
+          <h2 className="sr-only">Lịch và điểm danh</h2>
           <div className="roster-actions">
             <button
               disabled={!access.canWrite || !!form || loading}
@@ -219,9 +215,8 @@ export function Sessions({
         </ul>
         {schedule.effectiveFrom && (
           <p>
-            Lịch phiên bản {schedule.version}, áp dụng từ{" "}
-            {formatDate(schedule.effectiveFrom)}. Buổi cũ giữ nguyên khi đổi
-            lịch.
+            Áp dụng từ {formatDate(schedule.effectiveFrom)}. Buổi đã tạo
+            trước đó giữ nguyên khi đổi lịch.
           </p>
         )}
         {form && (

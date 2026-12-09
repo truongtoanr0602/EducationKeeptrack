@@ -120,12 +120,9 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
         </>
       )}
       <div hidden={sessionExpired || !access.canRead}>
-        <div className="page-heading sticky-heading">
-          <div>
-            <span className="eyebrow">DANH SÁCH THEO HỌC</span>
-            <h2>{classroom.name}</h2>
-            <p>{classroom.subject}</p>
-          </div>
+        <div className="page-heading sticky-heading section-actions">
+          {/* The class header above already names the class; this row only holds the actions. */}
+          <h2 className="sr-only">Danh sách học sinh</h2>
           <div className="roster-actions">
             <button
               disabled={!access.canWrite || !!form}

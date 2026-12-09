@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   base64Bytes,
@@ -153,9 +154,7 @@ export function AdminInstructions({ onExpired }: { onExpired: () => void }) {
           {value?.updatedAt && (
             <p className="muted full-row">
               Cập nhật lần cuối{" "}
-              {new Date(value.updatedAt).toLocaleString("vi-VN", {
-                timeZone: "Asia/Ho_Chi_Minh",
-              })}
+              {vnDateTime(value.updatedAt)}
               {value.updatedBy && ` bởi ${value.updatedBy}`}
             </p>
           )}

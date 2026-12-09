@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { confirmAction } from "./ui/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
@@ -265,7 +266,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
       setBusy(false);
     }
   }
-  if (!exam) return <div className="stack"><button onClick={onBack}>← Danh sách đề</button>{error ? <p className="error" role="alert">{error}</p> : <Loading />}</div>;
+  if (!exam) return <div className="stack"><button onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Danh sách đề</button>{error ? <p className="error" role="alert">{error}</p> : <Loading />}</div>;
   const link = examLink(exam.publicToken);
   const done = exam.seats.filter((s) => s.attemptStatus === "submitted" || s.attemptStatus === "auto_submitted").length;
   const waiting = exam.seats.reduce((sum, s) => sum + s.pendingEssays, 0);
@@ -273,7 +274,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   return (
     <div className="stack exam-detail">
       <div className="form-actions no-print">
-        <button onClick={onBack}>← Danh sách đề</button>
+        <button onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Danh sách đề</button>
         <button onClick={() => void load()} disabled={busy}>Tải lại</button>
       </div>
       <section className="card">

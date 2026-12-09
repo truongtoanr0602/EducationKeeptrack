@@ -111,8 +111,8 @@ test("teacher imports the template, runs a 4-3-2-1 exam and sees results per ski
     const choice = kid.locator(".take-options button").first();
     if (await choice.count()) await choice.click();
     else await kid.locator(".take-chips button").first().click();
-    await expect(kid.getByText("Đã lưu ✓")).toBeVisible();
-    if (i < 9) await kid.getByRole("button", { name: "Câu sau →" }).click();
+    await expect(kid.getByText("Đã lưu")).toBeVisible();
+    if (i < 9) await kid.getByRole("button", { name: "Câu sau" }).click();
   }
   await kid.getByRole("button", { name: "Nộp bài" }).click();
   await kid

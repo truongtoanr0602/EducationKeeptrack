@@ -113,6 +113,6 @@ test("Báo cáo shows the month as cards that move with the data", async ({
     cards.getByRole("listitem").filter({ hasText: "Đã thu trong tháng" }),
   ).toContainText(received);
   await expect(
-    page.getByRole("link", { name: /Báo cáo tháng →/ }).first(),
+    page.getByRole("link", { name: /Báo cáo tháng/ }).first(),
   ).toBeVisible();
 });

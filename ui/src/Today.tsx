@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SetupCard } from "./SetupCard";
@@ -365,7 +366,6 @@ export function Today({ me }: { me: Me }) {
     <>
       <div className="page-heading compact">
         <div>
-          <span className="eyebrow">BUỔI DẠY</span>
           <h1>Hôm nay</h1>
           {current && <p>{formatDate(current)}</p>}
         </div>
@@ -375,7 +375,7 @@ export function Today({ me }: { me: Me }) {
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, -1))}
         >
-          ← Hôm trước
+          <ChevronLeft size={18} aria-hidden="true" /> Hôm trước
         </button>
         <button
           disabled={date === undefined}
@@ -387,7 +387,7 @@ export function Today({ me }: { me: Me }) {
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, 1))}
         >
-          Hôm sau →
+          Hôm sau <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
       <ToDo
@@ -474,6 +474,7 @@ function ToDo({
         {gaps && (
           <li className="todo-item attn">
             <span role="status">
+              <TriangleAlert size={16} aria-hidden="true" className="todo-alert" />
               {a.unit === "tuần" ? "Tuần này" : "Tháng này"}:{" "}
               {[
                 a.missing > 0 && `${a.missing} buổi chưa điểm danh`,

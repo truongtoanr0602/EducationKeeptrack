@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import type { TeacherClass } from "./api";
 import { classHref } from "./router";
 
@@ -60,7 +61,7 @@ export function CrossClass({
               >
                 <strong>{item.name}</strong>
                 <span>{item.subject}</span>
-                <span className="cross-class-action">{c.action} →</span>
+                <span className="cross-class-action">{c.action} <ArrowRight size={16} aria-hidden="true" /></span>
               </a>
             </li>
           ))}

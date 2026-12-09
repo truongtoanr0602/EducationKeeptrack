@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import { pointsText } from "./bank-api";
@@ -237,7 +238,7 @@ export function EssayGrading({
                     onClick={() => setAt(Math.max(0, at - 1))}
                     disabled={at === 0}
                   >
-                    ← Bài trước
+                    <ChevronLeft size={18} aria-hidden="true" /> Bài trước
                   </button>
                   <span role="status">
                     Bài {at + 1}/{responses.length}
@@ -248,7 +249,7 @@ export function EssayGrading({
                     }
                     disabled={at >= responses.length - 1}
                   >
-                    Bài sau →
+                    Bài sau <ChevronRight size={18} aria-hidden="true" />
                   </button>
                 </nav>
                 <GradeForm
@@ -343,7 +344,7 @@ function GradeForm({
     setError("");
     try {
       await onSave(Number(points), comment.trim());
-      setMessage("Đã lưu ✓");
+      setMessage("Đã lưu.");
       if (next) onNext();
     } catch (e) {
       setError(fail(e));

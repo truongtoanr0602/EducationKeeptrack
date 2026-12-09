@@ -744,8 +744,9 @@
   .todo-item:first-child {
     border-top: none;
   }
-  .todo-item.attn > span::before {
-    content: "⚠ ";
+  .todo-item.attn .todo-alert {
+    margin-right: 6px;
+    vertical-align: -3px;
     color: var(--color-accent);
   }
   .todo-item .muted {
@@ -920,5 +921,166 @@
   .zalo-actions .button-link {
     display: inline-flex;
     align-items: center;
+  }
+}
+
+/* UX polish step 1 (decisions Q1, Q2, Q7): icons beside text, one class title with a "⋯" menu, a back chevron. */
+@layer components {
+  /* An icon inside a button or link sits on the text's line, never on its own. */
+  button:has(> svg),
+  .button-link:has(> svg),
+  .breadcrumb .crumb-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button > svg {
+    flex: none;
+  }
+  /* A plain link keeps its own layout (the sidebar, the lists); its icon only sits on the text line. */
+  a > svg {
+    vertical-align: -3px;
+  }
+  .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: inherit;
+  }
+  .icon-button.danger {
+    color: var(--color-danger);
+  }
+
+  .class-heading {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .class-heading h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .class-heading p {
+    margin: 2px 0 0;
+  }
+
+  .menu {
+    position: relative;
+  }
+  .menu > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu > summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 40;
+    display: grid;
+    min-width: 14rem;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 0.14);
+  }
+  .menu-panel.menu-start {
+    left: 0;
+    right: auto;
+  }
+  .menu-panel > a,
+  .menu-panel > button {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-foreground);
+    font-weight: 600;
+    text-decoration: none;
+    text-align: left;
+  }
+  .menu-panel > a:hover,
+  .menu-panel > button:hover:not(:disabled) {
+    background: var(--color-primary-soft);
+  }
+
+  /* Top bar on a class: "‹ Lớp học / <class> / <section>" on a desktop; a back chevron and the class name on a phone. */
+  .breadcrumb .crumb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    text-decoration: none;
+  }
+  @media (max-width: 1023px) {
+    .breadcrumb > a.crumb-back {
+      display: inline-flex !important;
+      flex: none;
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+    }
+    .breadcrumb .crumb-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .breadcrumb > a:not(.crumb-back) {
+      color: var(--color-foreground);
+      text-decoration: none;
+    }
+  }
+
+  .quick-top {
+    white-space: nowrap;
+  }
+
+  /* The row of section actions that replaced a repeated title block. */
+  .section-actions {
+    margin-bottom: 0.75rem;
+  }
+
+  .take-mark svg,
+  .ai-title svg,
+  .ai-warning svg {
+    vertical-align: -3px;
+  }
+  .ai-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--color-primary);
+  }
+  .ai-warning {
+    margin: 4px 0;
+    color: var(--color-warning-fg);
   }
 }

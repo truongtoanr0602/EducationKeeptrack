@@ -16,3 +16,24 @@ export function formatMonth(value: string | null | undefined): string {
   const match = month.exec(value);
   return match ? `${match[2]}/${match[1]}` : value;
 }
+
+/** A moment as a teacher reads it, in Vietnam time and without seconds: "09/12/2026 14:05". */
+export function vnDateTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return value;
+  const part = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(at)
+      .map((p) => [p.type, p.value]),
+  );
+  return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
+}

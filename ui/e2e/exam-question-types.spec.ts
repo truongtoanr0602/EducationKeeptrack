@@ -166,8 +166,8 @@ test("a child answers multiple choice, typed blanks, an essay and a single choic
     } else {
       await kid.getByRole("radio", { name: "2", exact: true }).click();
     }
-    await expect(kid.getByText("Đã lưu ✓")).toBeVisible();
-    if (i < 3) await kid.getByRole("button", { name: "Câu sau →" }).click();
+    await expect(kid.getByText("Đã lưu")).toBeVisible();
+    if (i < 3) await kid.getByRole("button", { name: "Câu sau" }).click();
   }
   expect(sawMulti).toBe(true);
   await kid.getByRole("button", { name: "Nộp bài" }).click();

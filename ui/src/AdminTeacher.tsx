@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { notify } from "./ui/notify";
@@ -73,7 +74,7 @@ export function TeacherDetail({
   return (
     <section className="panel stack" aria-label="Hồ sơ giáo viên">
       <div className="row-actions">
-        <button onClick={onClose}>← Về danh sách</button>
+        <button onClick={onClose}><ArrowLeft size={18} aria-hidden="true" /> Về danh sách</button>
       </div>
       {error && (
         <p role="alert" className="error">

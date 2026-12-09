@@ -17,7 +17,7 @@ import {
   type RatePlan,
   type TuitionReport,
 } from "./tuition-api";
-import { formatDate, formatMonth } from "./format-date";
+import { formatDate, formatMonth, vnDateTime } from "./format-date";
 
 export function Tuition({
   classroom,
@@ -185,8 +185,7 @@ export function Tuition({
       <div hidden={sessionExpired || !access.canRead}>
         <div className="page-heading">
           <div>
-            <span className="eyebrow">HỌC PHÍ THỰC HỌC</span>
-            <h2>Học phí theo buổi · {classroom.name}</h2>
+            <h2>Học phí theo buổi</h2>
             <p>
               Tính buổi đã diễn ra có mặt và điều chỉnh có lý do. Tổng học phí
               chưa trừ thanh toán.
@@ -275,10 +274,6 @@ export function Tuition({
         )}
         {report && (
           <>
-            <p>
-              Bảng phí tháng {formatMonth(report.month)} · Phiên bản{" "}
-              {report.version}
-            </p>
             <p className="notice" role="status">
               {loading
                 ? "Đang kiểm tra cập nhật bảng phí…"
@@ -447,10 +442,7 @@ export function Tuition({
                               {adjustment.reason}
                               <p>
                                 Người ghi: {adjustment.recordedBy} ·{" "}
-                                {new Date(adjustment.recordedAt).toLocaleString(
-                                  "vi-VN",
-                                )}{" "}
-                                · Phiên bản {adjustment.version}
+                                {vnDateTime(adjustment.recordedAt)}
                               </p>
                             </li>
                           ))}

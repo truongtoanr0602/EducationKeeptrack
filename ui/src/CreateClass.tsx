@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { MoneyField } from "./ui/money-field";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -310,7 +311,7 @@ export function CreateClass({
             disabled={busy}
             onClick={onClose}
           >
-            ×
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         <h2 id="create-title">Tạo lớp mới</h2>

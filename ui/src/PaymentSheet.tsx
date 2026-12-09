@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ApiError } from "./api";
@@ -365,7 +366,7 @@ function ReceiptDetail({ receipt }: { receipt: Receipt }) {
         )}
         <div>
           <dt>Ghi lúc</dt>
-          <dd>{new Date(receipt.recordedAt).toLocaleString("vi-VN")}</dd>
+          <dd>{vnDateTime(receipt.recordedAt)}</dd>
         </div>
         <div>
           <dt>Trả cho</dt>

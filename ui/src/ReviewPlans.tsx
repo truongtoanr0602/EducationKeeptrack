@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
 import { today } from "./roster-api";
@@ -79,12 +80,12 @@ export function ReviewPlans({ classroom, curriculum, canWrite, denied }: Props) 
         <div className="card-heading">
           <h2>Kế hoạch ôn tập tuần</h2>
           <div className="row-actions">
-            <button onClick={() => setWeek(addDays(week, -7))}>‹ Tuần trước</button>
+            <button onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={18} aria-hidden="true" /> Tuần trước</button>
             <label className="inline">
               <span className="sr-only">Ngày trong tuần</span>
               <input type="date" value={week} onChange={(e) => e.target.value && setWeek(mondayOf(e.target.value))} />
             </label>
-            <button onClick={() => setWeek(addDays(week, 7))}>Tuần sau ›</button>
+            <button onClick={() => setWeek(addDays(week, 7))}>Tuần sau <ChevronRight size={18} aria-hidden="true" /></button>
           </div>
         </div>
         <p className="hint">
@@ -382,7 +383,7 @@ function PlanEditor({
           ))}
         </ol>
         <button disabled={!editable || draft.sessions.length >= 7} onClick={() => update((d) => ({ ...d, sessions: [...d.sessions, { date: week, minutes: 30, sessionId: null }] }))}>
-          ＋ Thêm buổi ôn
+          <Plus size={18} aria-hidden="true" /> Thêm buổi ôn
         </button>
       </section>
 
@@ -499,7 +500,7 @@ function PlanEditor({
                       }))
                     }
                   >
-                    ＋ Thêm kỹ năng ({entry.goals.length}/{MAX_GOALS})
+                    <Plus size={18} aria-hidden="true" /> Thêm kỹ năng ({entry.goals.length}/{MAX_GOALS})
                   </button>
                 )}
               </fieldset>
@@ -549,7 +550,7 @@ function PlanEditor({
                 }))
               }
             >
-              ＋ Thêm hoạt động
+              <Plus size={18} aria-hidden="true" /> Thêm hoạt động
             </button>
           </div>
         ))}

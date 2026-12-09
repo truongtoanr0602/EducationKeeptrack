@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MoneyField } from "./ui/money-field";
 import { notify } from "./ui/notify";
@@ -47,7 +48,7 @@ export function ReceiptAudit({ receipt }: { receipt: Receipt }) {
         <b>Lý do:</b> {correction.reason}
       </p>
       <p>
-        Sửa lúc {new Date(correction.recordedAt).toLocaleString("vi-VN")}
+        Sửa lúc {vnDateTime(correction.recordedAt)}
         {correction.replacementId && " · đã tạo khoản thay thế"}
       </p>
       <button

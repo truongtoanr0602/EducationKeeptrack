@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -235,7 +236,7 @@ export function AccountScreen({
                   aria-current={state === "current" ? "step" : undefined}
                 >
                   <span className="mark" aria-hidden="true">
-                    {state === "done" ? "✓" : n}
+                    {state === "done" ? <Check size={16} /> : n}
                   </span>
                   <div>
                     <strong>{text}</strong>

@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
@@ -106,7 +107,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     <>
       <div className="page-heading compact">
         <div>
-          <span className="eyebrow">MỌI LỚP</span>
           <h1>Học phí</h1>
           <p>Ai còn nợ, đã thu bao nhiêu lần, và sửa khoản thu nhập nhầm.</p>
         </div>
@@ -315,7 +315,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           {pages > 1 && (
             <div className="billing-pager" role="group" aria-label="Phân trang">
               <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                ← Trước
+                <ChevronLeft size={18} aria-hidden="true" /> Trước
               </button>
               <span>
                 Trang {page}/{pages}
@@ -324,7 +324,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                 disabled={page >= pages}
                 onClick={() => setPage(page + 1)}
               >
-                Sau →
+                Sau <ChevronRight size={18} aria-hidden="true" />
               </button>
             </div>
           )}

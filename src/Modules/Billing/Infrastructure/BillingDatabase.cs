@@ -126,6 +126,8 @@ public sealed class BillingDatabase(DbContextOptions<BillingDatabase> options) :
 }
 public sealed class BillingRepository(BillingDatabase db) : IBillingRepository
 {
+    public async Task<IReadOnlyList<Guid>> PricedClassIdsAsync(string owner, CancellationToken ct) =>
+        await db.Ledgers.AsNoTracking().Where(x => x.OwnerId == owner && x.Rates.Any()).Select(x => x.ClassId).ToListAsync(ct);
     public async Task<IReadOnlyList<FeeAdjustment>> AdjustmentsAsync(string owner, Guid classId, CancellationToken ct) => await db.Adjustments.Where(x => x.OwnerId == owner && x.ClassId == classId).ToListAsync(ct);
     public void Add(FeeAdjustment adjustment) => db.Adjustments.Add(adjustment);
     public async Task<IReadOnlyList<Receipt>> ReceiptsAsync(string owner, Guid classId, CancellationToken ct) => await db.Receipts.Include(x => x.Allocations).Where(x => x.OwnerId == owner && x.ClassId == classId).ToListAsync(ct);

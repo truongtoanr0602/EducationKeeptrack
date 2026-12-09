@@ -9,7 +9,8 @@ import {
 } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { NavIcon } from "./ui/icons";
-import { LogOut, Plus, Search } from "lucide-react";
+import { ChevronLeft, FileText, LogOut, MoreHorizontal, Plus, Search, Wallet } from "lucide-react";
+import { Menu } from "./ui/menu";
 import { QuickSearch } from "./QuickSearch";
 import { matches } from "./text-search";
 import { clearDrafts, setDraftOwner } from "./ui/draft";
@@ -485,7 +486,11 @@ export function App() {
         <header className="topbar">
           <nav aria-label="Vị trí hiện tại" className="breadcrumb">
             {route.name === "class" ? (
-              <a href={href({ name: "classes" })}>Lớp học</a>
+              // On a phone this is only a back chevron; the class name beside it says where you are.
+              <a href={href({ name: "classes" })} className="crumb-back" aria-label="Lớp học">
+                <ChevronLeft size={20} aria-hidden="true" />
+                <span className="crumb-text">Lớp học</span>
+              </a>
             ) : (
               <span aria-current="page">
                 {mainTabs.find((tab) => tab.name === activeTab)?.label}
@@ -801,7 +806,7 @@ function ClassesScreen({
             disabled={!me.access.canWrite}
             onClick={onCreate}
           >
-            <span aria-hidden="true">＋ </span>Tạo lớp mới
+            <Plus size={18} aria-hidden="true" /> Tạo lớp mới
           </button>
         </div>
       </div>
@@ -887,10 +892,8 @@ function ClassScreen({
   classroom: TeacherClass;
   me: Me;
 }) {
-  const section = sections.find((x) => x.id === route.section)!;
   const learning = route.section === "learning";
   const area = learning ? (route.area ?? "content") : undefined;
-  const areaLabel = learningAreas.find((x) => x.id === area)?.label;
   const ai = aiVisible(me.access);
   const tabs = area ? tabsOf(area, ai) : [];
   // No tab in the link: the area's first tab. A link to a hidden AI tab falls back to that too.
@@ -902,21 +905,24 @@ function ClassScreen({
   }, [fallback, tab, classroom.id]);
   return (
     <>
-      <div className="page-heading compact">
+      {/* One title: the class. The tabs below already say which part of it is open (design decision Q7). */}
+      <div className="page-heading compact class-heading">
         <div>
-          <span className="eyebrow">
-            {classroom.subject.toUpperCase()} · {classroom.name.toUpperCase()}
-          </span>
-          <h1>{areaLabel ?? section.label}</h1>
+          <h1>{classroom.name}</h1>
+          <p className="muted">{classroom.subject}</p>
         </div>
-        <div className="class-links">
-          <a className="button-link" href={classHref(classroom.id, "tuition")}>
-            Học phí lớp này
+        <Menu
+          label="Thêm cho lớp này"
+          className="class-more"
+          trigger={<MoreHorizontal size={22} aria-hidden="true" />}
+        >
+          <a href={classHref(classroom.id, "tuition")}>
+            <Wallet size={18} aria-hidden="true" /> Học phí lớp này
           </a>
-          <a className="button-link" href={classHref(classroom.id, "reports")}>
-            Báo cáo lớp này
+          <a href={classHref(classroom.id, "reports")}>
+            <FileText size={18} aria-hidden="true" /> Báo cáo lớp này
           </a>
-        </div>
+        </Menu>
       </div>
       {learning && (
         <>
@@ -1004,7 +1010,6 @@ function AreaViews({
       {route.classId && (
         <div className="page-heading compact">
           <div>
-            <span className="eyebrow">{billing ? "THEO LỚP" : "BÁO CÁO THÁNG"}</span>
             <h1>{billing ? "Học phí" : "Báo cáo"}</h1>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { vnDateTime } from "./format-date";
 import { MoneyField } from "./ui/money-field";
 import {
   useCallback,
@@ -477,7 +478,7 @@ function RequestCard({
         <ul>
           {request.history.map((h) => (
             <li key={h.version}>
-              {new Date(h.at).toLocaleString("vi-VN")} ·{" "}
+              {vnDateTime(h.at)} ·{" "}
               {h.action === "requested"
                 ? "Ghi đề nghị"
                 : h.action === "approved"
