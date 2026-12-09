@@ -1572,3 +1572,21 @@
   .report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
   .report-chips .filter-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; text-align: left; }
 }
+
+/* Round 3, Q19: the student page is a hub; pick a class, then Học phí · Báo cáo tháng · Điểm danh · Học tập. */
+@layer components {
+  .hub-class { width: 100%; text-align: left; background: none; border: 0; padding: 0; min-height: 44px; color: inherit; }
+  .billing-card:has(.hub-class[aria-pressed="true"]) { border-color: var(--color-primary); }
+  .student-hub { margin-top: 12px; }
+  .hub-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .hub-tabs .filter-chip { white-space: nowrap; flex-shrink: 0; }
+  .hub-panel { display: grid; gap: 12px; margin-top: 12px; }
+  .hub-panel .button-link { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+  .hub-figures { display: grid; gap: 0; margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+  .hub-figures div { display: flex; justify-content: space-between; padding: 8px 12px; }
+  .hub-figures div + div { border-top: 1px solid var(--color-border); }
+  .hub-figures dt { color: var(--color-muted-foreground); }
+  .hub-figures dd { margin: 0; font-weight: 700; }
+  .hub-figures .is-owed { color: var(--color-danger); }
+  .hub-figures .is-in { color: var(--color-success-fg); }
+}

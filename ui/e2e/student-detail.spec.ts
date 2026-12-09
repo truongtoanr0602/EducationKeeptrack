@@ -61,10 +61,14 @@ test("teacher finds a student across classes and opens their detail", async ({
   await expect(classes).toContainText(`Toán ${stamp}`);
   await expect(classes).toContainText(`Lý ${stamp}`);
 
-  await classes
-    .getByRole("listitem")
-    .filter({ hasText: `Toán ${stamp}` })
-    .getByRole("link", { name: "Học phí" })
-    .click();
+  // Pick the class, then the hub's tabs; each tab ends with the screen to act on.
+  await classes.getByRole("listitem").filter({ hasText: `Toán ${stamp}` }).getByRole("button").click();
+  const hub = page.getByRole("region", { name: "Tình hình của em trong lớp" });
+  for (const tab of ["Báo cáo tháng", "Điểm danh", "Học tập", "Học phí"]) {
+    await hub.getByRole("tab", { name: tab }).click();
+    await expect(hub.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+  }
+  await expect(hub.getByRole("tabpanel")).toContainText("Còn nợ");
+  await hub.getByRole("link", { name: "Học phí", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/billing/classes/${first.id}`));
 });
