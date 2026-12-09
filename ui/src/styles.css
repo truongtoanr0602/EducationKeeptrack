@@ -1542,3 +1542,13 @@
   .report-extra > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-primary); font-weight: 600; }
   .report-actions { margin: 12px 0; }
 }
+
+/* Round 3, Q4: the save button stays in reach while scrolling a long class. */
+@layer components {
+  .attendance-board .attendance-actions {
+    position: sticky; bottom: calc(var(--bottom-tabs-h, 0px) + env(safe-area-inset-bottom)); z-index: 2;
+    background: var(--color-card); padding: 8px 0; box-shadow: 0 -6px 8px -6px rgb(15 23 42 / 0.18);
+  }
+  .attendance-board .attendance-actions .primary { min-height: 48px; }
+  .attendance-hint { color: var(--color-muted-foreground); font-size: 0.9rem; }
+}

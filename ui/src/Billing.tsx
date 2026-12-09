@@ -11,7 +11,7 @@ import { useSwr } from "./swr";
 import { ReceiptForm } from "./ReceiptForm";
 import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
-import { classHref } from "./router";
+import { classHref, href } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
 import { Popup } from "./ui/popup";
 import { PaymentSheet } from "./PaymentSheet";
@@ -321,11 +321,8 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                         onChange={() => toggle(key, item)}
                       />
                     )}
-                    {/* The name opens the student's own fee page: payments, reminders, reserve, fee detail. */}
-                    <a
-                      className="billing-who"
-                      href={`${location.pathname}?tuitionStudent=${item.studentId}${classHref(item.classId, "tuition")}`}
-                    >
+                    {/* The name opens the student page (round 3, Q7): contact, fees, reports of every class. */}
+                    <a className="billing-who" href={href({ name: "student", studentId: item.studentId })}>
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
                     </a>

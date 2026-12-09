@@ -29,6 +29,10 @@ const toDraft = (row: Attendance): Draft => ({
   reason: row.reason ?? "",
   excused: row.excused,
 });
+// Once the session is held, a student not marked yet starts as present, as on Hôm nay (round 3, Q4): only the
+// absent need a tap. It is a change until saved, so nothing is recorded without Lưu điểm danh.
+const startDraft = (row: Attendance, held: boolean): Draft =>
+  held && row.status === "unmarked" ? { status: "present", reason: "", excused: false } : toDraft(row);
 // Reason and excused only count for an absent mark; the server drops them otherwise.
 const isDirty = (row: Attendance, draft: Draft | undefined) =>
   !!draft &&
@@ -138,6 +142,7 @@ export function AttendanceBoard({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const path = `/classes/${classId}/sessions/${session.id}/attendance`;
+  const held = canWrite && session.status === "held";
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -152,7 +157,9 @@ export function AttendanceBoard({
             const draft = old.drafts[row.studentId];
             return [
               row.studentId,
-              before && isDirty(before, draft) ? draft : toDraft(row),
+              before && isDirty(before, draft) && !(draft.status === "present" && before.status === "unmarked")
+                ? draft
+                : startDraft(row, held),
             ];
           }),
         ),
@@ -163,7 +170,7 @@ export function AttendanceBoard({
     } finally {
       setLoading(false);
     }
-  }, [path, onDenied]);
+  }, [path, onDenied, held]);
   useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
@@ -222,7 +229,7 @@ export function AttendanceBoard({
       );
       setBoard({
         rows: saved,
-        drafts: Object.fromEntries(saved.map((r) => [r.studentId, toDraft(r)])),
+        drafts: Object.fromEntries(saved.map((r) => [r.studentId, startDraft(r, held)])),
       });
       setNotice(`Đã lưu điểm danh (${changed.length} học sinh).`);
       onChanged();
@@ -247,6 +254,9 @@ export function AttendanceBoard({
         </p>
       )}
       {loading && <p role="status">Đang tải điểm danh…</p>}
+      {held && rows.some((r) => r.status === "unmarked") && (
+        <p className="attendance-hint">Em chưa điểm danh được đặt sẵn Có mặt. Chọn Vắng cho em nghỉ rồi bấm Lưu.</p>
+      )}
       <table aria-label="Điểm danh học sinh">
         <thead>
           <tr>

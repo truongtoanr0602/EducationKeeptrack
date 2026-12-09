@@ -996,8 +996,9 @@ function AreaViews({
   classes: TeacherClass[];
 }) {
   const billing = route.name === "billing";
-  const all = billing ? "Công nợ mọi lớp" : "Tổng hợp tháng";
-  const one = billing ? "Học phí theo lớp" : "Báo cáo theo lớp";
+  // Plain words (round 3, Q8): no "công nợ". The one-class fee view holds the rate, QR and reserve settings.
+  const all = billing ? "Tất cả lớp" : "Tổng hợp tháng";
+  const one = billing ? "Từng lớp" : "Báo cáo theo lớp";
   if (classes.length === 0) return null;
   const chosen = route.classId ?? "";
   return (
