@@ -37,3 +37,22 @@ export function vnDateTime(value: string | null | undefined): string {
   );
   return `${part.day}/${part.month}/${part.year} ${part.hour}:${part.minute}`;
 }
+
+/** Moves a "yyyy-MM" month by whole months: shiftMonth("2026-12", 1) is "2027-01". */
+export function shiftMonth(value: string, by: number): string {
+  const match = month.exec(value);
+  if (!match) return value;
+  const total = Number(match[1]) * 12 + Number(match[2]) - 1 + by;
+  return `${String(Math.floor(total / 12)).padStart(4, "0")}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+const weekdays = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+/** "Thứ Tư 09/12" for a "yyyy-MM-dd" date; the year is added when it is not `thisYear`: "Thứ Tư 09/12/2027". */
+export function formatDay(value: string, thisYear?: string): string {
+  const match = date.exec(value);
+  if (!match) return value;
+  const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))).getUTCDay();
+  const shown = match[1] === thisYear ? `${match[3]}/${match[2]}` : formatDate(value);
+  return `${weekdays[day]} ${shown}`;
+}

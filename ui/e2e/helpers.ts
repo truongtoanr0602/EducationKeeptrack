@@ -100,3 +100,17 @@ export async function openRecipientSettings(region: Locator): Promise<Locator> {
   await dialog.waitFor();
   return dialog;
 }
+
+// The month stepper (src/ui/month-stepper.tsx): open the year panel, move to the year, pick the month.
+export async function pickMonth(scope: Page | Locator, label: string, month: string) {
+  const group = scope.getByRole("group", { name: label, exact: true });
+  await group.getByRole("button", { name: /Chọn tháng khác$/ }).click();
+  const panel = group.locator(".month-panel");
+  const [year, number] = month.split("-");
+  for (let i = 0; i < 100; i++) {
+    const shown = Number(await panel.locator("strong").textContent());
+    if (shown === Number(year)) break;
+    await panel.getByRole("button", { name: shown < Number(year) ? "Năm sau" : "Năm trước" }).click();
+  }
+  await panel.getByRole("button", { name: `Tháng ${number}/${year}`, exact: true }).click();
+}

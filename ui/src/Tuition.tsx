@@ -1,3 +1,5 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
+import { MonthStepper } from "./ui/month-stepper";
 import { notify } from "./ui/notify";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
@@ -99,6 +101,7 @@ export function Tuition({
     },
     [path, denied],
   );
+  useRefreshOnReturn(() => load(appliedMonth));
   useEffect(() => {
     void load(appliedMonth);
   }, [load, appliedMonth, refreshToken]);
@@ -253,37 +256,34 @@ export function Tuition({
             </li>
           ))}
         </ul>
-        <div className="session-range">
-          <label>
-            Tháng học phí
-            <input
-              type="month"
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-            />
-          </label>
-          <button disabled={loading} onClick={() => void load(month)}>
-            Tải lại bảng phí
-          </button>
-        </div>
-        {loading && <p role="status">Đang tải bảng phí…</p>}
+        <MonthStepper
+          label="Tháng học phí"
+          value={month}
+          onChange={(next) => {
+            setMonth(next);
+            void load(next);
+          }}
+        />
+        {loading && !report && <p role="status">Đang tải bảng phí…</p>}
         {error && (
           <p className="error" role="alert">
-            {error}
+            {error}{" "}
+            <button type="button" onClick={() => void load(month)}>
+              Thử lại
+            </button>
           </p>
         )}
         {report && (
           <>
-            <p className="notice" role="status">
-              {loading
-                ? "Đang kiểm tra cập nhật bảng phí…"
-                : error
-                  ? "Chưa thể xác minh dữ liệu mới. Bảng dưới thuộc lần tải trước."
-                  : report.status === "pending"
-                    ? "Đang chờ cập nhật điểm danh/đơn giá. Số tiền đang hiển thị thuộc lần tổng hợp trước."
-                    : report.status === "missing-rate"
-                      ? "Chưa có đơn giá cho một số buổi thực học. Tổng đã tính chưa gồm các buổi đó."
-                      : "Đã cập nhật bảng phí."}
+            {/* Only what needs the teacher's attention; a fresh, complete table needs no banner. */}
+            <p className="notice" role="status" hidden={!error && report.status === "ready"}>
+              {error
+                ? "Chưa thể xác minh dữ liệu mới. Bảng dưới thuộc lần tải trước."
+                : report.status === "pending"
+                  ? "Đang chờ cập nhật điểm danh/đơn giá. Số tiền đang hiển thị thuộc lần tổng hợp trước."
+                  : report.status === "missing-rate"
+                    ? "Chưa có đơn giá cho một số buổi thực học. Tổng đã tính chưa gồm các buổi đó."
+                    : ""}
             </p>
             <p
               className="tuition-total"

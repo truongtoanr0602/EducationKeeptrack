@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import { money } from "./tuition-api";
@@ -74,6 +75,7 @@ export function Payments({
       if (request.current === current) setLoading(false);
     }
   }, [classId, month, onDenied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
     return () => {
@@ -101,9 +103,6 @@ export function Payments({
     <section aria-label="Thanh toán và công nợ" className="payments-workspace">
       <div className="card-heading">
         <h3>Thanh toán và công nợ</h3>
-        <button onClick={() => void load()} disabled={loading}>
-          Tải lại công nợ
-        </button>
       </div>
       <div className="recipient-summary">
         <p>
@@ -134,16 +133,24 @@ export function Payments({
         Trả kỳ nợ cũ nhất trước. Tiền dư được giữ riêng, chưa tự dùng cho kỳ sau
         hoặc hoàn tiền. Quét QR hay ảnh chuyển khoản chưa xác nhận đã nhận tiền.
       </p>
-      {loading && <p role="status">Đang tải công nợ…</p>}
+      {loading && !report && <p role="status">Đang tải công nợ…</p>}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {error}{" "}
+          <button type="button" onClick={() => void load()}>
+            Thử lại
+          </button>
         </p>
       )}
       {report && (
         <>
-          <p role="status" className="notice">
-            {loading || error || report.month !== month
+          {/* Only what needs the teacher's attention; fresh, settled figures need no banner. */}
+          <p
+            role="status"
+            className="notice"
+            hidden={!error && report.month === month && report.status === "ready"}
+          >
+            {error || report.month !== month
               ? "Chưa xác minh công nợ mới; dữ liệu dưới thuộc lần tải trước."
               : report.status === "pending"
                 ? "Công nợ đang chờ cập nhật phí. Chưa thể nhận tiền."
@@ -151,7 +158,7 @@ export function Payments({
                   ? "Công nợ chưa đầy đủ vì thiếu đơn giá. Chưa thể nhận tiền."
                   : report.status === "needs-review"
                     ? "Có tiền phân bổ vượt phí sau thay đổi học phí. Khoản này đang giữ để đối chiếu, không tự dùng lại. Chưa thể nhận tiền mới; cần xử lý qua nghiệp vụ điều chỉnh."
-                    : "Đã cập nhật công nợ."}
+                    : ""}
           </p>
           <p>Tổng công nợ các kỳ: {money(report.totalDebtVnd)}</p>
           <div className="tuition-students">

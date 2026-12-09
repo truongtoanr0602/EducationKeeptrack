@@ -1,3 +1,4 @@
+import { MonthStepper } from "./ui/month-stepper";
 import { useEffect, useState } from "react";
 import type { Me, TeacherClass } from "./api";
 import { useAccess } from "./access";
@@ -52,14 +53,7 @@ export function MonthReport({
           <h1>Báo cáo</h1>
         </div>
       </div>
-      <label className="field">
-        Tháng
-        <input
-          type="month"
-          value={month}
-          onChange={(e) => e.target.value && setMonth(e.target.value)}
-        />
-      </label>
+      <MonthStepper label="Tháng" value={month} onChange={setMonth} />
       {error && (
         <p role="alert" className="error">
           {error}

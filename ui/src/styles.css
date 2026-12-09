@@ -1084,3 +1084,81 @@
     color: var(--color-warning-fg);
   }
 }
+
+/* UX polish step 2 (Q8, Q11): the month stepper and the one-row day stepper on Hôm nay. */
+@layer components {
+  .month-stepper,
+  .day-stepper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .month-stepper .icon-button,
+  .day-stepper .icon-button {
+    border: 1px solid var(--color-border);
+    background: var(--color-card);
+  }
+  .month-stepper-value,
+  .day-stepper-value {
+    min-width: 9.5rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-card);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 0.14);
+  }
+  .month-panel-year {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .month-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .month-panel-grid button {
+    padding: 0;
+    box-shadow: none;
+  }
+  .month-panel-grid button[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .day-stepper {
+    margin-bottom: 12px;
+  }
+  .day-stepper {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .day-stepper-value {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+  .day-stepper > button:last-child:not(.icon-button) {
+    white-space: nowrap;
+  }
+  .day-stepper-input {
+    position: absolute;
+    left: 48px;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}

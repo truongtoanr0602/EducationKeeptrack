@@ -1,3 +1,6 @@
+import { ChevronDown, ClipboardPaste, UserPlus, Users } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { EnrollmentForm } from "./EnrollmentForm";
@@ -77,6 +80,7 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
       setLoading(false);
     }
   }, [classroom.id, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -125,26 +129,29 @@ export function Roster({ classroom, me }: { classroom: TeacherClass; me: Me }) {
           <h2 className="sr-only">Danh sách học sinh</h2>
           <div className="roster-actions">
             <button
+              className="primary"
               disabled={!access.canWrite || !!form}
               onClick={() => setForm({ kind: "student" })}
             >
-              Thêm học sinh mới
+              <UserPlus size={18} aria-hidden="true" /> Thêm học sinh mới
             </button>
-            <button
-              disabled={!access.canWrite || !!form}
-              onClick={() => setForm({ kind: "paste" })}
-            >
-              Dán danh sách
-            </button>
-            <button
-              disabled={!access.canWrite || !!form}
-              onClick={() => setForm({ kind: "enrollment" })}
-            >
-              Chọn học sinh đã có
-            </button>
-            <button disabled={loading} onClick={() => void load()}>
-              Tải lại danh sách
-            </button>
+            {access.canWrite && !form && (
+              <Menu
+                label="Cách thêm khác"
+                trigger={
+                  <>
+                    Cách khác <ChevronDown size={18} aria-hidden="true" />
+                  </>
+                }
+              >
+                <button type="button" onClick={() => setForm({ kind: "paste" })}>
+                  <ClipboardPaste size={18} aria-hidden="true" /> Dán danh sách
+                </button>
+                <button type="button" onClick={() => setForm({ kind: "enrollment" })}>
+                  <Users size={18} aria-hidden="true" /> Chọn học sinh đã có
+                </button>
+              </Menu>
+            )}
           </div>
         </div>
         {!access.canWrite && (

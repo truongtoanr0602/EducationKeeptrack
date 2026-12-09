@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { classIdOf, openSection, openRateForm } from "./helpers";
+import { classIdOf, openSection, openRateForm, pickMonth } from "./helpers";
 
 test("teacher sets effective tuition, reloads the monthly breakdown, and sees corrected attendance", async ({
   page,
@@ -91,11 +91,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
       "PUT",
     );
   }
-  await tuition.getByLabel("Tháng học phí").fill("2026-10");
-  await tuition.getByRole("button", { name: "Tải lại bảng phí" }).click();
-  await expect(
-    tuition.getByText("Đã cập nhật bảng phí.", { exact: true }),
-  ).toBeVisible();
+  await pickMonth(tuition, "Tháng học phí", "2026-10");
   await expect(
     tuition.getByRole("status", { name: "Tổng học phí" }),
   ).toContainText("1.200.000");
@@ -127,13 +123,11 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
       body: JSON.stringify({ ...current, status: "pending" }),
     }),
   );
-  await tuition.getByRole("button", { name: "Tải lại bảng phí" }).click();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(tuition.getByText(/Đang chờ cập nhật/)).toBeVisible();
   await page.unroute("**/api/billing/classes/*/tuition?*");
-  await tuition.getByRole("button", { name: "Tải lại bảng phí" }).click();
-  await expect(
-    tuition.getByText("Đã cập nhật bảng phí.", { exact: true }),
-  ).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(tuition.getByText(/Đang chờ cập nhật/)).toHaveCount(0);
   await expect(
     tuition.getByRole("status", { name: "Tổng học phí" }),
   ).toContainText("1.050.000");
@@ -151,9 +145,7 @@ test("teacher sets effective tuition, reloads the monthly breakdown, and sees co
   await expect(rate2.getByLabel("Đơn giá mỗi buổi (đồng)")).toHaveValue(
     "250.000",
   );
-  await expect(
-    page.getByText("Đã cập nhật bảng phí.", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText(/Đang chờ cập nhật/)).toHaveCount(0);
   await rate2.getByRole("button", { name: "Lưu đơn giá", exact: true }).click();
   await expect(rate2.getByRole("alert")).toHaveCount(0);
   await expect(

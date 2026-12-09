@@ -5,6 +5,7 @@ import {
   openReceiptForm,
   openSection,
   submitReceipt,
+  pickMonth,
 } from "./helpers";
 
 test("teacher records partial receipts, retries a lost response once, and reloads debt history", async ({
@@ -80,9 +81,7 @@ test("teacher records partial receipts, retries a lost response once, and reload
       "PUT",
     );
   }
-  await page.getByLabel("Tháng học phí").fill("2026-11");
-  await page.getByRole("button", { name: "Tải lại bảng phí" }).click();
-  await payments.getByRole("button", { name: "Tải lại công nợ" }).click();
+  await pickMonth(page, "Tháng học phí", "2026-11");
   const student = payments.getByRole("article", { name: "Công nợ An công nợ" });
   await expect(
     student.getByText("Tổng cần thu: 1.400.000", { exact: false }),

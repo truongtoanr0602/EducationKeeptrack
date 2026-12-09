@@ -1,3 +1,4 @@
+import { MonthStepper } from "./ui/month-stepper";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import { notify } from "./ui/notify";
@@ -24,7 +25,7 @@ export function MonthlyReports({ classId, students, canWrite, onDenied }: { clas
     <h2>Báo cáo PDF tháng</h2><p>Lưu nhận xét, kiểm tra nguồn và xuất báo cáo riêng cho từng học sinh.</p>
     <div className="report-scope sticky-scope">
       <label>Học sinh báo cáo<select value={selected} onChange={e => setStudentId(e.target.value)}>{students.map(s => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
-      <label>Tháng báo cáo<input type="month" value={month} min="0001-01" max="9998-12" onChange={e => { if (e.target.value) setMonth(e.target.value); }} /></label>
+      <MonthStepper label="Tháng báo cáo" value={month} onChange={setMonth} />
     </div>
     {selected ? <ReportEditor key={`${classId}/${selected}/${month}`} path={reportPath(classId, selected, month)} classId={classId} canWrite={canWrite} onDenied={onDenied} /> : <p>Thêm học sinh vào lớp để lập báo cáo.</p>}
   </section>;

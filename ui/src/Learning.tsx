@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { BookOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
@@ -85,6 +86,7 @@ export function Learning({
     }
   }, [path, selected, denied]);
 
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
     return () => {
@@ -284,9 +286,6 @@ export function Learning({
           ))}
         </select>
       </label>
-      <button disabled={busy} onClick={() => void load()}>
-        Tải lại đánh giá
-      </button>
       {busy && <p role="status">Đang tải…</p>}
       {access.canRead && assessment && (
         <div key={assessment.id}>

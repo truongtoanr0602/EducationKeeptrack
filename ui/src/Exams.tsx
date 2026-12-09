@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { ArrowLeft } from "lucide-react";
 import { confirmAction } from "./ui/confirm";
 import { useCallback, useEffect, useState } from "react";
@@ -33,6 +34,7 @@ export function ExamsTab({ classroom, curriculum, canWrite, denied }: Props) {
       denied(e);
     }
   }, [classroom.id, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -244,6 +246,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
       denied(e);
     }
   }, [path, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -275,7 +278,6 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
     <div className="stack exam-detail">
       <div className="form-actions no-print">
         <button onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Danh sách đề</button>
-        <button onClick={() => void load()} disabled={busy}>Tải lại</button>
       </div>
       <section className="card">
         <div className="card-heading">

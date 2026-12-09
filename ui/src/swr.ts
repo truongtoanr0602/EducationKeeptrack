@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currentGeneration, peek, store } from "./cache";
 
@@ -37,5 +38,6 @@ export function useSwr<T>(key: string, fetcher: () => Promise<T>) {
     setError(null);
     void reload();
   }, [key, reload]);
+  useRefreshOnReturn(reload);
   return { data, error, reload };
 }

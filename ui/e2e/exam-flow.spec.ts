@@ -126,7 +126,6 @@ test("teacher imports the template, runs a 4-3-2-1 exam and sees results per ski
   await phone.close();
 
   // Close, confirm, and read the board by skill.
-  await page.getByRole("button", { name: "Tải lại" }).click();
   await page.getByRole("button", { name: "Đóng bài" }).click();
   // The app asks first, in its own dialog that names the consequence.
   await page

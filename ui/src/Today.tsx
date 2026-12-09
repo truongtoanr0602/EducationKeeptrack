@@ -19,7 +19,7 @@ import {
   type TodaySession,
   type TodayView,
 } from "./today-api";
-import { formatDate } from "./format-date";
+import { formatDay } from "./format-date";
 import { Loading } from "./ui/loading";
 import { notify } from "./ui/notify";
 import { href } from "./router";
@@ -345,6 +345,7 @@ function SessionCard({
 export function Today({ me }: { me: Me }) {
   const { canWrite, denied } = useAccess(me);
   const [date, setDate] = useState<string | undefined>();
+  const picker = useRef<HTMLInputElement>(null);
   const {
     data: view,
     error: failure,
@@ -365,30 +366,61 @@ export function Today({ me }: { me: Me }) {
   return (
     <>
       <div className="page-heading compact">
-        <div>
-          <h1>Hôm nay</h1>
-          {current && <p>{formatDate(current)}</p>}
-        </div>
+        <h1>Hôm nay</h1>
       </div>
-      <div className="today-nav" role="group" aria-label="Chọn ngày">
+      <div className="day-stepper" role="group" aria-label="Chọn ngày">
         <button
+          type="button"
+          className="icon-button"
+          aria-label="Hôm trước"
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, -1))}
         >
-          <ChevronLeft size={18} aria-hidden="true" /> Hôm trước
+          <ChevronLeft size={20} aria-hidden="true" />
         </button>
         <button
-          disabled={date === undefined}
-          onClick={() => setDate(undefined)}
+          type="button"
+          className="day-stepper-value"
+          aria-label={`${current ? formatDay(current, now.slice(0, 4)) : ""}. Chọn ngày khác`}
+          disabled={!current}
+          onClick={() => {
+            const input = picker.current;
+            if (!input) return;
+            try {
+              input.showPicker();
+            } catch {
+              input.focus();
+            }
+          }}
         >
-          Hôm nay
+          {current ? formatDay(current, now.slice(0, 4)) : "…"}
         </button>
+        <input
+          ref={picker}
+          type="date"
+          className="day-stepper-input"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={current ?? ""}
+          onChange={(e) => {
+            const picked = e.target.value;
+            if (picked) setDate(picked === now ? undefined : picked);
+          }}
+        />
         <button
+          type="button"
+          className="icon-button"
+          aria-label="Hôm sau"
           disabled={!current}
           onClick={() => current && setDate(shiftDate(current, 1))}
         >
-          Hôm sau <ChevronRight size={18} aria-hidden="true" />
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
+        {date !== undefined && date !== now && (
+          <button type="button" onClick={() => setDate(undefined)}>
+            Về hôm nay
+          </button>
+        )}
       </div>
       <ToDo
         me={me}

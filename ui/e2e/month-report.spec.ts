@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickMonth } from "./helpers";
 
 const month = "2031-03";
 
@@ -99,7 +100,7 @@ test("Báo cáo shows the month as cards that move with the data", async ({
   await expect(
     page.getByRole("heading", { name: "Báo cáo", exact: true }),
   ).toBeVisible();
-  await page.getByLabel("Tháng").fill(month);
+  await pickMonth(page, "Tháng", month);
   const cards = page.getByRole("list", { name: "Số liệu tháng" });
   await expect(
     cards.getByRole("listitem").filter({ hasText: "Buổi đã dạy" }),

@@ -1,3 +1,4 @@
+import { MonthStepper } from "./ui/month-stepper";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type Me, type TeacherClass } from "./api";
@@ -112,19 +113,16 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         </div>
       </div>
       <div className="billing-filters">
-        <label className="field">
-          Tháng
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => {
-              setMonth(e.target.value);
-              setPage(1);
-              // Debts belong to the month: a tick made for another month would record the wrong amount.
-              setPicked(new Map());
-            }}
-          />
-        </label>
+        <MonthStepper
+          label="Tháng"
+          value={month}
+          onChange={(next) => {
+            setMonth(next);
+            setPage(1);
+            // Debts belong to the month: a tick made for another month would record the wrong amount.
+            setPicked(new Map());
+          }}
+        />
         <label className="field">
           Lớp
           <select

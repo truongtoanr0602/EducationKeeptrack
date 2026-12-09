@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
 import {
@@ -163,6 +164,7 @@ export function AttendanceBoard({
       setLoading(false);
     }
   }, [path, onDenied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load, session.version]);
@@ -236,9 +238,6 @@ export function AttendanceBoard({
     <div className="attendance-board">
       <div className="roster-actions">
         <h4>Điểm danh học sinh</h4>
-        <button disabled={loading} onClick={() => void load()}>
-          Tải lại điểm danh
-        </button>
       </div>
       {session.status !== "held" && (
         <p className="notice">
@@ -275,7 +274,11 @@ export function AttendanceBoard({
         <div className="attendance-actions">
           {error && (
             <p role="alert" className="error">
-              {error}
+              {error}{" "}
+              {/* Reloading keeps the choices not saved yet, so a conflict is fixed without typing again. */}
+              <button type="button" disabled={loading} onClick={() => void load()}>
+                Tải lại điểm danh
+              </button>
             </p>
           )}
           {notice && <p role="status">{notice}</p>}

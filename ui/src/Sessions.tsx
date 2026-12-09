@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { today } from "./roster-api";
@@ -117,6 +118,7 @@ export function Sessions({
     },
     [path, denied],
   );
+  useRefreshOnReturn(() => load(range));
   useEffect(() => {
     void load(initialRange);
   }, [load, initialRange]);
@@ -193,9 +195,6 @@ export function Sessions({
               onClick={() => setForm({ kind: "session" })}
             >
               Tạo buổi riêng / học bù
-            </button>
-            <button disabled={loading || busy} onClick={() => void load(range)}>
-              Tải lại lịch và buổi
             </button>
           </div>
         </div>

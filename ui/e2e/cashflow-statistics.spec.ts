@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickMonth } from "./helpers";
 
 test("cashflow and period totals reconcile with details after correction and reload", async ({
   page,
@@ -93,7 +94,7 @@ test("cashflow and period totals reconcile with details after correction and rel
   await stats.getByLabel("Từ ngày thực nhận").fill("2026-11-01");
   await stats.getByLabel("Đến ngày thực nhận").fill("2026-11-30");
   await stats
-    .getByRole("button", { name: "Tải thống kê", exact: true })
+    .getByRole("button", { name: "Xem thống kê", exact: true })
     .click();
   const total = stats.getByRole("status", {
     name: "Tổng thực thu",
@@ -135,10 +136,7 @@ test("cashflow and period totals reconcile with details after correction and rel
   await stats
     .getByRole("button", { name: "Công nợ theo kỳ học", exact: true })
     .click();
-  await stats.getByLabel("Kỳ nghĩa vụ").fill("2026-10");
-  await stats
-    .getByRole("button", { name: "Tải thống kê", exact: true })
-    .click();
+  await pickMonth(stats, "Kỳ nghĩa vụ", "2026-10");
   await expect(
     stats.getByRole("status", { name: "Tổng công nợ kỳ", exact: true }),
   ).toContainText("0");
@@ -181,9 +179,8 @@ test("cashflow and period totals reconcile with details after correction and rel
       version: current.version,
     },
   );
-  await stats
-    .getByRole("button", { name: "Tải thống kê", exact: true })
-    .click();
+  // The period view has no load button: it reloads on a month change, on return to the tab, or here, on reload.
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(
     stats.getByRole("status", { name: "Tổng công nợ kỳ", exact: true }),
   ).toContainText("500.000");
@@ -202,14 +199,14 @@ test("cashflow and period totals reconcile with details after correction and rel
     }),
   );
   await stats
-    .getByRole("button", { name: "Tải thống kê", exact: true })
+    .getByRole("button", { name: "Xem thống kê", exact: true })
     .click();
   await expect(stats.getByRole("alert")).toContainText("Tạm thời");
   await expect(total).toHaveCount(0);
   await expect(stats.getByLabel("Từ ngày thực nhận")).toHaveValue("2026-11-01");
   await page.unroute("**/api/billing/classes/*/cashflow?*");
   await stats
-    .getByRole("button", { name: "Tải thống kê", exact: true })
+    .getByRole("button", { name: "Xem thống kê", exact: true })
     .click();
   await expect(total).toContainText("100.000");
   expect(

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
+import { pickMonth } from "./helpers";
 import AxeBuilder from "@axe-core/playwright";
 
 // The phase checks for Học phí (design-system MASTER §10): no axe violations, touch targets of at least 44px and no
@@ -91,7 +92,7 @@ test("Học phí, the receipt review and the payment sheet pass axe, 44px target
 
   await page.evaluate(() => (window.location.hash = "#/billing"));
   await page.reload();
-  await page.getByLabel("Tháng", { exact: true }).fill("2026-10");
+  await pickMonth(page, "Tháng", "2026-10");
   await page.getByRole("combobox", { name: /^Lớp/ }).selectOption(classroom.id);
   const row = page
     .getByRole("list", { name: "Học sinh còn nợ" })

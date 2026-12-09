@@ -91,7 +91,7 @@ test("fee reduction holds allocated money and safe receipt retry remains possibl
   await expect(receipt).toHaveCount(0);
   await expect(card).toContainText("Đã thu 1 lần");
   await write(attendance, { status: "present", version: 2 }, "PUT");
-  await payments.getByRole("button", { name: "Tải lại công nợ" }).click();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(
     card.getByText("Tổng cần thu: 500.000", { exact: false }),
   ).toBeVisible();

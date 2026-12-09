@@ -99,7 +99,7 @@ test("the transfer popup writes the reminder, opens the parent's Zalo and record
   const payments = page.getByRole("region", { name: "Thanh toán và công nợ", exact: true });
   const card = payments.getByRole("article", { name: "Công nợ Bình Zalo" });
   await expect(async () => {
-    await payments.getByRole("button", { name: "Tải lại công nợ", exact: true }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(card).toContainText("Tổng cần thu: 700.000", { timeout: 2000 });
   }).toPass({ timeout: 60_000 });
 
