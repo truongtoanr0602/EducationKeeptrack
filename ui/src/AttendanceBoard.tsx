@@ -1,5 +1,5 @@
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import {
   saveAttendance,
@@ -143,6 +143,10 @@ export function AttendanceBoard({
   const [busy, setBusy] = useState(false);
   const path = `/classes/${classId}/sessions/${session.id}/attendance`;
   const held = canWrite && session.status === "held";
+  // Read through a ref: losing write access (a 403 on save) must not reload the board, which would clear the
+  // error that explains why the save failed.
+  const heldRef = useRef(held);
+  heldRef.current = held;
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -159,7 +163,7 @@ export function AttendanceBoard({
               row.studentId,
               before && isDirty(before, draft) && !(draft.status === "present" && before.status === "unmarked")
                 ? draft
-                : startDraft(row, held),
+                : startDraft(row, heldRef.current),
             ];
           }),
         ),
@@ -170,7 +174,7 @@ export function AttendanceBoard({
     } finally {
       setLoading(false);
     }
-  }, [path, onDenied, held]);
+  }, [path, onDenied]);
   useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
