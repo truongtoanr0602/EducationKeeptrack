@@ -30,12 +30,7 @@ export async function loadSetupProgress(): Promise<SetupProgress> {
       },
     ),
   ]);
-  const plans = await Promise.all(
-    classes.map((c) =>
-      api<{ rates: unknown[] }>(`/billing/classes/${c.id}/rates`),
-    ),
-  );
-  const unpriced = classes.find((_, i) => plans[i].rates.length === 0);
+  const unpriced = await firstUnpriced(classes);
   return {
     classes,
     recipient,
@@ -43,6 +38,28 @@ export async function loadSetupProgress(): Promise<SetupProgress> {
     fee: classes.length > 0 && !unpriced,
     feeClassId: unpriced?.id ?? null,
   };
+}
+
+/**
+ * The first class without a fee, or undefined. Checked a few classes at a time and stopped at the first one found:
+ * asking for every class at once sent hundreds of requests from Hôm nay for a teacher with many classes, and the
+ * requests the screen the teacher opens next were stuck behind them.
+ */
+async function firstUnpriced(
+  classes: TeacherClass[],
+): Promise<TeacherClass | undefined> {
+  const batch = 4;
+  for (let i = 0; i < classes.length; i += batch) {
+    const group = classes.slice(i, i + batch);
+    const plans = await Promise.all(
+      group.map((c) =>
+        api<{ rates: unknown[] }>(`/billing/classes/${c.id}/rates`),
+      ),
+    );
+    const found = group.find((_, n) => plans[n].rates.length === 0);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
