@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Me, type TeacherClass } from "./api";
 import { useAccess } from "./access";
@@ -160,14 +161,14 @@ function CurriculumTab({ classroom, curriculum, canWrite, denied, reload, onCurr
       <form className="card form-grid" onSubmit={(e) => void save(e)} aria-label="Cấu hình chương trình lớp">
         <h2>Chương trình lớp</h2>
         <p className="hint full-row">
-          Bộ sách và quy tắc mức đạt áp dụng riêng cho lớp này. Mỗi lần lưu tạo một phiên bản mới; kết quả cũ vẫn giữ căn cứ.
+          Bộ sách và quy tắc mức đạt áp dụng riêng cho lớp này. Đổi quy tắc không làm thay đổi kết quả đã chấm trước đó.
         </p>
         {field("subject", "Môn học", { required: true, maxLength: 80 })}
         {field("grade", "Khối/lớp", { required: true, maxLength: 40, placeholder: "Ví dụ: Lớp 2" })}
         {field("term", "Học kỳ", { required: true, maxLength: 40, placeholder: "Ví dụ: Học kỳ 1" })}
         {field("textbook", "Bộ sách áp dụng", { required: true, maxLength: 160 })}
         <fieldset className="full-row rule-fields">
-          <legend>Quy tắc mức đạt {curriculum.configured && <span className="muted">· phiên bản {curriculum.rule.version}</span>}</legend>
+          <legend>Quy tắc mức đạt</legend>
           {field("masteryThreshold", "Ngưỡng đạt (%)", { type: "number", min: 1, max: 100, required: true })}
           {field("minTasks", "Số nhiệm vụ tối thiểu mỗi lần", { type: "number", min: 1, max: 50, required: true })}
           {field("requiredAttempts", "Số lần đánh giá cần có", { type: "number", min: 1, max: 5, required: true })}
@@ -557,6 +558,7 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
       denied(e);
     }
   }, [classroom.id, denied]);
+  useRefreshOnReturn(() => load());
   useEffect(() => {
     void load();
   }, [load]);
@@ -579,12 +581,9 @@ function CompetencyTab({ classroom, denied }: { classroom: TeacherClass; denied:
   return (
     <div className="stack">
       <section className="card">
-        <div className="card-heading">
-          <h2>Hồ sơ năng lực</h2>
-          <button onClick={() => void load()}>Tải lại hồ sơ</button>
-        </div>
+        <h2>Hồ sơ năng lực</h2>
         <p className="hint">
-          Quy tắc phiên bản {rule.version}: đạt khi {rule.requiredAttempts} lần đánh giá gần nhất, mỗi lần ít nhất {rule.minTasks} nhiệm vụ, đều đúng từ {rule.threshold}% trở lên.
+          Đạt khi {rule.requiredAttempts} lần đánh giá gần nhất, mỗi lần ít nhất {rule.minTasks} nhiệm vụ, đều đúng từ {rule.threshold}% trở lên.
           Chỉ dùng kết quả theo kỹ năng đã xác nhận; không cộng dồn nhiều lần.
         </p>
         {students.length === 0 ? (

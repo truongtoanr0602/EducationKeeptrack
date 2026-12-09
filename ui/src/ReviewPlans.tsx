@@ -77,19 +77,34 @@ export function ReviewPlans({ classroom, curriculum, canWrite, denied }: Props) 
   return (
     <div className="stack">
       <section className="card week-picker" aria-label="Chọn tuần">
-        <div className="card-heading">
-          <h2>Kế hoạch ôn tập tuần</h2>
-          <div className="row-actions">
-            <button onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={18} aria-hidden="true" /> Tuần trước</button>
-            <label className="inline">
-              <span className="sr-only">Ngày trong tuần</span>
-              <input type="date" value={week} onChange={(e) => e.target.value && setWeek(mondayOf(e.target.value))} />
-            </label>
-            <button onClick={() => setWeek(addDays(week, 7))}>Tuần sau <ChevronRight size={18} aria-hidden="true" /></button>
-          </div>
+        <h2>Kế hoạch ôn tập tuần</h2>
+        {/* One row like Hôm nay: [‹] Tuần 07/12 – 13/12/2026 [›], "Tuần này" only when away. */}
+        <div className="day-stepper week-stepper" role="group" aria-label="Chọn tuần">
+          <button type="button" className="icon-button" aria-label="Tuần trước" onClick={() => setWeek(addDays(week, -7))}>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <label className="week-stepper-value">
+            <span>
+              Tuần {viDate(week).slice(0, 5)} – {viDate(addDays(week, 6))}
+            </span>
+            <input
+              type="date"
+              aria-label="Chọn một ngày trong tuần"
+              value={week}
+              onChange={(e) => e.target.value && setWeek(mondayOf(e.target.value))}
+            />
+          </label>
+          <button type="button" className="icon-button" aria-label="Tuần sau" onClick={() => setWeek(addDays(week, 7))}>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+          {week !== mondayOf(today()) && (
+            <button type="button" onClick={() => setWeek(mondayOf(today()))}>
+              Tuần này
+            </button>
+          )}
         </div>
         <p className="hint">
-          Tuần {viDate(week)} – {viDate(addDays(week, 6))}. Mỗi học sinh tối đa {MAX_GOALS} kỹ năng ưu tiên; thời lượng hoạt động của từng em không vượt quỹ phút của buổi.
+          Mỗi học sinh tối đa {MAX_GOALS} kỹ năng ưu tiên; thời lượng hoạt động của từng em không vượt quỹ phút của buổi.
         </p>
         {plans && plans.length > 0 && (
           <div className="chips" aria-label="Các tuần đã có kế hoạch">

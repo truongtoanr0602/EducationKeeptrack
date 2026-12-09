@@ -1309,3 +1309,97 @@
     color: var(--color-danger);
   }
 }
+
+/* UX polish step 5 (Q5): Học tập on a phone — the week in one row, compact bank filters, file pickers that look like buttons. */
+@layer components {
+  .week-stepper {
+    margin: 8px 0;
+  }
+  .week-stepper-value {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius, 12px);
+    background: var(--color-card);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  /* The date input covers the label so a tap opens the browser's date picker; it stays out of sight. */
+  .week-stepper-value input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .week-stepper-value:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .reserve-policy > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .reserve-policy > p {
+    margin: 4px 0 0;
+  }
+  .reserve-policy > summary::-webkit-details-marker {
+    display: none;
+  }
+  .reserve-policy > summary::after {
+    content: "Xem chi tiết";
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--color-primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .reserve-policy[open] > summary::after {
+    content: "Thu gọn";
+  }
+
+  input[type="file"] {
+    max-width: 100%;
+    font-size: 0.9rem;
+  }
+  input[type="file"]::file-selector-button {
+    min-height: 44px;
+    margin-right: 10px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-card);
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 1023px) {
+    .bank-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+    }
+    .bank-filters .grow {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+    .bank-filters label.checkbox-label {
+      grid-column: 1 / -1;
+    }
+    .bank-filters select {
+      min-width: 0;
+      width: 100%;
+    }
+  }
+}

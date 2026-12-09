@@ -86,9 +86,23 @@ export function Reserve({
       )}
       {report && (
         <>
-          <p className="notice" data-testid="reserve-policy">
-            {report.policy.message}
-          </p>
+          {(() => {
+            // The policy's first clause is the answer; the long explanation folds under it.
+            const message = report.policy.message;
+            const cut = message.indexOf(": ");
+            if (cut < 0)
+              return (
+                <p className="notice" data-testid="reserve-policy">
+                  {message}
+                </p>
+              );
+            return (
+              <details className="notice reserve-policy" data-testid="reserve-policy">
+                <summary>{message.slice(0, cut)}.</summary>
+                <p>{message.slice(cut + 2)}</p>
+              </details>
+            );
+          })()}
           {report.students
             .filter((student) => !studentId || student.studentId === studentId)
             .map((student) => (
