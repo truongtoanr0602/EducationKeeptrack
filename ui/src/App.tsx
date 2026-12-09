@@ -545,23 +545,23 @@ export function App() {
             {route.name === "account" && (
               <>
                 <div className="page-heading compact">
-                  <div>
-                    <span className="eyebrow">{me.email.toUpperCase()}</span>
-                    <h1>Tài khoản & dịch vụ</h1>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={loggingOut}
-                    onClick={() => void logout()}
-                  >
-                    <LogOut size={18} aria-hidden="true" /> Đăng xuất
-                  </button>
+                  <h1>Tài khoản & dịch vụ</h1>
                 </div>
                 <AccountScreen
+                  email={me.email}
                   onExpired={sessionEnded}
                   onChanged={syncAccess}
                   onActivated={activated}
                 />
+                {/* Last on the page: signing out is rare and should not sit next to everyday settings. */}
+                <button
+                  type="button"
+                  className="account-logout"
+                  disabled={loggingOut}
+                  onClick={() => void logout()}
+                >
+                  <LogOut size={18} aria-hidden="true" /> Đăng xuất
+                </button>
               </>
             )}
             {route.name === "today" && <Today me={me} />}

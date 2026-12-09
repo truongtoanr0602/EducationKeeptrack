@@ -1253,3 +1253,59 @@
     font-weight: 700;
   }
 }
+
+/* UX polish step 4 (Q12): Tôi — the account first, AI turns as rows, renewal and email change folded, sign-out last. */
+@layer components {
+  .account-email {
+    margin: 0 0 4px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .quota-rows {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+  }
+  .quota-rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    align-items: center;
+    border-top: 1px solid var(--color-border);
+  }
+  .quota-rows li:first-child {
+    border-top: 0;
+  }
+  .quota-more > summary,
+  .account-more > summary,
+  .service-pay > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+  .service-pay > summary h2 {
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+  .account-more > .card {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .account-more > .card > h2 {
+    display: none;
+  }
+  .account-logout {
+    width: 100%;
+    max-width: 24rem;
+    margin-top: 16px;
+    color: var(--color-danger);
+  }
+}

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { api, ApiError, type Access } from "./api";
 import { vnDateTime } from "./admin-api";
-import { QuotaTable } from "./QuotaTable";
+import { QuotaTable, kindLabels } from "./QuotaTable";
 import { ChangeEmail } from "./AccountSettings";
 import { href } from "./router";
 import {
@@ -78,10 +78,13 @@ export function ServiceNotice({ access }: { access: Access }) {
 
 // Teacher service profile: status, period, AI quota, payment reconciliation and login email.
 export function AccountScreen({
+  email,
   onExpired,
   onChanged,
   onActivated,
 }: {
+  /** The signed-in address, shown on the account card. */
+  email?: string;
   onExpired: () => void;
   onChanged?: (profile: ServiceProfile) => void;
   /** Access was granted while this page was open and waiting. */
@@ -206,6 +209,7 @@ export function AccountScreen({
             {statusBadge[profile.status]}
           </span>
         </div>
+        {email && <p className="account-email">{email}</p>}
         <p>{statusText[profile.status]}</p>
         {current && (
           <p>
@@ -309,12 +313,31 @@ export function AccountScreen({
               hạn; kết quả AI cũ được giữ nguyên.
             </p>
           )}
-          <QuotaTable quotas={profile.ai.quotas} />
+          <ul className="quota-rows" aria-label="Lượt AI còn lại">
+            {profile.ai.quotas.map((q) => (
+              <li key={q.kind}>
+                <span>{kindLabels[q.kind] ?? q.kind}</span>
+                <strong>
+                  {q.granted === null ? "Chưa cấp" : `còn ${q.remaining}/${q.granted}`}
+                </strong>
+              </li>
+            ))}
+          </ul>
+          <details className="quota-more">
+            <summary>Chi tiết lượt đang giữ và đã dùng</summary>
+            <QuotaTable quotas={profile.ai.quotas} />
+          </details>
         </article>
       )}
       {profile.status !== "unverified" && (
-        <article className="card">
-          <h2>Thanh toán phí dịch vụ</h2>
+        <details
+          className="card service-pay"
+          // An active account only needs this to renew; anyone else needs it now.
+          open={profile.status !== "active" || open || undefined}
+        >
+          <summary>
+            <h2>Thanh toán phí dịch vụ</h2>
+          </summary>
           <p className="muted">
             Phí dịch vụ là khoản bạn trả để dùng phần mềm, tách riêng với học
             phí học sinh.
@@ -389,9 +412,12 @@ export function AccountScreen({
               </table>
             </div>
           )}
-        </article>
+        </details>
       )}
-      <ChangeEmail onExpired={onExpired} />
+      <details className="card account-more">
+        <summary>Đổi email đăng nhập</summary>
+        <ChangeEmail onExpired={onExpired} />
+      </details>
     </section>
   );
 }
