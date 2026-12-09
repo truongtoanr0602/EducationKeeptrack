@@ -1,5 +1,7 @@
 import type { TeacherClass } from "./api";
-import { classHref, type Section } from "./router";
+import { classHref } from "./router";
+
+type Target = "sessions" | "tuition" | "reports";
 
 const copy = {
   today: {
@@ -7,21 +9,21 @@ const copy = {
     eyebrow: "BUỔI DẠY",
     hint: "Chọn lớp để xem buổi học và điểm danh.",
     action: "Điểm danh",
-    section: "sessions" as Section,
+    section: "sessions" as Target,
   },
   billing: {
     title: "Học phí",
     eyebrow: "MỌI LỚP",
     hint: "Chọn lớp để xem học phí còn nợ và ghi nhận thu tiền.",
     action: "Học phí & thu tiền",
-    section: "tuition" as Section,
+    section: "tuition" as Target,
   },
   reports: {
     title: "Báo cáo",
     eyebrow: "BÁO CÁO THÁNG",
     hint: "Chọn lớp để xem và xuất báo cáo tháng.",
     action: "Báo cáo tháng",
-    section: "reports" as Section,
+    section: "reports" as Target,
   },
 };
 

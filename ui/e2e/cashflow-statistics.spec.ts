@@ -131,7 +131,7 @@ test("cashflow and period totals reconcile with details after correction and rel
   await stats
     .getByRole("button", { name: "Mở lịch sử khoản nhận tiền", exact: true })
     .click();
-  expect(new URL(page.url()).hash).toBe(`#/classes/${classId}/tuition`);
+  expect(new URL(page.url()).hash).toBe(`#/billing/classes/${classId}`);
   await stats
     .getByRole("button", { name: "Công nợ theo kỳ học", exact: true })
     .click();

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, type Me } from "./api";
 import { statusNames, type EnrollmentStatus, type Student } from "./roster-api";
-import { classHref, href } from "./router";
+import { classHref, href, learningHref } from "./router";
 import { formatDate } from "./format-date";
 import { Loading } from "./ui/loading";
 
@@ -122,13 +122,13 @@ export function StudentDetail({
                   </a>
                   <a
                     className="button-link"
-                    href={classHref(c.classId, "assessments")}
+                    href={learningHref(c.classId, "assessments")}
                   >
                     Đánh giá
                   </a>
                   <a
                     className="button-link"
-                    href={classHref(c.classId, "program", "competency")}
+                    href={learningHref(c.classId, "competency")}
                   >
                     Hồ sơ năng lực
                   </a>

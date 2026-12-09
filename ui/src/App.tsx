@@ -73,10 +73,13 @@ import type { ServiceProfile } from "./service-api";
 import {
   classHref,
   href,
+  learningHref,
   navigate,
   sections,
   learningAreas,
+  tabsOf,
   useRoute,
+  type ClassTab,
   type Route,
 } from "./router";
 import { Loading } from "./ui/loading";
@@ -184,7 +187,7 @@ export function App() {
     window.scrollTo({ top: 0 });
   }, [
     route.name,
-    route.name === "class" ? route.classId : "",
+    "classId" in route ? route.classId : "",
     route.name === "class" ? route.section : "",
     route.name === "class" ? route.area : "",
     route.name === "class" ? route.tab : "",
@@ -192,7 +195,12 @@ export function App() {
   // A class created in another tab (or via a link) is not in the list loaded at login:
   // refresh once before concluding the class does not exist.
   const [checked, setChecked] = useState<string | null>(null);
-  const routeClass = route.name === "class" ? route.classId : null;
+  // Học phí and Báo cáo also open one class (#/billing/classes/<id>, #/reports/classes/<id>).
+  const routeClass =
+    route.name === "class" ||
+    ((route.name === "billing" || route.name === "reports") && route.classId)
+      ? (route.classId ?? null)
+      : null;
   const missing =
     !!me && !!routeClass && !classes.some((item) => item.id === routeClass);
   useEffect(() => {
@@ -529,10 +537,42 @@ export function App() {
                 }}
               />
             )}
-            {route.name === "billing" && <Billing me={me} classes={classes} />}
-            {route.name === "reports" && (
+            {(route.name === "billing" || route.name === "reports") && (
+              <AreaViews route={route} classes={classes} />
+            )}
+            {route.name === "billing" && !route.classId && (
+              <Billing me={me} classes={classes} />
+            )}
+            {route.name === "reports" && !route.classId && (
               <MonthReport me={me} classes={classes} />
             )}
+            {(route.name === "billing" || route.name === "reports") &&
+              route.classId &&
+              (() => {
+                const classroom = classes.find((c) => c.id === route.classId);
+                if (classroom)
+                  return route.name === "billing" ? (
+                    <Tuition
+                      key={classroom.id}
+                      classroom={classroom}
+                      me={me}
+                      refreshToken={0}
+                    />
+                  ) : (
+                    <ReportsScreen key={classroom.id} classroom={classroom} me={me} />
+                  );
+                return checked === route.classId || !me.access.canRead ? (
+                  <section className="empty">
+                    <h1>Không tìm thấy lớp</h1>
+                    <p>Lớp không tồn tại hoặc không thuộc tài khoản của bạn.</p>
+                    <a className="button-link" href={href({ name: route.name })}>
+                      Về {route.name === "billing" ? "Học phí" : "Báo cáo"}
+                    </a>
+                  </section>
+                ) : (
+                  <p role="status">Đang tải lớp…</p>
+                );
+              })()}
             {route.name === "student" && (
               <StudentDetail me={me} studentId={route.studentId} />
             )}
@@ -668,7 +708,11 @@ function SectionNav({
           <li key={section.id}>
             <a
               className="nav-link"
-              href={classHref(route.classId, section.id)}
+              href={
+                section.id === "learning"
+                  ? learningHref(route.classId, "content")
+                  : classHref(route.classId, section.id)
+              }
               aria-current={route.section === section.id ? "page" : undefined}
             >
               <NavIcon name={section.id} /> {section.label}
@@ -771,17 +815,9 @@ function ClassesScreen({
                 <a className="button-link" href={classHref(item.id, "tuition")}>
                   Học phí
                 </a>
-                <a className="button-link" href={classHref(item.id, "program")}>
+                <a className="button-link" href={learningHref(item.id, "exams")}>
                   Đề kiểm tra
                 </a>
-                {aiVisible(me.access) && (
-                  <a
-                    className="button-link"
-                    href={classHref(item.id, "personalization")}
-                  >
-                    Cá nhân hoá
-                  </a>
-                )}
               </div>
             </article>
           ))}
@@ -817,15 +853,18 @@ function ClassScreen({
   me: Me;
 }) {
   const section = sections.find((x) => x.id === route.section)!;
-  const area = route.section === "learning" ? route.area : undefined;
+  const learning = route.section === "learning";
+  const area = learning ? (route.area ?? "content") : undefined;
   const areaLabel = learningAreas.find((x) => x.id === area)?.label;
-  // A deep link to a hidden AI screen falls back to the roster instead of showing a locked page.
-  const aiHidden = area === "personalization" && !aiVisible(me.access);
+  const ai = aiVisible(me.access);
+  const tabs = area ? tabsOf(area, ai) : [];
+  // No tab in the link: the area's first tab. A link to a hidden AI tab falls back to that too.
+  const tab = tabs.find((x) => x.id === route.tab)?.id ?? tabs[0]?.id;
+  const fallback = learning && route.tab !== undefined && route.tab !== tab;
   useEffect(() => {
-    if (aiHidden)
-      navigate({ name: "class", classId: classroom.id, section: "students" });
-  }, [aiHidden, classroom.id]);
-  if (aiHidden) return null;
+    if (fallback && tab)
+      window.history.replaceState(null, "", learningHref(classroom.id, tab));
+  }, [fallback, tab, classroom.id]);
   return (
     <>
       <div className="page-heading compact">
@@ -835,54 +874,141 @@ function ClassScreen({
           </span>
           <h1>{areaLabel ?? section.label}</h1>
         </div>
+        <div className="class-links">
+          <a className="button-link" href={classHref(classroom.id, "tuition")}>
+            Học phí lớp này
+          </a>
+          <a className="button-link" href={classHref(classroom.id, "reports")}>
+            Báo cáo lớp này
+          </a>
+        </div>
       </div>
-      {route.section === "learning" && (
-        <nav aria-label="Mục học tập">
-          <ul className="learning-nav">
-            {learningAreas
-              .filter((x) => aiVisible(me.access) || x.id !== "personalization")
-              .map((x) => (
+      {learning && (
+        <>
+          <nav aria-label="Mục học tập">
+            <ul className="learning-nav">
+              {learningAreas.map((x) => (
                 <li key={x.id}>
                   <a
-                    href={classHref(classroom.id, x.id)}
+                    href={learningHref(classroom.id, x.id)}
                     aria-current={area === x.id ? "page" : undefined}
                   >
                     {x.label}
                   </a>
                 </li>
               ))}
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+          <AreaTabs classId={classroom.id} area={area!} tabs={tabs} tab={tab} />
+        </>
       )}
       {route.section === "students" && <Roster classroom={classroom} me={me} />}
       {route.section === "sessions" && (
         <Sessions classroom={classroom} me={me} />
       )}
-      {route.section === "tuition" && (
-        <Tuition classroom={classroom} me={me} refreshToken={0} />
-      )}
-      {area === "assessments" && <Learning classroom={classroom} me={me} />}
       <Suspense fallback={<Loading />}>
-        {area === "personalization" && (
-          <Personalization
-            classroom={classroom}
-            me={me}
-            area="personalization"
-            tab={route.tab}
-          />
+        {learning && tab === "assessments" && (
+          <Learning classroom={classroom} me={me} />
         )}
-        {area === "program" && (
-          <Personalization
-            classroom={classroom}
-            me={me}
-            area="program"
-            tab={route.tab}
-          />
-        )}
-        {route.section === "reports" && (
-          <ReportsScreen classroom={classroom} me={me} />
+        {learning && tab && tab !== "assessments" && (
+          <Personalization classroom={classroom} me={me} tab={tab} />
         )}
       </Suspense>
     </>
+  );
+}
+
+// The tabs of one Học tập area; on a phone they scroll sideways and keep the current one in view.
+function AreaTabs({
+  classId,
+  area,
+  tabs,
+  tab,
+}: {
+  classId: string;
+  area: string;
+  tabs: { id: ClassTab; label: string }[];
+  tab?: ClassTab;
+}) {
+  const strip = useRef<HTMLUListElement>(null);
+  useScrollStrip(strip, `${area}/${tab}`);
+  if (tabs.length < 2) return null;
+  return (
+    <nav aria-label={`Mục ${learningAreas.find((x) => x.id === area)?.label ?? ""}`}>
+      <ul className="tabs scroll-strip" ref={strip}>
+        {tabs.map((item) => (
+          <li key={item.id}>
+            <a
+              href={learningHref(classId, item.id)}
+              aria-current={tab === item.id ? "page" : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// Học phí and Báo cáo each have a cross-class view and a one-class view; the class picker moves between classes.
+function AreaViews({
+  route,
+  classes,
+}: {
+  route: Extract<Route, { name: "billing" | "reports" }>;
+  classes: TeacherClass[];
+}) {
+  const billing = route.name === "billing";
+  const all = billing ? "Công nợ mọi lớp" : "Tổng hợp tháng";
+  const one = billing ? "Học phí theo lớp" : "Báo cáo theo lớp";
+  if (classes.length === 0) return null;
+  const chosen = route.classId ?? "";
+  return (
+    <div className="area-views">
+      {route.classId && (
+        <div className="page-heading compact">
+          <div>
+            <span className="eyebrow">{billing ? "THEO LỚP" : "BÁO CÁO THÁNG"}</span>
+            <h1>{billing ? "Học phí" : "Báo cáo"}</h1>
+          </div>
+        </div>
+      )}
+      <nav aria-label={billing ? "Chế độ xem học phí" : "Chế độ xem báo cáo"}>
+        <ul className="learning-nav">
+          <li>
+            <a
+              href={href({ name: route.name })}
+              aria-current={!route.classId ? "page" : undefined}
+            >
+              {all}
+            </a>
+          </li>
+          <li>
+            <a
+              href={href({ name: route.name, classId: route.classId ?? classes[0].id })}
+              aria-current={route.classId ? "page" : undefined}
+            >
+              {one}
+            </a>
+          </li>
+        </ul>
+      </nav>
+      {route.classId && (
+        <label className="field area-class">
+          Lớp
+          <select
+            value={chosen}
+            onChange={(e) => navigate({ name: route.name, classId: e.target.value })}
+          >
+            {classes.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
   );
 }

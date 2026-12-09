@@ -77,7 +77,11 @@ test("teacher imports the template, runs a 4-3-2-1 exam and sees results per ski
   ).toBeVisible();
 
   // Build the exam from the bank.
-  await page.getByRole("link", { name: "Đề kiểm tra" }).click();
+  // Đề kiểm tra is the first tab of Kiểm tra (ADR 0009).
+  await page
+    .getByRole("navigation", { name: "Mục học tập" })
+    .getByRole("link", { name: "Kiểm tra" })
+    .click();
   await page.getByRole("button", { name: "Tạo đề kiểm tra" }).click();
   await page.getByLabel("Đến buổi").fill("30");
   await page.getByRole("button", { name: "Sinh đề" }).click();

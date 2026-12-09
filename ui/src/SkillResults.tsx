@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
-import { classHref } from "./router";
+import { learningHref } from "./router";
 import {
   errorText,
   learningPath,
@@ -83,7 +83,7 @@ export function SkillResults({
         <h3>Kết quả theo kỹ năng</h3>
         <p className="hint">
           Cấu hình chương trình lớp và kỹ năng để ghi số câu đúng theo từng kỹ năng.{" "}
-          <a href={classHref(classId, "program", "curriculum")}>Mở chương trình lớp</a>
+          <a href={learningHref(classId, "curriculum")}>Mở chương trình lớp</a>
         </p>
       </section>
     );

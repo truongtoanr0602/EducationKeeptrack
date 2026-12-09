@@ -3,22 +3,25 @@ import { useEffect, useState } from "react";
 // Screens are addressed by the URL fragment (#/classes/<id>/<section>[/<tab>]) so the app keeps
 // working behind the same-origin API without server-side routes. Per-screen state (month, selected
 // assessment, report scope…) stays in the query string, as before.
-export type Section =
-  "students" | "sessions" | "tuition" | "learning" | "reports";
-// "learning" (Học tập) holds three areas, each with its own tabs (ADR 0005, 22/11/2026): the assessments, the program
-// and the personalization. The old section names are still accepted by classHref and by old links.
-export type LearningArea = "assessments" | "program" | "personalization";
-// "program" holds the curriculum, lessons, question bank, exams and the competency profile: none of it is AI, so it is
-// always shown. "personalization" holds materials and review plans and is hidden without AI access (ADR 0005).
-export type ProgramTab =
-  "curriculum" | "lessons" | "questions" | "exams" | "competency";
-export type PersonalTab = "materials" | "plans";
-export type ClassTab = ProgramTab | PersonalTab;
+export type Section = "students" | "sessions" | "learning";
+// "learning" (Học tập) holds three areas (ADR 0009, 09/12/2026): what is taught, how it is tested, how each student
+// progresses. Every tab belongs to exactly one area; the AI tabs (materials, plans) are hidden without AI access.
+export type LearningArea = "content" | "tests" | "progress";
+export type ClassTab =
+  | "curriculum"
+  | "lessons"
+  | "materials"
+  | "exams"
+  | "questions"
+  | "assessments"
+  | "competency"
+  | "plans";
 export type Route =
-  // Cross-class top-level screens (ADR 0005): today's sessions, tuition owed, monthly reports.
+  // Cross-class top-level screens (ADR 0005, 0009): today's sessions, tuition, monthly reports. Học phí and Báo cáo
+  // also hold one class's fee screen and report screen.
   | { name: "today" }
-  | { name: "billing" }
-  | { name: "reports" }
+  | { name: "billing"; classId?: string }
+  | { name: "reports"; classId?: string }
   | { name: "student"; studentId: string }
   | { name: "classes" }
   | {
@@ -40,28 +43,40 @@ export type Route =
 export const sections: { id: Section; label: string; icon: string }[] = [
   { id: "students", label: "Học sinh", icon: "◎" },
   { id: "sessions", label: "Lịch", icon: "▦" },
-  { id: "tuition", label: "Học phí", icon: "₫" },
   { id: "learning", label: "Học tập", icon: "☷" },
-  { id: "reports", label: "Báo cáo", icon: "▤" },
 ];
 export const learningAreas: { id: LearningArea; label: string }[] = [
-  { id: "assessments", label: "Đánh giá" },
-  { id: "program", label: "Chương trình & kiểm tra" },
-  { id: "personalization", label: "Cá nhân hoá" },
+  { id: "content", label: "Nội dung" },
+  { id: "tests", label: "Kiểm tra" },
+  { id: "progress", label: "Tiến bộ" },
 ];
-export const programTabs: { id: ProgramTab; label: string }[] = [
-  { id: "exams", label: "Đề kiểm tra" },
-  { id: "questions", label: "Ngân hàng câu hỏi" },
-  { id: "lessons", label: "Buổi chương trình" },
-  { id: "curriculum", label: "Chương trình lớp" },
-  { id: "competency", label: "Hồ sơ năng lực" },
+/** Every Học tập tab, in display order, with its area. `ai` tabs are hidden without AI access (ADR 0003, 0005). */
+export const learningTabs: {
+  id: ClassTab;
+  label: string;
+  area: LearningArea;
+  ai?: boolean;
+}[] = [
+  { id: "curriculum", label: "Chương trình lớp", area: "content" },
+  { id: "lessons", label: "Buổi chương trình", area: "content" },
+  { id: "materials", label: "Học liệu", area: "content", ai: true },
+  { id: "exams", label: "Đề kiểm tra", area: "tests" },
+  { id: "questions", label: "Ngân hàng câu hỏi", area: "tests" },
+  { id: "assessments", label: "Đánh giá", area: "progress" },
+  { id: "competency", label: "Hồ sơ năng lực", area: "progress" },
+  { id: "plans", label: "Kế hoạch ôn tập", area: "progress", ai: true },
 ];
-export const personalTabs: { id: PersonalTab; label: string }[] = [
-  { id: "materials", label: "Học liệu" },
-  { id: "plans", label: "Kế hoạch ôn tập" },
-];
+export const areaOf = (tab: ClassTab): LearningArea =>
+  learningTabs.find((x) => x.id === tab)!.area;
+/** The tabs of an area a user may see; the first one is the area's default. */
+export const tabsOf = (area: LearningArea, ai: boolean) =>
+  learningTabs.filter((x) => x.area === area && (ai || !x.ai));
 
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isTab = (id?: string): id is ClassTab =>
+  learningTabs.some((x) => x.id === id);
+const isArea = (id?: string): id is LearningArea =>
+  learningAreas.some((x) => x.id === id);
 
 export function parse(hash: string): Route {
   const raw = hash.replace(/^#/, "");
@@ -79,8 +94,11 @@ export function parse(hash: string): Route {
     };
   if (first === "students" && classId && guid.test(classId))
     return { name: "student", studentId: classId };
-  if (first === "billing") return { name: "billing" };
-  if (first === "reports") return { name: "reports" };
+  // #/billing/classes/<id> and #/reports/classes/<id>: one class's fee or report screen.
+  if (first === "billing" || first === "reports")
+    return classId === "classes" && section && guid.test(section)
+      ? { name: first, classId: section }
+      : { name: first };
   if (first === "admin" && classId === "settings")
     return { name: "admin-settings" };
   if (first === "admin")
@@ -90,38 +108,32 @@ export function parse(hash: string): Route {
   if (first === "classes" && !classId) return { name: "classes" };
   if (first !== "classes" || !classId || !guid.test(classId))
     return { name: "today" };
-  const learning = (area: LearningArea, tabId?: string): Route => {
-    // Links from before the split (#/classes/<id>/personalization/curriculum…) open the same tab in the program area.
-    const moved = programTabs.find((x) => x.id === tabId)?.id;
-    if (area === "personalization" && moved)
-      return {
-        name: "class",
-        classId,
-        section: "learning",
-        area: "program",
-        tab: moved,
-      };
-    return {
-      name: "class",
-      classId,
-      section: "learning",
-      area,
-      tab:
-        area === "personalization"
-          ? (personalTabs.find((x) => x.id === tabId)?.id ?? "materials")
-          : area === "program"
-            ? moved
-            : undefined,
-    };
+  // The fee and report screens of a class moved to Học phí and Báo cáo (ADR 0009).
+  if (section === "tuition") return { name: "billing", classId };
+  if (section === "reports") return { name: "reports", classId };
+  const learning = (area: LearningArea, tabId?: ClassTab): Route => ({
+    name: "class",
+    classId,
+    section: "learning",
+    area: tabId ? areaOf(tabId) : area,
+    tab: tabId,
+  });
+  // Earlier Học tập links, oldest first: #/classes/<id>/assessments, /program/<tab>, /personalization/<tab>, then
+  // #/classes/<id>/learning/<assessments|program|personalization>/<tab>. Each opens the same screen in its new area.
+  const legacy = (area?: string, tabId?: string): Route | null => {
+    if (area === "assessments") return learning("progress", "assessments");
+    if (area === "program")
+      return learning("tests", isTab(tabId) ? tabId : undefined);
+    if (area === "personalization")
+      return learning("content", isTab(tabId) ? tabId : "materials");
+    return null;
   };
-  // Old section names (#/classes/<id>/assessments, /program/<tab>, /personalization/<tab>) move into "learning".
-  const legacy = learningAreas.find((x) => x.id === section)?.id;
-  if (legacy) return learning(legacy, tab);
-  if (section === "learning")
-    return learning(
-      learningAreas.find((x) => x.id === tab)?.id ?? "assessments",
-      inner,
-    );
+  const old = legacy(section, tab);
+  if (old) return old;
+  if (section === "learning") {
+    if (isArea(tab)) return learning(tab, isTab(inner) ? inner : undefined);
+    return legacy(tab, inner) ?? learning("content");
+  }
   const known = sections.find((x) => x.id === section)?.id ?? "students";
   return { name: "class", classId, section: known };
 }
@@ -129,8 +141,10 @@ export function parse(hash: string): Route {
 export function href(route: Route): string {
   if (route.name === "student") return `#/students/${route.studentId}`;
   if (route.name === "today") return "#/today";
-  if (route.name === "billing") return "#/billing";
-  if (route.name === "reports") return "#/reports";
+  if (route.name === "billing" || route.name === "reports")
+    return route.classId
+      ? `#/${route.name}/classes/${route.classId}`
+      : `#/${route.name}`;
   if (route.name === "classes") return "#/classes";
   if (route.name === "account") return "#/account";
   if (route.name === "setup") return `#/setup/${route.step}`;
@@ -140,19 +154,31 @@ export function href(route: Route): string {
       ? `#/admin/teachers/${route.teacherId}`
       : "#/admin/teachers";
   if (route.section === "learning")
-    return `#/classes/${route.classId}/learning/${route.area ?? "assessments"}${route.tab ? `/${route.tab}` : ""}`;
+    return `#/classes/${route.classId}/learning/${route.area ?? "content"}${route.tab ? `/${route.tab}` : ""}`;
   return `#/classes/${route.classId}/${route.section}`;
 }
 
+/** A class screen; "tuition" and "reports" are that class's screens under Học phí and Báo cáo. */
 export function classHref(
   classId: string,
-  section: Section | LearningArea,
-  tab?: ClassTab,
+  section: "students" | "sessions" | "tuition" | "reports",
 ) {
-  const area = learningAreas.find((x) => x.id === section)?.id;
-  if (area)
-    return href({ name: "class", classId, section: "learning", area, tab });
-  return href({ name: "class", classId, section: section as Section });
+  if (section === "tuition") return href({ name: "billing", classId });
+  if (section === "reports") return href({ name: "reports", classId });
+  return href({ name: "class", classId, section });
+}
+
+/** A Học tập tab, or an area (its first visible tab is chosen on the screen). */
+export function learningHref(classId: string, to: ClassTab | LearningArea) {
+  return isArea(to)
+    ? href({ name: "class", classId, section: "learning", area: to })
+    : href({
+        name: "class",
+        classId,
+        section: "learning",
+        area: areaOf(to),
+        tab: to,
+      });
 }
 
 export function navigate(route: Route) {
@@ -162,7 +188,16 @@ export function navigate(route: Route) {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parse(window.location.hash));
   useEffect(() => {
-    const change = () => setRoute(parse(window.location.hash));
+    const change = () => {
+      const next = parse(window.location.hash);
+      // An old link followed inside the app (or typed) shows the new address too.
+      if (window.location.hash !== href(next)) {
+        const url = new URL(window.location.href);
+        url.hash = href(next);
+        window.history.replaceState(null, "", url);
+      }
+      setRoute(next);
+    };
     window.addEventListener("hashchange", change);
     // Normalize legacy or empty fragments without adding a history entry.
     const current = parse(window.location.hash);

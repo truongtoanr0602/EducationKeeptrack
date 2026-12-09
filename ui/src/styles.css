@@ -686,3 +686,23 @@
     }
   }
 }
+
+/* Phase 4 (ADR 0009): class header links to its fee and report screens; Học phí / Báo cáo view switch. */
+@layer components {
+  .class-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .area-views {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .area-views .area-class {
+    max-width: 24rem;
+  }
+  .area-views .area-class select {
+    min-height: 44px;
+  }
+}
