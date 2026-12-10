@@ -70,6 +70,18 @@ public static class ReportingModule
                 return Results.Content(template.Render(preview, payment), "text/html; charset=utf-8");
             } catch (ReportSourceChangedException) { return Results.Conflict(new { message = "Nguon thanh toan da thay doi. Vui long lam moi." }); }
         });
+        // The editable page 1 (round 4, Q21–Q22). Unlike the preview it is not sandboxed: the Báo cáo tháng screen reads where
+        // the teacher's slots are to put its edit buttons over them. Scripts stay off; only this app may frame it.
+        group.MapGet("/page", async (Guid classId, Guid studentId, string month, HttpContext http, PreviewService service, IBillingReportSource billing, IReportHtmlTemplate template) =>
+        {
+            var scope = Scope(http, classId, studentId, month); var result = await service.PageAsync(scope, http.RequestAborted);
+            if (result.Value is not { } page) return Respond(result);
+            try { var payment = await billing.PaymentAsync(scope, page.Content().Sources.Billing, http.RequestAborted);
+                http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'self'";
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Content(template.Render(page, payment, editable: true), "text/html; charset=utf-8");
+            } catch (ReportSourceChangedException) { return Results.Conflict(new { message = "Nguồn thanh toán vừa thay đổi. Vui lòng tải lại trang." }); }
+        });
         group.MapPost("/previews", async (Guid classId, Guid studentId, string month, HttpContext http, PreviewService service) => Respond(await service.CreateAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
         group.MapGet("/draft", async (Guid classId, Guid studentId, string month, HttpContext http, DraftService service) => Respond(await service.ReadAsync(Scope(http, classId, studentId, month), http.RequestAborted)));
         group.MapPut("/draft", async (Guid classId, Guid studentId, string month, DraftInput input, HttpContext http, DraftService service) => Respond(await service.SaveAsync(Scope(http, classId, studentId, month), input, http.RequestAborted)));

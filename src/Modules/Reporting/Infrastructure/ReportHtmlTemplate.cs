@@ -73,6 +73,11 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         th{background:#eef3fb;color:#0f3a82}
         small{font-size:10px;color:#4a5870}
         """;
+    // Only in the editable page: the teacher's slots are outlined, empty ones say what goes there.
+    private const string EditCss = """
+        [data-slot]{outline:2px dashed #93a7d6;outline-offset:4px;border-radius:6px}
+        .placeholder{color:#8a94a6;font-style:italic}
+        """;
 
     private static string Font(string family, string name)
     {
@@ -82,7 +87,7 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         return $"@font-face{{font-family:'{family}';src:url(data:font/ttf;base64,{Convert.ToBase64String(memory.ToArray())}) format('truetype');font-weight:100 900;}}";
     }
 
-    public string Render(ReportPreview preview, ReportPayment payment)
+    public string Render(ReportPreview preview, ReportPayment payment, bool editable = false)
     {
         var content = preview.Content(); var draft = content.Draft; var sources = content.Sources; var c = sources.Classroom; var b = sources.Billing; var finance = b.Finance;
         var held = c.Sessions.Where(x => x.SessionStatus == "held" && x.Date.Year == preview.Month.Year && x.Date.Month == preview.Month.Month)
@@ -92,12 +97,12 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         var scored = results.Where(x => x.Correctness is not null).ToList();
         var due = finance.OldDebtVnd + finance.PeriodDebtVnd;
         var html = new StringBuilder("<!doctype html><html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=794'><title>Báo cáo tháng</title><style>");
-        html.Append(Fonts.Value).Append(Css).Append("</style></head><body><section class='page1'>");
+        html.Append(Fonts.Value).Append(Css).Append(editable ? EditCss : "").Append("</style></head><body><section class='page1'>");
 
         // Who and when.
         var parent = draft.ParentDisplayName ?? c.Profile.ParentName;
         var contact = draft.ContactDisplay ?? string.Join(" · ", new[] { c.Profile.Phone, c.Profile.Email }.Where(x => !string.IsNullOrWhiteSpace(x)));
-        html.Append("<header class='head'><div><div class='month'>Báo cáo tháng ").Append(preview.Month.ToString("MM/yyyy")).Append("</div><h1>");
+        html.Append(editable ? "<header class='head' data-slot='header'>" : "<header class='head'>").Append("<div><div class='month'>Báo cáo tháng ").Append(preview.Month.ToString("MM/yyyy")).Append("</div><h1>");
         if (draft.Emoji != "none") html.Append("<span class='emoji'>").Append(E(draft.Emoji)).Append("</span> ");
         html.Append(E(draft.DisplayName ?? c.Profile.Name)).Append("</h1><div class='sub'>").Append(E(c.ClassName)).Append(" · ").Append(E(c.Subject)).Append("</div></div>");
         if (!string.IsNullOrWhiteSpace(parent) || !string.IsNullOrWhiteSpace(contact))
@@ -110,7 +115,7 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
         html.Append("</header>");
 
         // The three numbers a parent looks for first.
-        html.Append("<div class='tiles'>")
+        html.Append(editable ? "<div data-source='attendance'>" : "").Append("<div class='tiles'>")
             .Append(Tile("Chuyên cần", held.Count == 0 ? "—" : $"{present}/{held.Count} buổi", held.Count == 0 ? "Chưa có buổi học" : $"Vắng {absent}", ""));
         if (scored.Count > 0)
             html.Append(Tile("Kết quả", $"{Math.Round(scored.Average(x => x.Correctness!.Value))}% đúng", $"Trung bình {scored.Count} bài", ""));
@@ -124,10 +129,10 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
             html.Append("<span class='day ").Append(kind).Append("'>").Append(s.Date.ToString("dd/MM")).Append("</span>");
         }
         if (held.Count > 0) html.Append("<span class='legend'>Xanh: có mặt · Cam: vắng · Vàng: có phép</span>");
-        html.Append("</div>");
+        html.Append("</div>").Append(editable ? "</div>" : "");
 
-        if (!string.IsNullOrWhiteSpace(draft.Comment)) html.Append("<h2>Nhận xét của giáo viên</h2><p class='text'>").Append(E(draft.Comment.Trim())).Append("</p>");
-        if (!string.IsNullOrWhiteSpace(draft.Roadmap)) html.Append("<h2>Lộ trình tháng tới</h2><p class='text'>").Append(E(draft.Roadmap.Trim())).Append("</p>");
+        Slot(html, editable, "comment", "Nhận xét của giáo viên", draft.Comment, "Bấm để viết nhận xét cho phụ huynh");
+        Slot(html, editable, "roadmap", "Lộ trình tháng tới", draft.Roadmap, "Bấm để viết lộ trình tháng tới");
 
         if (results.Count > 0)
         {
@@ -140,7 +145,9 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
             html.Append("</ul>");
         }
 
+        if (editable) html.Append("<div data-source='fees'>");
         PayBlock(html, payment, due);
+        if (editable) html.Append("</div>");
         foreach (var warning in payment.Warnings) html.Append("<p class='notice'>").Append(E(warning)).Append("</p>");
         if (b.Status == "needs-review") html.Append("<p class='notice'>Có khoản tiền đang được giáo viên đối chiếu.</p>");
         html.Append("<div class='foot'>Chi tiết điểm danh và học phí ở trang sau. Phụ huynh có thắc mắc vui lòng liên hệ giáo viên của lớp.</div></section>");
@@ -164,6 +171,15 @@ public sealed class ReportHtmlTemplate : IReportHtmlTemplate
             x.Method switch { "cash" => "Tiền mặt", "transfer" => "Chuyển khoản", _ => "Không ghi" }, x.Month, M(x.AmountVnd) }));
         html.Append("<p><small>Đối chiếu tại ").Append(E(sources.CapturedAt.ToOffset(TimeSpan.FromHours(7)).ToString("yyyy-MM-dd HH:mm:ss"))).Append(" giờ Việt Nam · Phiên bản học phí ").Append(b.Version)
             .Append(" · Bản nháp ").Append(draft.Version).Append(". Số liệu cho các kỳ tới tháng báo cáo, không gồm kỳ sau.</small></p></section></body></html>"); return html.ToString();
+    }
+
+    /// <summary>A comment or roadmap: left out of the PDF when empty; on the editable page always there, with a placeholder.</summary>
+    private static void Slot(StringBuilder html, bool editable, string slot, string title, string text, string placeholder)
+    {
+        var empty = string.IsNullOrWhiteSpace(text);
+        if (!editable) { if (!empty) html.Append("<h2>").Append(E(title)).Append("</h2><p class='text'>").Append(E(text.Trim())).Append("</p>"); return; }
+        html.Append("<div data-slot='").Append(slot).Append("'><h2>").Append(E(title)).Append("</h2><p class='text").Append(empty ? " placeholder" : "").Append("'>")
+            .Append(E(empty ? placeholder : text.Trim())).Append("</p></div>");
     }
 
     private static void PayBlock(StringBuilder html, ReportPayment payment, decimal due)

@@ -44,22 +44,20 @@ export async function openPaymentHistory(card: Locator): Promise<Locator> {
 }
 
 // Monthly report: the comment and roadmap are written in the report itself; the PDF preview opens in a dialog.
-export async function openReportDraft(region: Locator): Promise<Locator> {
-  const form = region.locator("form.report-draft");
-  await form.waitFor();
-  return form;
+// Báo cáo tháng is page 1 itself (round 4, Q21–Q24): each teacher slot has a "Sửa …" button over it, and its editor opens in
+// place on a computer (a group) or as a bottom sheet on a phone (a dialog), with the same title and fields.
+const slotButtons = { header: "Sửa tên, phụ huynh và biểu tượng", comment: "Sửa nhận xét", roadmap: "Sửa lộ trình" } as const;
+const slotTitles = { header: "Tên, phụ huynh và biểu tượng", comment: "Nhận xét của giáo viên", roadmap: "Lộ trình tháng tới" } as const;
+export async function openReportSlot(region: Locator, slot: keyof typeof slotButtons): Promise<Locator> {
+  await region.getByRole("button", { name: slotButtons[slot], exact: true }).click();
+  const editor = region
+    .getByRole("group", { name: slotTitles[slot], exact: true })
+    .or(region.page().getByRole("dialog", { name: slotTitles[slot], exact: true }));
+  await editor.waitFor();
+  return editor;
 }
-
-export async function openReportPreview(region: Locator): Promise<Locator> {
-  await region
-    .getByRole("button", { name: "Xem trước báo cáo", exact: true })
-    .click();
-  const dialog = region
-    .page()
-    .getByRole("dialog", { name: "Xem trước báo cáo" });
-  await dialog.waitFor();
-  return dialog;
-}
+/** The page as the parent gets it, inside the Báo cáo tháng screen. */
+export const reportFrame = (region: Locator) => region.page().frameLocator('iframe[title="Trang báo cáo gửi phụ huynh"]');
 
 // Rates and fee adjustments open in a dialog; every field, the submit button and "Tải lại bảng phí" are inside it.
 export async function openRateForm(region: Locator): Promise<Locator> {
