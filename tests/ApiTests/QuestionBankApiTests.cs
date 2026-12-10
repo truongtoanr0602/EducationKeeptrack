@@ -371,6 +371,41 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
     }
 
     [Fact]
+    public async Task Item_analysis_and_one_students_answers_are_for_the_class_owner_only()
+    {
+        var (client, examPath, items, exam, students) = await DraftExam(3, "Nguyễn Văn An", "Trần Thị Bình");
+        var opened = await Json(await Post(client, $"{examPath}/open", new { version = exam.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        var token = opened.GetProperty("publicToken").GetString()!;
+        var seats = opened.GetProperty("seats").EnumerateArray().ToList();
+        var first = items[0].GetProperty("order").GetInt32();
+        foreach (var (seat, right) in seats.Zip(new[] { true, false }))
+        {
+            using var student = app.Client();
+            await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = seat.GetProperty("studentId").GetString(), code = seat.GetProperty("code").GetString() }), HttpStatusCode.OK);
+            var values = right ? Key(items[0]) : Key(items[0]).Select(_ => "khác").ToArray();
+            await Json(await Post(student, $"/api/exam-take/{token}/attempt/submit", new { answers = new[] { new { order = first, values } } }), HttpStatusCode.OK);
+        }
+
+        var analysis = await Json(await client.GetAsync($"{examPath}/analysis"), HttpStatusCode.OK);
+        Assert.Equal(2, analysis.GetProperty("submitted").GetInt32());
+        var firstItem = analysis.GetProperty("items")[0];
+        Assert.Equal((first, 1, 1, 0), (firstItem.GetProperty("order").GetInt32(), firstItem.GetProperty("right").GetInt32(), firstItem.GetProperty("wrong").GetInt32(), firstItem.GetProperty("blank").GetInt32()));
+        Assert.Equal(2, analysis.GetProperty("items")[1].GetProperty("blank").GetInt32());
+        Assert.NotEmpty(analysis.GetProperty("skills").EnumerateArray());
+
+        var studentId = seats[1].GetProperty("studentId").GetString();
+        var work = await Json(await client.GetAsync($"{examPath}/seats/{studentId}/answers"), HttpStatusCode.OK);
+        Assert.Equal("Trần Thị Bình", work.GetProperty("studentName").GetString());
+        Assert.Equal(0, work.GetProperty("result").GetProperty("correct").GetInt32());
+        Assert.Equal(3, work.GetProperty("result").GetProperty("items").GetArrayLength());
+
+        var (other, _, _) = await LearningHttp.Teacher(app, "bank-other");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{examPath}/analysis")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{examPath}/seats/{studentId}/answers")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{examPath}/seats/{Guid.NewGuid()}/answers")).StatusCode);
+    }
+
+    [Fact]
     public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
     {
         var (client, classId, students) = await Teacher("Phạm Hoa");

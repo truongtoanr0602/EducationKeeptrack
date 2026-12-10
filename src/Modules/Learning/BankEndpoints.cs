@@ -97,6 +97,20 @@ public static class BankEndpoints
         group.MapPost("/exams/{id:guid}/try/score", async (Guid classId, Guid id, SubmitInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
             Respond(await service.TrialAsync(LearningAccess.Owner(http), classId, id, input, http.RequestAborted), t => TrialScoreView(t, tokens, clock)))
             .WithMetadata(new ReadsOnly());
+        // Phân tích câu and one student's answers (#89): reads only, for the class owner.
+        group.MapGet("/exams/{id:guid}/analysis", async (Guid classId, Guid id, HttpContext http, ExamService service) =>
+            Respond(await service.DetailAsync(LearningAccess.Owner(http), classId, id, http.RequestAborted), AnalysisView));
+        group.MapGet("/exams/{id:guid}/seats/{studentId:guid}/answers", async (Guid classId, Guid id, Guid studentId, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
+            Respond(await service.SeatAnswersAsync(LearningAccess.Owner(http), classId, id, studentId, http.RequestAborted), t =>
+            {
+                var (exam, seat) = (t.Detail.Exam, t.Seat);
+                return new
+                {
+                    seat.StudentId, seat.StudentName, seat.AttemptStatus, seat.SubmittedAt,
+                    // In the order the student met the questions.
+                    result = ExamTakeEndpoints.Result(exam, seat, seat.PresentedItems(exam), Urls(t.Detail.Images, tokens, clock))
+                };
+            }));
         group.MapPost("/exams/{id:guid}/seats/{studentId:guid}/reset", async (Guid classId, Guid id, Guid studentId, ExamVersionInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
             Respond(await service.ResetSeatAsync(LearningAccess.Owner(http), classId, id, studentId, input, http.RequestAborted), d => ExamView(d, tokens, clock)));
 
@@ -189,6 +203,23 @@ public static class BankEndpoints
     private static object SkillView(Skill s) => new { s.Id, s.Code, s.Name, s.Strand };
 
     private static object BlueprintsView(IReadOnlyList<ExamBlueprint> list) => list.Select(x => new { x.Id, x.Name, x.Counts, x.LessonFrom, x.LessonTo, x.SkillIds, x.UpdatedAt });
+
+    private static object AnalysisView(ExamDetail detail)
+    {
+        var codes = detail.Skills.ToDictionary(x => x.Id, x => x);
+        var items = ItemAnalyses.Of(detail.Exam);
+        return new
+        {
+            submitted = detail.Exam.Seats.Count(s => AttemptStatus.IsDone(s.AttemptStatus)),
+            items = items.Select(x => new
+            {
+                x.Order, x.QuestionId, x.Code, x.Type, x.Level, x.Stem, x.PrimarySkillId, skillCode = codes.GetValueOrDefault(x.PrimarySkillId)?.Code,
+                x.Submitted, x.Right, x.Wrong, x.Blank, x.Pending, x.Options, x.CommonWrongOption, x.CommonWrong
+            }),
+            skills = items.Select(x => x.PrimarySkillId).Distinct().Select(id => new { id, code = codes.GetValueOrDefault(id)?.Code, name = codes.GetValueOrDefault(id)?.Name })
+                .OrderBy(x => x.code, StringComparer.OrdinalIgnoreCase)
+        };
+    }
 
     private static object TrialView(ExamTrial trial, BankTokens tokens, TimeProvider clock)
     {
