@@ -284,6 +284,41 @@ function useCountdown(deadline: string | null, serverNow: string) {
   return left;
 }
 
+type Beat = { attemptStatus: string; attemptNo: number; deadline: string | null; now: string };
+
+/**
+ * Nhịp tim (#88): every 30 seconds while the page shows, and as soon as it shows again, the page tells the server it is
+ * still here. The answer carries the deadline and the server's time, so an extension (#87) reaches the clock without
+ * a reload. A failed beat is ignored; a closed session or a finished attempt reloads the attempt.
+ */
+function useHeartbeat(base: string, active: boolean, onBeat: (beat: Beat) => void, onOver: () => void) {
+  const latest = useRef({ onBeat, onOver });
+  latest.current = { onBeat, onOver };
+  useEffect(() => {
+    if (!active) return;
+    let gone = false;
+    const beat = () => {
+      if (document.visibilityState !== "visible") return;
+      api<Beat>(`${base}/attempt/heartbeat`, "POST", {}).then(
+        (b) => {
+          if (gone) return;
+          if (b.attemptStatus !== "in_progress") latest.current.onOver();
+          else latest.current.onBeat(b);
+        },
+        (e) => !gone && attemptOver(e) && latest.current.onOver(),
+      );
+    };
+    const timer = window.setInterval(beat, 30000);
+    const shown = () => document.visibilityState === "visible" && beat();
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", shown);
+    };
+  }, [base, active]);
+}
+
 /** Whether the browser says it is online; the page keeps working either way. */
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -366,7 +401,11 @@ function AttemptView({
       queue.onClosed = () => {};
     };
   }, [queue, running, onExpired]);
-  const left = useCountdown(attempt.deadline, attempt.now);
+  // The deadline can move while the page is open (Gia hạn, #87): the heartbeat brings the current one.
+  const [clock, setClock] = useState({ deadline: attempt.deadline, now: attempt.now });
+  useEffect(() => setClock({ deadline: attempt.deadline, now: attempt.now }), [attempt.deadline, attempt.now]);
+  useHeartbeat(base, running, (b) => setClock({ deadline: b.deadline, now: b.now }), onExpired);
+  const left = useCountdown(clock.deadline, clock.now);
   // Time is up: submit once, with what still waits; the server allows a short grace for it (#85).
   const expired = useRef(false);
   useEffect(() => {

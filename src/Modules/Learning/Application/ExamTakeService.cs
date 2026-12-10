@@ -11,6 +11,8 @@ public record SubmitInput(PendingAnswer[]? Answers);
 
 public sealed record ExamEntry(Exam Exam, IReadOnlyList<(Guid StudentId, string DisplayName)> Students);
 public sealed record ExamAttempt(Exam Exam, ExamSeat Seat, string? SessionToken, IReadOnlyList<QuestionImage> Images);
+/// <summary>What a heartbeat answers (#88): the attempt's state and deadline, and the server's clock to set the page's clock by.</summary>
+public sealed record Heartbeat(string AttemptStatus, int AttemptNo, DateTimeOffset? Deadline, DateTimeOffset ServerTime);
 
 /// <summary>
 /// The student's side of an exam, reached by link without an account (ADR-0006): pick a name, type the four-digit code,
@@ -112,6 +114,22 @@ public sealed class ExamTakeService(IQuestionBankRepository repository, IAccount
         return await repository.SaveAsync(ct) ? new(await ViewAsync(exam, seat, null, ct)) : new(null, 409);
     }
 
+    /// <summary>
+    /// Nhịp tim (#88): marks the page as seen and returns the current deadline, so an extension reaches the clock (#87).
+    /// It never ends an attempt, even past the deadline: that stays with the page's own submit and the grace of #85.
+    /// A session replaced by a later join gets 401 like every other request of it.
+    /// </summary>
+    public async Task<LearningResult<Heartbeat>> HeartbeatAsync(string token, string? session, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        if (tokens.ValidateSeat(session, now) is not { } claim) return new(null, 401);
+        if (await repository.FindHeartbeatSeatAsync(token, claim.ExamId, claim.SeatId, ct) is not { } found) return new(null, 401);
+        var (status, seat) = found;
+        if (seat.Nonce.Length == 0 || seat.Nonce != claim.Nonce) return new(null, 401);
+        if (status == ExamStatus.Open && seat.AttemptStatus == AttemptStatus.InProgress) await repository.TouchSeatAsync(seat.Id, now, ct);
+        return new(new(seat.AttemptStatus, seat.AttemptNo, seat.Deadline, now));
+    }
+
     /// <summary>"Nguyễn Văn An" becomes "An N.": enough to find oneself, not the full name of a minor on a public link.</summary>
     public static string DisplayName(string name)
     {
@@ -128,6 +146,9 @@ public sealed class ExamTakeService(IQuestionBankRepository repository, IAccount
         var exam = await repository.FindExamByTokenAsync(token, true, ct);
         if (exam is null || exam.Id != claim.ExamId) return (null, null);
         var seat = exam.Seats.SingleOrDefault(x => x.Id == claim.SeatId);
-        return seat is null || seat.Nonce.Length == 0 || seat.Nonce != claim.Nonce ? (exam, null) : (exam, seat);
+        if (seat is null || seat.Nonce.Length == 0 || seat.Nonce != claim.Nonce) return (exam, null);
+        // Every request of the page counts as being seen (#88).
+        if (exam.Status == ExamStatus.Open && seat.AttemptStatus == AttemptStatus.InProgress) await repository.TouchSeatAsync(seat.Id, clock.GetUtcNow(), ct);
+        return (exam, seat);
     }
 }

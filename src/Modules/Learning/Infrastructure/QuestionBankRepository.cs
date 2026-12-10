@@ -48,6 +48,14 @@ public sealed class QuestionBankRepository(LearningDatabase db) : IQuestionBankR
     // Entities with client-generated keys must be added explicitly; EF would treat them as modified otherwise.
     public void Add(IEnumerable<object> entities) => db.AddRange(entities);
     public void Remove(object entity) => db.Remove(entity);
+    public async Task<(string ExamStatus, ExamSeat Seat)?> FindHeartbeatSeatAsync(string token, Guid examId, Guid seatId, CancellationToken ct)
+    {
+        var found = await db.Exams.AsNoTracking().Where(x => x.PublicToken == token && x.Id == examId)
+            .Select(x => new { x.Status, Seat = x.Seats.FirstOrDefault(s => s.Id == seatId) }).SingleOrDefaultAsync(ct);
+        return found?.Seat is { } seat ? (found.Status, seat) : null;
+    }
+    public Task TouchSeatAsync(Guid seatId, DateTimeOffset now, CancellationToken ct) =>
+        db.Set<ExamSeat>().Where(x => x.Id == seatId).ExecuteUpdateAsync(x => x.SetProperty(s => s.LastSeenAt, now), ct);
     public async Task<bool> SaveAsync(CancellationToken ct)
     {
         try { await db.SaveChangesAsync(ct); return true; }

@@ -292,8 +292,10 @@ public static class BankEndpoints
         var url = Urls(detail.Images, tokens, clock);
         var codes = detail.Skills.ToDictionary(x => x.Id, x => x.Code);
         var items = exam.Items.Where(x => x.SeatId is null).OrderBy(x => x.Order).ToList();
+        var now = clock.GetUtcNow();
         return new
         {
+            serverTime = now,
             exam.Id, exam.Title, exam.Kind, exam.Status, exam.DurationMinutes, exam.ShowResults, exam.PublicToken, exam.AssessmentId, exam.Counts,
             exam.LessonFrom, exam.LessonTo, exam.SkillIds, exam.Version, exam.CreatedAt, exam.OpenedAt, exam.ClosedAt, exam.ConfirmedAt,
             items = items.Select(item =>
@@ -314,6 +316,9 @@ public static class BankEndpoints
                 seat.StudentId, seat.StudentName, seat.Code, seat.AttemptStatus, answered = seat.AnsweredCount, correct = seat.CorrectCount,
                 score = seat.Score, maxScore = seat.MaxScore(exam), seat.PendingEssays,
                 total = exam.ItemsFor(seat).Count, seat.StartedAt, seat.SubmittedAt, seat.Deadline, seat.Locked, seat.FailedTries,
+                // Trạng thái phòng thi (#88): computed on the server's clock; the board reloads every 10 seconds.
+                connection = ExamConnection.Of(seat, now)?.State, minutesAway = ExamConnection.Of(seat, now)?.MinutesAway, seat.LastSeenAt,
+                secondsLeft = seat.AttemptStatus == AttemptStatus.InProgress && seat.Deadline is { } due ? (int?)Math.Max(0, (int)Math.Ceiling((due - now).TotalSeconds)) : null,
                 skills = AttemptStatus.IsDone(seat.AttemptStatus)
                     ? seat.SkillBreakdown(exam).Select(x => new { skillId = x.Key, code = codes.GetValueOrDefault(x.Key), x.Value.Tasks, Correct = x.Value.CorrectEquivalent, x.Value.Earned, x.Value.Max, x.Value.Pending })
                         .OrderBy(x => x.code, StringComparer.OrdinalIgnoreCase).ToList()

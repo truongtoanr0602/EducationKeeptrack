@@ -41,6 +41,11 @@ public static class ExamTakeEndpoints
             {
                 a.Seat.AttemptStatus, answered = a.Seat.AnsweredCount, deadline = a.Seat.Deadline, a.Seat.AttemptNo
             }));
+        group.MapPost("/attempt/heartbeat", async (string token, HttpContext http, ExamTakeService service) =>
+            BankEndpoints.Respond(await service.HeartbeatAsync(token, http.Request.Cookies[Cookie], http.RequestAborted), h => new
+            {
+                h.AttemptStatus, h.AttemptNo, h.Deadline, now = h.ServerTime
+            }));
         group.MapPost("/attempt/submit", async (string token, SubmitInput? input, HttpContext http, ExamTakeService service, BankTokens tokens, TimeProvider clock) =>
             BankEndpoints.Respond(await service.SubmitAsync(token, http.Request.Cookies[Cookie], input, http.RequestAborted), a => View(a, tokens, clock)));
     }

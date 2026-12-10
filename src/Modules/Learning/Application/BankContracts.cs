@@ -21,6 +21,10 @@ public interface IQuestionBankRepository
     void Remove(object entity);
     /// <summary>False when a concurrent change won (stale version or a unique key taken).</summary>
     Task<bool> SaveAsync(CancellationToken ct);
+    /// <summary>The seat a heartbeat names (#88), read without tracking and without the exam's questions.</summary>
+    Task<(string ExamStatus, ExamSeat Seat)?> FindHeartbeatSeatAsync(string token, Guid examId, Guid seatId, CancellationToken ct);
+    /// <summary>Records that the student's page was seen, straight in the database: no version check, no version change.</summary>
+    Task TouchSeatAsync(Guid seatId, DateTimeOffset now, CancellationToken ct);
 }
 
 /// <summary>Counts of one import or copy, and every problem found. Nothing is written while Issues is not empty.</summary>
