@@ -595,3 +595,5 @@ span.band {
 /* Touch targets of the student page are 44 px (WCAG 2.5.8 asks 24, phones are happier with 44). */
 .take-dots button { min-width: 44px; min-height: 44px; }
 .rich-stem input.blank-input { min-height: 44px; }
+/* #85: the browser says it is offline; the answers stay on the device and go when it is back. */
+.take-offline { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: #fff4e5; color: #7a4100; font-weight: 600; }

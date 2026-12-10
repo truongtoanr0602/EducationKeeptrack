@@ -104,7 +104,10 @@ Bộ câu hỏi bốc từ ngân hàng theo cấu trúc đề, giữ bản chụ
 Mã bốn số riêng của từng học sinh trong một đề kiểm tra, dùng cùng đường link của đề để vào làm bài mà không cần tài khoản. Nhập sai năm lần thì mã bị khóa đến khi giáo viên mở lại.
 
 **Lượt làm bài**:
-Lần làm bài online duy nhất của một học sinh trong một đề kiểm tra: tự lưu sau mỗi câu, tự nộp khi hết giờ hoặc khi giáo viên đóng đề; giáo viên có thể cho em làm lại.
+Lần làm bài online duy nhất của một học sinh trong một đề kiểm tra: tự lưu sau mỗi câu (câu chưa lưu được giữ trong máy và tự gửi lại), tự nộp khi hết giờ hoặc khi giáo viên đóng đề; giáo viên có thể cho em làm lại, và mỗi lần làm lại là một lượt mới có số lượt riêng.
+
+**Ân hạn nộp bài**:
+15 giây sau hạn nộp của một lượt làm bài, chỉ để bù độ trễ mạng: câu trả lời tới trong khoảng này vẫn được chấm, và lượt chưa bị tự nộp. Học sinh không thấy ân hạn; đóng đề thì không có ân hạn.
 
 **Học liệu**:
 Nội dung luyện tập trong kho của giáo viên, gắn kỹ năng, độ khó và thời lượng; chỉ học liệu đã duyệt được đưa vào kế hoạch.

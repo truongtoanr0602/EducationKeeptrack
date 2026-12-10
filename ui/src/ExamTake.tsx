@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, CircleDashed, PencilLine, Star, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CircleDashed, PencilLine, Star, WifiOff, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { api, ApiError } from "./api";
 import { stemParts, type FillMode, type QuestionType } from "./bank-api";
 import { sanitizeStem } from "./rich-stem";
+import { retryable, TakeQueue, type SaveState } from "./take-queue";
 import "./bank.css";
 import "./rich-stem.css";
 
@@ -57,6 +58,9 @@ type Attempt = {
   examStatus: string;
   attemptStatus: "none" | "in_progress" | "submitted" | "auto_submitted";
   studentName: string;
+  /** Which attempt this is: answers kept on the device belong to one student and one attempt (#85). */
+  studentId: string;
+  attemptNo: number;
   deadline: string | null;
   now: string;
   total: number;
@@ -87,6 +91,9 @@ export function ExamTake({ token }: { token: string }) {
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Lives above the attempt view, which a reload replaces, so the answers waiting to be sent are not lost with it.
+  const [queue] = useState(() => new TakeQueue(base, token));
+  useEffect(() => () => queue.dispose(), [queue]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -137,8 +144,10 @@ export function ExamTake({ token }: { token: string }) {
       )}
       {!loading && !error && attempt && (
         <AttemptView
+          key={`${attempt.studentId}:${attempt.attemptNo}`}
           base={base}
           attempt={attempt}
+          queue={queue}
           onChange={setAttempt}
           onExpired={() => void load()}
         />
@@ -275,14 +284,58 @@ function useCountdown(deadline: string | null, serverNow: string) {
   return left;
 }
 
+/** Whether the browser says it is online; the page keeps working either way. */
+function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+  return online;
+}
+
+/** Keeps the screen on while the child works (a parent's phone locks itself); asked again when the page shows again. */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    type Lock = { release: () => Promise<void> };
+    const wake = (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<Lock> } }).wakeLock;
+    if (!wake) return;
+    let lock: Lock | null = null;
+    let gone = false;
+    const ask = () => {
+      if (document.visibilityState !== "visible") return;
+      wake.request("screen").then(
+        (l) => (gone ? void l.release().catch(() => {}) : (lock = l)),
+        () => {},
+      );
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      gone = true;
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release().catch(() => {});
+    };
+  }, [active]);
+}
+
 function AttemptView({
   base,
   attempt,
+  queue,
   onChange,
   onExpired,
 }: {
   base: string;
   attempt: Attempt;
+  queue: TakeQueue;
   onChange: (a: Attempt) => void;
   onExpired: () => void;
 }) {
@@ -290,16 +343,38 @@ function AttemptView({
     attempt.attemptStatus === "in_progress" && attempt.items !== null;
   const items = attempt.items ?? [];
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string[]>>(
-    () => attempt.answers ?? {},
+  // Answers still waiting on this device are laid over the server's and sent first (#85).
+  const [answers, setAnswers] = useState<Record<string, string[]>>(() =>
+    running ? queue.bind(attempt.studentId, attempt.attemptNo, attempt.answers ?? {}) : (attempt.answers ?? {}),
   );
-  const [saving, setSaving] = useState<"" | "saving" | "saved" | "error">("");
+  const [saving, setSaving] = useState<SaveState>(queue.state);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const left = useCountdown(attempt.deadline, attempt.now);
+  const [submitError, setSubmitError] = useState("");
+  const online = useOnline();
+  useWakeLock(running);
   useEffect(() => {
-    if (running && left === 0) onExpired();
-  }, [running, left, onExpired]);
+    if (!running) {
+      // Submitted and stored: nothing is kept on the device for it.
+      queue.clear();
+      return;
+    }
+    queue.onClosed = onExpired;
+    const off = queue.subscribe(() => setSaving(queue.state));
+    return () => {
+      off();
+      queue.onClosed = () => {};
+    };
+  }, [queue, running, onExpired]);
+  const left = useCountdown(attempt.deadline, attempt.now);
+  // Time is up: submit once, with what still waits; the server allows a short grace for it (#85).
+  const expired = useRef(false);
+  useEffect(() => {
+    if (running && left === 0 && !expired.current) {
+      expired.current = true;
+      void submit(true);
+    }
+  }, [running, left]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!running)
     return (
@@ -322,32 +397,39 @@ function AttemptView({
   const answered = items.filter((x) =>
     (answers[String(x.order)] ?? []).some((v) => v),
   ).length;
-  async function save(order: number, values: string[]) {
+  function save(order: number, values: string[]) {
     setAnswers((a) => ({ ...a, [String(order)]: values }));
-    setSaving("saving");
-    try {
-      const saved = await api<{ attemptStatus: string }>(
-        `${base}/attempt/answers/${order}`,
-        "PUT",
-        { values },
-      );
-      setSaving(saved.attemptStatus === "in_progress" ? "saved" : "error");
-      if (saved.attemptStatus !== "in_progress") onExpired();
-    } catch (e) {
-      setSaving("error");
-      if (e instanceof ApiError && (e.status === 401 || e.status === 400))
-        onExpired();
-    }
+    queue.put(order, values);
   }
-  async function submit() {
+  function draft(order: number, values: string[]) {
+    queue.keep(order, values);
+  }
+  // Submitting takes the waiting answers along and is safe to repeat. When time ran out it keeps trying on its own.
+  async function submit(automatic = false, delay = 1000): Promise<void> {
     setBusy(true);
+    queue.pause();
     try {
-      onChange(await api<Attempt>(`${base}/attempt/submit`, "POST", {}));
-    } catch {
-      setSaving("error");
+      const done = await api<Attempt>(`${base}/attempt/submit`, "POST", { answers: queue.waiting() });
+      queue.clear();
+      setConfirming(false);
+      onChange(done);
+    } catch (e) {
+      const { again, after } = retryable(e);
+      if (!again) {
+        queue.resume();
+        setConfirming(false);
+        onExpired();
+        return;
+      }
+      if (automatic) {
+        setSubmitError("Hết giờ. Bài đang được nộp, em chờ một chút nhé.");
+        await new Promise((r) => window.setTimeout(r, after ?? delay));
+        return submit(true, Math.min(30_000, delay * 2));
+      }
+      queue.resume();
+      setSubmitError("Chưa nộp được vì mạng. Bài vẫn được giữ trong máy, em bấm Nộp bài lại nhé.");
     } finally {
       setBusy(false);
-      setConfirming(false);
     }
   }
   const minutes = left === null ? null : Math.floor(left / 60000);
@@ -385,12 +467,18 @@ function AttemptView({
           </button>
         ))}
       </nav>
+      {!online && (
+        <p className="take-offline" role="alert">
+          <WifiOff size={18} aria-hidden="true" /> Máy đang mất mạng, bài vẫn được giữ trong máy.
+        </p>
+      )}
       {item && (
         <QuestionView
           key={item.order}
           item={item}
           value={answers[String(item.order)] ?? []}
-          onChange={(values) => void save(item.order, values)}
+          onChange={(values) => save(item.order, values)}
+          onDraft={(values) => draft(item.order, values)}
         />
       )}
       <p className="take-saving" role="status">
@@ -398,10 +486,15 @@ function AttemptView({
           ? "Đang lưu…"
           : saving === "saved"
             ? <><Check size={16} aria-hidden="true" /> Đã lưu</>
-            : saving === "error"
-              ? "Chưa lưu được, em bấm lại đáp án nhé."
+            : saving === "retrying"
+              ? "Chưa lưu được, đang thử lại…"
               : ""}
       </p>
+      {submitError && !confirming && (
+        <p className="error" role="alert">
+          {submitError}
+        </p>
+      )}
       <div className="take-actions">
         <button disabled={index === 0} onClick={() => setIndex(index - 1)}>
           <ChevronLeft size={18} aria-hidden="true" /> Câu trước
@@ -424,6 +517,11 @@ function AttemptView({
               : "Em đã làm hết các câu. "}
             Em nộp bài nhé? Nộp rồi thì không sửa được nữa.
           </p>
+          {submitError && (
+            <p className="error" role="alert">
+              {submitError}
+            </p>
+          )}
           <div className="take-actions">
             <button onClick={() => setConfirming(false)} disabled={busy}>
               Làm tiếp
@@ -446,7 +544,7 @@ const points = (value: number) =>
   value.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 
 /** Saves what the child types a moment after the last key, and at once when the field is left or the question changes. */
-function useLateSave(onChange: (values: string[]) => void) {
+function useLateSave(onChange: (values: string[]) => void, onDraft?: (values: string[]) => void) {
   const latest = useRef<string[] | null>(null);
   const timer = useRef<number | null>(null);
   const send = useRef(onChange);
@@ -461,6 +559,8 @@ function useLateSave(onChange: (values: string[]) => void) {
   return {
     queue(values: string[]) {
       latest.current = values;
+      // Kept on the device at once, so text typed just before the tab closes is not lost (#85).
+      onDraft?.(values);
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(flush, 600);
     },
@@ -538,10 +638,12 @@ function QuestionView({
   item,
   value,
   onChange,
+  onDraft,
 }: {
   item: TakeItem;
   value: string[];
   onChange: (values: string[]) => void;
+  onDraft?: (values: string[]) => void;
 }) {
   const [slot, setSlot] = useState(() =>
     Math.max(
@@ -551,7 +653,7 @@ function QuestionView({
   );
   // What the child is typing is kept here, so the field answers at once while the save waits for a pause.
   const [typed, setTyped] = useState<string[]>(value);
-  const late = useLateSave(onChange);
+  const late = useLateSave(onChange, onDraft);
   const header = (
     <>
       <p className="take-number">

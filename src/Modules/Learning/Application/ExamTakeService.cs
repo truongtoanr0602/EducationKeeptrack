@@ -5,6 +5,9 @@ namespace EducationKeeptrack.Learning.Application;
 
 public record JoinInput(Guid StudentId, string? Code);
 public record AnswerInput(string[]? Values);
+public record PendingAnswer(int Order, string[]? Values);
+/// <summary>The submit, with the answers the page had not saved yet (#85). Optional: an empty body still submits.</summary>
+public record SubmitInput(PendingAnswer[]? Answers);
 
 public sealed record ExamEntry(Exam Exam, IReadOnlyList<(Guid StudentId, string DisplayName)> Students);
 public sealed record ExamAttempt(Exam Exam, ExamSeat Seat, string? SessionToken, IReadOnlyList<QuestionImage> Images);
@@ -97,12 +100,15 @@ public sealed class ExamTakeService(IQuestionBankRepository repository, IAccount
         return await repository.SaveAsync(ct) ? new(await ViewAsync(exam, seat, null, ct)) : new(null, 409);
     }
 
-    public async Task<LearningResult<ExamAttempt>> SubmitAsync(string token, string? session, CancellationToken ct)
+    public async Task<LearningResult<ExamAttempt>> SubmitAsync(string token, string? session, SubmitInput? input, CancellationToken ct)
     {
         var (exam, seat) = await SeatAsync(token, session, ct);
         if (exam is null || seat is null) return new(null, 401);
-        var outcome = seat.SubmitByStudent(exam, clock.GetUtcNow());
-        if (outcome.Status != 200) return new(await ViewAsync(exam, seat, null, ct));
+        var version = seat.Version;
+        var outcome = seat.SubmitByStudent(exam, input?.Answers?.Select(x => (x.Order, x.Values)).ToList(), clock.GetUtcNow());
+        if (outcome.Status != 200) return new(null, outcome.Status, outcome.Errors);
+        // Submitting again changes nothing and stores nothing.
+        if (seat.Version == version) return new(await ViewAsync(exam, seat, null, ct));
         return await repository.SaveAsync(ct) ? new(await ViewAsync(exam, seat, null, ct)) : new(null, 409);
     }
 
