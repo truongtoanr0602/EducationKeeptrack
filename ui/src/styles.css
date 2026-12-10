@@ -1792,3 +1792,8 @@
 .report-bar .menu { margin-left: auto; }
 @media (max-width: 1023px) { .report-bar { bottom: calc(var(--bottom-tabs-h, 57px) + env(safe-area-inset-bottom)); } }
 .report-page-problem { padding: 16px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); background: #fff8e6; display: grid; gap: 8px; justify-items: start; }
+/* Thống kê: what the month's money paid (shown on phones too, unlike the delta), and per month what was collected for it. */
+.money-figures .money-note { flex-basis: 100%; font-size: .78rem; line-height: 1.35; color: var(--color-muted-foreground); }
+@media (max-width: 1023px) { .money-figures li { flex-wrap: wrap; } }
+.stats-bars tbody td:has(.bar-note) { flex-wrap: wrap; row-gap: 0; }
+.stats-bars .bar-note { flex-basis: 100%; font-size: .75rem; color: var(--color-muted-foreground); }

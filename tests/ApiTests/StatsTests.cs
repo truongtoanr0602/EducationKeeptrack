@@ -14,6 +14,35 @@ public sealed partial class TuitionTests
     }
 
     [Fact]
+    public async Task Money_received_early_in_a_month_is_split_by_what_it_paid_and_each_month_shows_what_was_collected_for_it()
+    {
+        await using var isolated = new TestApplication(); await isolated.InitializeAsync();
+        // October: one session, 500.000 đ. November: one session, paid nothing yet.
+        var (client, classId, studentId) = await PaymentSetup(isolated);
+        using (client)
+        {
+            await Session(client, classId, studentId, "2026-11-12");
+            await Ready(client, classId, "2026-11");
+            // Paid in November: October's fee first, then November's, and 100.000 đ more that nothing owes yet.
+            await Receive(client, classId, studentId, "700000", "2026-11-05");
+            await Receive(client, classId, studentId, "400000", "2026-11-20");
+
+            var stats = await Stats(client, "2026-11");
+            Assert.Equal("1100000", stats.GetProperty("thisMonth").GetProperty("receivedVnd").GetString());
+            var split = stats.GetProperty("receivedSplit");
+            Assert.Equal("500000", split.GetProperty("earlierVnd").GetString());
+            Assert.Equal("500000", split.GetProperty("thisMonthVnd").GetString());
+            Assert.Equal("100000", split.GetProperty("laterVnd").GetString());
+            Assert.Equal("500000", stats.GetProperty("thisMonth").GetProperty("collectedVnd").GetString());
+            var months = stats.GetProperty("months").EnumerateArray().ToDictionary(x => x.GetProperty("month").GetString()!);
+            Assert.Equal("500000", months["2026-10"].GetProperty("feesVnd").GetString());
+            Assert.Equal("500000", months["2026-10"].GetProperty("collectedVnd").GetString());
+            Assert.Equal("0", months["2026-10"].GetProperty("receivedVnd").GetString());
+            Assert.Equal("500000", stats.GetProperty("previousMonth").GetProperty("collectedVnd").GetString());
+        }
+    }
+
+    [Fact]
     public async Task Thong_ke_matches_the_month_summary_and_counts_teaching_time_absences_and_new_students_of_every_class()
     {
         await using var isolated = new TestApplication(); await isolated.InitializeAsync();
