@@ -25,6 +25,34 @@ public sealed class ReportPreviewTests(TestApplication app) : IClassFixture<Test
         }
     }
     [Fact]
+    public async Task The_editable_page_marks_the_teacher_slots_stores_nothing_and_the_pdf_page_has_no_marks()
+    {
+        var (client,path,_,_,_)=await ReportingFixture.Setup(app);
+        using(client)
+        {
+            var page=await client.GetAsync(path+"/page");
+            Assert.Equal(HttpStatusCode.OK,page.StatusCode);
+            var csp=string.Join(";",page.Headers.GetValues("Content-Security-Policy"));
+            Assert.Contains("script-src 'none'",csp); Assert.Contains("frame-ancestors 'self'",csp); Assert.DoesNotContain("sandbox",csp);
+            var html=WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
+            foreach(var slot in new[]{"header","comment","roadmap"}) Assert.Contains($"data-slot='{slot}'",html);
+            Assert.Contains("data-source='attendance'",html); Assert.Contains("data-source='fees'",html);
+            Assert.Contains("Bấm để viết nhận xét cho phụ huynh",html);
+            Assert.DoesNotContain("<script",html,StringComparison.OrdinalIgnoreCase);
+
+            var draft=await client.GetFromJsonAsync<JsonElement>(path+"/draft");
+            Assert.Equal(HttpStatusCode.OK,(await TestApplication.Put(client,path+"/draft",new{displayName=(string?)null,parentDisplayName=(string?)null,contactDisplay=(string?)null,comment="Em tiến bộ rõ",roadmap="",emoji="none",version=draft.GetProperty("version").GetInt64()})).StatusCode);
+            html=WebUtility.HtmlDecode(await client.GetStringAsync(path+"/page"));
+            Assert.Contains("Em tiến bộ rõ",html); Assert.Contains("Bấm để viết lộ trình tháng tới",html);
+
+            // The PDF and the PNG use the plain page: no slot marks, no placeholders, an empty roadmap left out.
+            var preview=await (await TestApplication.Post(client,path+"/previews",new{})).Content.ReadFromJsonAsync<JsonElement>();
+            var plain=WebUtility.HtmlDecode(await client.GetStringAsync(path+$"/previews/{preview.GetProperty("id").GetGuid()}/html"));
+            Assert.Contains("Em tiến bộ rõ",plain);
+            Assert.DoesNotContain("data-slot",plain); Assert.DoesNotContain("data-source",plain); Assert.DoesNotContain("Bấm để viết",plain); Assert.DoesNotContain("Lộ trình tháng tới",plain);
+        }
+    }
+    [Fact]
     public async Task Report_payment_table_says_how_each_receipt_arrived()
     {
         var (client,path,classId,studentId,_)=await ReportingFixture.Setup(app);

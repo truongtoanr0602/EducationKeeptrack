@@ -3,7 +3,9 @@ using EducationKeeptrack.Reporting.Domain;
 
 namespace EducationKeeptrack.Reporting.Application;
 
-public interface IReportHtmlTemplate { string Render(ReportPreview preview, ReportPayment payment); }
+/// <summary>The parent report. <paramref name="editable"/> marks the teacher's slots for the Báo cáo tháng screen (round 4,
+/// Q21–Q22); the PDF, the PNG and the preview always use the plain output.</summary>
+public interface IReportHtmlTemplate { string Render(ReportPreview preview, ReportPayment payment, bool editable = false); }
 public interface IReportPdfRenderer
 {
     Task<byte[]> RenderAsync(string html, CancellationToken ct);
