@@ -196,6 +196,8 @@ export type ExamSeat = {
   minutesAway: number | null;
   /** Seconds to the deadline when the board was read; null without a duration or when not running. */
   secondsLeft: number | null;
+  /** Minutes added by Gia hạn (#87). */
+  extraMinutes: number;
   skills:
     | {
         skillId: string;

@@ -493,6 +493,40 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
     }
 
     [Fact]
+    public async Task Gia_han_moves_the_students_deadline_and_the_heartbeat_brings_it()
+    {
+        var (client, examPath, _, exam, _) = await DraftExam(2, "Nguyễn Văn An", "Trần Thị Bình");
+        var opened = await Json(await Post(client, $"{examPath}/open", new { version = exam.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        var token = opened.GetProperty("publicToken").GetString()!;
+        var seats = opened.GetProperty("seats").EnumerateArray().ToList();
+        var an = seats.Single(s => s.GetProperty("studentName").GetString() == "Nguyễn Văn An");
+        using var student = app.Client();
+        var joined = await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = an.GetProperty("studentId").GetString(), code = an.GetProperty("code").GetString() }), HttpStatusCode.OK);
+        var deadline = joined.GetProperty("deadline").GetDateTimeOffset();
+        var anId = an.GetProperty("studentId").GetString();
+
+        var version = (await Json(await client.GetAsync(examPath), HttpStatusCode.OK)).GetProperty("version").GetInt32();
+        var extended = await Json(await Post(client, $"{examPath}/seats/{anId}/extend", new { minutes = 10, version }), HttpStatusCode.OK);
+        Assert.Equal((1, 0), (extended.GetProperty("extended").GetInt32(), extended.GetProperty("skipped").GetInt32()));
+        var seat = extended.GetProperty("exam").GetProperty("seats").EnumerateArray().Single(s => s.GetProperty("studentId").GetString() == anId);
+        Assert.Equal((deadline.AddMinutes(10), 10), (seat.GetProperty("deadline").GetDateTimeOffset(), seat.GetProperty("extraMinutes").GetInt32()));
+
+        // The student sees it on the next heartbeat and on reading the attempt.
+        var beat = await Json(await Post(student, $"/api/exam-take/{token}/attempt/heartbeat", new { }), HttpStatusCode.OK);
+        Assert.Equal(deadline.AddMinutes(10), beat.GetProperty("deadline").GetDateTimeOffset());
+        Assert.Equal(deadline.AddMinutes(10), (await Json(await student.GetAsync($"/api/exam-take/{token}/attempt"), HttpStatusCode.OK)).GetProperty("deadline").GetDateTimeOffset());
+
+        // An old version is refused; the class-wide one skips Bình, who has not joined.
+        Assert.Equal(HttpStatusCode.Conflict, (await Post(client, $"{examPath}/extend", new { minutes = 5, version })).StatusCode);
+        var all = await Json(await Post(client, $"{examPath}/extend", new { minutes = 5, version = extended.GetProperty("exam").GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        Assert.Equal((1, 1), (all.GetProperty("extended").GetInt32(), all.GetProperty("skipped").GetInt32()));
+
+        // Another teacher cannot.
+        var (other, _, _) = await LearningHttp.Teacher(app, "bank-other");
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(other, $"{examPath}/extend", new { minutes = 5, version = 1 })).StatusCode);
+    }
+
+    [Fact]
     public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
     {
         var (client, classId, students) = await Teacher("Phạm Hoa");

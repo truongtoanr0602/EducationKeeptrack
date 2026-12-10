@@ -1,5 +1,5 @@
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
-import { ArrowLeft, Download, Eye } from "lucide-react";
+import { ArrowLeft, Clock, Download, Eye } from "lucide-react";
 import { confirmAction } from "./ui/confirm";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
@@ -9,6 +9,7 @@ import {
 } from "./bank-api";
 import { EssayGrading } from "./EssayGrading";
 import { ItemAnalysisCard, SeatWorkPopup } from "./ExamAnalysis";
+import { ExtendPopup, type ExtendTarget } from "./ExamExtend";
 import { QuestionPreview } from "./QuestionBank";
 import { errorText, learningPath, viDate, type Curriculum } from "./personalization-api";
 import "./bank.css";
@@ -241,6 +242,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   const [copied, setCopied] = useState(false);
   const [trying, setTrying] = useState(false);
   const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
+  const [extending, setExtending] = useState<ExtendTarget | null>(null);
   const path = `${learningPath(classroom.id)}/exams/${examId}`;
   const load = useCallback(async () => {
     try {
@@ -348,7 +350,8 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
           <EssayGrading path={path} onGraded={() => void load()} />
         </section>
       )}
-      {exam.status !== "draft" && <SeatsBoard exam={exam} canWrite={canWrite} busy={busy} onReset={(studentId) => void act(`seats/${studentId}/reset`, {})} onView={setViewing} />}
+      {exam.status !== "draft" && <SeatsBoard exam={exam} canWrite={canWrite} busy={busy} onReset={(studentId) => void act(`seats/${studentId}/reset`, {})} onView={setViewing} onExtend={setExtending} />}
+      <ExtendPopup path={path} exam={exam} target={extending} onClose={() => setExtending(null)} onDone={setExam} denied={denied} />
       {(exam.status === "closed" || exam.status === "confirmed") && <ItemAnalysisCard path={path} refreshKey={exam.version} />}
       <SeatWorkPopup path={path} student={viewing} onClose={() => setViewing(null)} />
       <section className="card no-print" aria-label="Câu hỏi của đề">
@@ -372,8 +375,10 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   );
 }
 
-function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; canWrite: boolean; busy: boolean; onReset: (studentId: string) => void; onView: (student: { id: string; name: string }) => void }) {
+function SeatsBoard({ exam, canWrite, busy, onReset, onView, onExtend }: { exam: Exam; canWrite: boolean; busy: boolean; onReset: (studentId: string) => void; onView: (student: { id: string; name: string }) => void; onExtend: (target: ExtendTarget) => void }) {
   const finished = exam.status === "closed" || exam.status === "confirmed";
+  // Gia hạn (#87): only while open, for an exam with a duration.
+  const timed = exam.status === "open" && exam.durationMinutes !== null;
   // Time left counts down between the 10-second reloads, from what the server said when the board was read.
   const [read, setRead] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -390,7 +395,14 @@ function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; can
   };
   return (
     <section className="card seats-board" aria-label="Học sinh và kết quả">
-      <h2>{finished ? "Kết quả theo kỹ năng" : "Bảng mã vào bài"}</h2>
+      <div className="card-heading">
+        <h2>{finished ? "Kết quả theo kỹ năng" : "Bảng mã vào bài"}</h2>
+        {timed && (
+          <button className="no-print" disabled={!canWrite || busy || !exam.seats.some((s) => s.attemptStatus === "in_progress")} onClick={() => onExtend("class")}>
+            <Clock size={18} aria-hidden="true" /> Thêm giờ cho cả lớp
+          </button>
+        )}
+      </div>
       {finished && (
         <p className="hint">
           Mỗi ô là số câu đúng tương đương / số câu của kỹ năng chính (điểm đạt / điểm tối đa, làm tròn theo số câu). <span className="band strong">xanh</span> ≥ 80%, <span className="band weak">đỏ</span> dưới 50%.
@@ -425,6 +437,7 @@ function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; can
                       <span className="dot" aria-hidden="true" />
                       {seat.connection === "online" ? "Đang kết nối" : `Mất kết nối${seat.minutesAway ? ` ${seat.minutesAway} phút` : ""}`}
                       {seat.secondsLeft !== null && <span className="seat-left"> · {leftText(seat.secondsLeft)}</span>}
+                      {seat.extraMinutes > 0 && <span className="badge seat-extra">+{seat.extraMinutes} phút</span>}
                     </span>
                   )}
                 </td>
@@ -441,12 +454,17 @@ function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; can
                 })}
                 {!finished && (
                   <td className="no-print">
+                    <div className="seat-actions">
+                    {timed && seat.attemptStatus === "in_progress" && (
+                      <button disabled={!canWrite || busy || seat.secondsLeft === 0} onClick={() => onExtend({ id: seat.studentId, name: seat.studentName })}>Thêm giờ</button>
+                    )}
                     {(seat.locked || seat.attemptStatus !== "none") && (
                       <button disabled={!canWrite || busy}
                         onClick={async () => { if (await confirmAction({ title: `Cho ${seat.studentName} làm lại từ đầu?`, description: "Bài đang có của học sinh này sẽ bị xoá và không khôi phục được.", confirmLabel: "Xoá bài và cho làm lại", destructive: true })) onReset(seat.studentId); }}>
                         {seat.locked ? "Mở khoá" : "Cho làm lại"}
                       </button>
                     )}
+                    </div>
                   </td>
                 )}
               </tr>
