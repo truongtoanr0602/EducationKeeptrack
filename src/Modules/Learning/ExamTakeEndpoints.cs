@@ -63,45 +63,56 @@ public static class ExamTakeEndpoints
             // Which attempt this is (#85): the page keeps unsaved answers on the device under it, and drops them for another one.
             seat.StudentId, seat.AttemptNo,
             seat.Deadline, now = clock.GetUtcNow(), total = presented.Count, answered = seat.AnsweredCount,
-            items = running ? presented.Select((item, index) =>
+            items = running ? TakeItems(presented, seat.PresentedOptions, url) : null,
+            answers = running ? answers.ToDictionary(x => x.Key.ToString(), x => x.Value) : null,
+            result = released ? Result(exam, seat, presented, url) : null
+        };
+    }
+
+    /// <summary>Questions as the student page shows them, without any key. Also the teacher's Xem thử (#86), in the exam's own order.</summary>
+    internal static List<object> TakeItems(IReadOnlyList<ExamItem> presented, Func<ExamItem, IEnumerable<QuestionOption>> options, Func<string?, string?> url) =>
+        presented.Select((item, index) =>
+        {
+            var q = item.Snapshot;
+            return (object)new
+            {
+                item.Order, number = index + 1, q.Type, q.Stem, stemImageUrl = url(q.StemImage), q.Blanks, q.Points, q.FillMode,
+                stemHtml = RichStem.Resolve(q.StemHtml, n => url(n)), audioUrl = url(q.AudioFile),
+                // A multiple-choice question says how many options to tick; the keys themselves stay on the server.
+                choose = q.Type == QuestionType.MultiChoice && q.Answer.Length == 1 ? q.Answer[0].Length : (int?)null,
+                options = options(item).Select(o => new { o.Key, o.Text, imageUrl = url(o.Image) })
+            };
+        }).ToList();
+
+    /// <summary>A scored attempt with the keys: the released result for a student, and the teacher's trial result (#86).</summary>
+    internal static object Result(Exam exam, ExamSeat seat, IReadOnlyList<ExamItem> presented, Func<string?, string?> url)
+    {
+        var answers = seat.Answers;
+        return new
+        {
+            correct = seat.CorrectCount,
+            total = presented.Count,
+            score = seat.Score, maxScore = seat.MaxScore(exam), seat.PendingEssays,
+            items = presented.Select((item, index) =>
             {
                 var q = item.Snapshot;
+                var given = answers.GetValueOrDefault(item.Order);
+                var grade = seat.Grades.GetValueOrDefault(item.Order);
+                var essay = q.Type == QuestionType.Essay;
                 return new
                 {
-                    item.Order, number = index + 1, q.Type, q.Stem, stemImageUrl = url(q.StemImage), q.Blanks, q.Points, q.FillMode,
-                    stemHtml = RichStem.Resolve(q.StemHtml, n => url(n)), audioUrl = url(q.AudioFile),
-                    // A multiple-choice question says how many options to tick; the keys themselves stay on the server.
-                    choose = q.Type == QuestionType.MultiChoice && q.Answer.Length == 1 ? q.Answer[0].Length : (int?)null,
-                    options = seat.PresentedOptions(item).Select(o => new { o.Key, o.Text, imageUrl = url(o.Image) })
+                    number = index + 1, q.Type, q.Stem, stemImageUrl = url(q.StemImage), stemHtml = RichStem.Resolve(q.StemHtml, n => url(n)), audioUrl = url(q.AudioFile),
+                    given, correct = essay ? grade is not null && grade.Points == q.Points : q.IsCorrect(given), points = q.Points,
+                    score = essay ? grade?.Points ?? 0 : q.Score(given), graded = !essay || grade is not null, comment = grade?.Comment,
+                    answer = q.Type is QuestionType.SingleChoice or QuestionType.MultiChoice
+                        ? q.Options.Where(o => q.Answer.Length > 0 && q.Answer[0].Contains(o.Key, StringComparer.OrdinalIgnoreCase))
+                            .Select(o => o.Text.Length > 0 ? $"{o.Key}. {o.Text}" : o.Key).ToArray()
+                        : q.Type == QuestionType.Essay
+                            ? (q.SampleAnswer is { Length: > 0 } sample ? new[] { sample } : [])
+                            : q.Answer.Select(x => x.FirstOrDefault() ?? "").ToArray(),
+                    options = q.Options.Select(o => new { o.Key, o.Text, imageUrl = url(o.Image) })
                 };
-            }).ToList() : null,
-            answers = running ? answers.ToDictionary(x => x.Key.ToString(), x => x.Value) : null,
-            result = released ? new
-            {
-                correct = seat.CorrectCount,
-                total = presented.Count,
-                score = seat.Score, maxScore = seat.MaxScore(exam), seat.PendingEssays,
-                items = presented.Select((item, index) =>
-                {
-                    var q = item.Snapshot;
-                    var given = answers.GetValueOrDefault(item.Order);
-                    var grade = seat.Grades.GetValueOrDefault(item.Order);
-                    var essay = q.Type == QuestionType.Essay;
-                    return new
-                    {
-                        number = index + 1, q.Type, q.Stem, stemImageUrl = url(q.StemImage), stemHtml = RichStem.Resolve(q.StemHtml, n => url(n)), audioUrl = url(q.AudioFile),
-                        given, correct = essay ? grade is not null && grade.Points == q.Points : q.IsCorrect(given), points = q.Points,
-                        score = essay ? grade?.Points ?? 0 : q.Score(given), graded = !essay || grade is not null, comment = grade?.Comment,
-                        answer = q.Type is QuestionType.SingleChoice or QuestionType.MultiChoice
-                            ? q.Options.Where(o => q.Answer.Length > 0 && q.Answer[0].Contains(o.Key, StringComparer.OrdinalIgnoreCase))
-                                .Select(o => o.Text.Length > 0 ? $"{o.Key}. {o.Text}" : o.Key).ToArray()
-                            : q.Type == QuestionType.Essay
-                                ? (q.SampleAnswer is { Length: > 0 } sample ? new[] { sample } : [])
-                                : q.Answer.Select(x => x.FirstOrDefault() ?? "").ToArray(),
-                        options = q.Options.Select(o => new { o.Key, o.Text, imageUrl = url(o.Image) })
-                    };
-                }).ToList()
-            } : null
+            }).ToList()
         };
     }
 }

@@ -9,6 +9,8 @@ public record ExamSwapInput(int Order, int Version);
 public record ExamShowInput(bool Show, int Version);
 public record GradeInput(decimal? Points, string? Comment);
 public sealed record GradedSeat(ExamSeat Seat, decimal MaxScore);
+/// <summary>The teacher's trial of an exam (#86): the exam as read, and a seat that lives only in memory.</summary>
+public sealed record ExamTrial(ExamDetail Detail, ExamSeat Seat);
 
 public sealed record ExamPreview(IReadOnlyList<Question> Questions, IReadOnlyList<Skill> Skills, IReadOnlyList<QuestionImage> Images);
 public sealed record ExamDetail(Exam Exam, IReadOnlyList<Skill> Skills, IReadOnlyList<QuestionImage> Images);
@@ -84,6 +86,20 @@ public sealed class ExamService(IQuestionBankRepository repository, IClassroomLe
         if (exam is null) return new(null, 404);
         var curriculum = await repository.FindCurriculumAsync(owner, classId, false, ct);
         return new(new(exam, curriculum?.Skills ?? [], await repository.ListImagesAsync(owner, classId, ct)));
+    }
+
+    /// <summary>Xem thử (#86): the exam as a student would take it. Reads only; nothing is created or stored.</summary>
+    public async Task<LearningResult<ExamTrial>> TrialAsync(string owner, Guid classId, Guid id, SubmitInput? input, CancellationToken ct)
+    {
+        var detail = await DetailAsync(owner, classId, id, ct);
+        if (detail.Value is not { } found) return new(null, detail.Status);
+        var seat = ExamSeat.ForTrial(found.Exam);
+        if (input is not null)
+        {
+            var outcome = seat.ScoreTrial(found.Exam, input.Answers?.Select(x => (x.Order, x.Values)).ToList());
+            if (outcome.Status != 200) return new(null, outcome.Status, outcome.Errors);
+        }
+        return new(new(found, seat));
     }
 
     /// <summary>Replaces one question of a draft by another of the same level and scope that is not in the exam yet.</summary>

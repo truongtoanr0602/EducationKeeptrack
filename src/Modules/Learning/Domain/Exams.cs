@@ -345,17 +345,38 @@ public sealed class ExamSeat
         if (Domain.AttemptStatus.IsDone(AttemptStatus)) return CurriculumOutcome.Ok;
         if (AttemptStatus != Domain.AttemptStatus.InProgress) return CurriculumOutcome.Invalid("attempt", "Bài làm chưa bắt đầu.");
         if (ExpireIfDue(exam, now)) return CurriculumOutcome.Ok;
+        if (Checked(exam, answers) is not { } given) return CurriculumOutcome.Invalid("answers", "Câu trả lời không hợp lệ.");
+        if (given.Count > 0) Store(given);
+        Submit(exam, Deadline is { } deadline && now >= deadline, now);
+        return CurriculumOutcome.Ok;
+    }
+
+    /// <summary>The answers cleaned and checked against the seat's items; null when one is malformed or names no item.</summary>
+    private Dictionary<int, string[]>? Checked(Exam exam, IReadOnlyList<(int Order, string[]? Values)>? answers)
+    {
         var given = new Dictionary<int, string[]>();
         var items = exam.ItemsFor(this).ToDictionary(x => x.Order);
         foreach (var (order, values) in answers ?? [])
         {
             var clean = Clean(values);
-            if (!items.TryGetValue(order, out var item) || !ValidResponse(item.Snapshot, clean))
-                return CurriculumOutcome.Invalid("answers", "Câu trả lời không hợp lệ.");
+            if (!items.TryGetValue(order, out var item) || !ValidResponse(item.Snapshot, clean)) return null;
             given[order] = clean;
         }
-        if (given.Count > 0) Store(given);
-        Submit(exam, Deadline is { } deadline && now >= deadline, now);
+        return given;
+    }
+
+    /// <summary>
+    /// A seat that exists only in memory, for the teacher's Xem thử (#86): it is never added to the exam nor stored, has no code,
+    /// attempt or time, and shows the items in the exam's own order.
+    /// </summary>
+    public static ExamSeat ForTrial(Exam exam) => new(exam, Guid.Empty, "Xem thử", "");
+
+    /// <summary>Scores the teacher's trial answers exactly as a submitted attempt is scored (same items, same rules).</summary>
+    public CurriculumOutcome ScoreTrial(Exam exam, IReadOnlyList<(int Order, string[]? Values)>? answers)
+    {
+        if (Checked(exam, answers) is not { } given) return CurriculumOutcome.Invalid("answers", "Câu trả lời không hợp lệ.");
+        Store(given);
+        Recompute(exam);
         return CurriculumOutcome.Ok;
     }
 

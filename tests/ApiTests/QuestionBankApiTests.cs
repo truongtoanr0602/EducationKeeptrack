@@ -300,6 +300,76 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
             profile.GetProperty("students")[0].GetProperty("skills").EnumerateArray().Single(x => x.GetProperty("code").GetString() == code);
     }
 
+    /// <summary>A draft exam of the sample bank: its path, its items as the teacher sees them (with keys), and its version.</summary>
+    private async Task<(HttpClient Client, string ExamPath, List<JsonElement> Items, JsonElement Exam, string[] Students)> DraftExam(int questions, params string[] names)
+    {
+        var (client, classId, students) = await Teacher(names);
+        await ImportSample(client, classId);
+        var preview = await Json(await Post(client, Learning(classId, "/exams/preview"), new { counts = new[] { questions, 0, 0, 0 }, lessonFrom = 1, lessonTo = 30, seed = 5 }), HttpStatusCode.OK);
+        var exam = await Json(await Post(client, Learning(classId, "/exams"), new
+        {
+            title = "Đề thử", counts = new[] { questions, 0, 0, 0 }, lessonFrom = 1, lessonTo = 30, durationMinutes = 20,
+            questionIds = preview.GetProperty("questions").EnumerateArray().Select(x => x.GetProperty("id").GetString()).ToArray()
+        }), HttpStatusCode.Created);
+        return (client, Learning(classId, $"/exams/{exam.GetProperty("id").GetString()}"), exam.GetProperty("items").EnumerateArray().ToList(), exam, students);
+    }
+
+    private static string[] Key(JsonElement item) => item.GetProperty("answer").EnumerateArray().Select(a => a[0].GetString()!).ToArray();
+
+    [Fact]
+    public async Task Xem_thu_shows_the_exam_as_a_student_scores_like_a_real_attempt_and_writes_nothing()
+    {
+        var (client, examPath, items, exam, students) = await DraftExam(4, "Nguyễn Văn An");
+        var version = exam.GetProperty("version").GetInt32();
+
+        // The exam in its own order, without keys.
+        var trial = await Json(await client.GetAsync($"{examPath}/try"), HttpStatusCode.OK);
+        Assert.Equal(items.Select(x => x.GetProperty("order").GetInt32()), trial.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("order").GetInt32()));
+        Assert.Equal(items[0].GetProperty("options").EnumerateArray().Select(x => x.GetProperty("key").GetString()),
+            trial.GetProperty("items")[0].GetProperty("options").EnumerateArray().Select(x => x.GetProperty("key").GetString()));
+        Assert.DoesNotContain("\"answer\"", trial.ToString());
+        Assert.Equal(20, trial.GetProperty("durationMinutes").GetInt32());
+
+        // Right on the first two, the third wrong, the last left out.
+        var answers = new object[]
+        {
+            new { order = items[0].GetProperty("order").GetInt32(), values = Key(items[0]) },
+            new { order = items[1].GetProperty("order").GetInt32(), values = Key(items[1]) },
+            new { order = items[2].GetProperty("order").GetInt32(), values = Key(items[2]).Select(_ => "khác").ToArray() }
+        };
+        var scored = await Json(await Post(client, $"{examPath}/try/score", new { answers }), HttpStatusCode.OK);
+        var result = scored.GetProperty("result");
+        Assert.Equal(2, result.GetProperty("correct").GetInt32());
+        Assert.Equal(4, result.GetProperty("total").GetInt32());
+        Assert.Equal([true, true, false, false], result.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("correct").GetBoolean()));
+        Assert.Equal(4, scored.GetProperty("skills").EnumerateArray().Sum(x => x.GetProperty("tasks").GetInt32()));
+        Assert.Equal(2, scored.GetProperty("skills").EnumerateArray().Sum(x => x.GetProperty("correct").GetInt32()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post(client, $"{examPath}/try/score", new { answers = new[] { new { order = 99, values = new[] { "A" } } } })).StatusCode);
+
+        // Nothing changed: same version, still a draft, no seats.
+        var after = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal((version, "draft", 0), (after.GetProperty("version").GetInt32(), after.GetProperty("status").GetString(), after.GetProperty("seats").GetArrayLength()));
+
+        // The same answers in a real attempt give the same count.
+        after = await Json(await Post(client, $"{examPath}/open", new { version }), HttpStatusCode.OK);
+        var token = after.GetProperty("publicToken").GetString()!;
+        using var student = app.Client();
+        await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = students[0], code = after.GetProperty("seats")[0].GetProperty("code").GetString() }), HttpStatusCode.OK);
+        await Json(await Post(student, $"/api/exam-take/{token}/attempt/submit", new { answers }), HttpStatusCode.OK);
+        var opened = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal(2, opened.GetProperty("seats")[0].GetProperty("correct").GetInt32());
+        // Trying an open exam still writes nothing.
+        await Json(await Post(client, $"{examPath}/try/score", new { answers }), HttpStatusCode.OK);
+        Assert.Equal(opened.GetProperty("version").GetInt32(), (await Json(await client.GetAsync(examPath), HttpStatusCode.OK)).GetProperty("version").GetInt32());
+
+        // Another teacher cannot read or score it, and the student routes do not know it.
+        var (other, _, _) = await LearningHttp.Teacher(app, "bank-other");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{examPath}/try")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(other, $"{examPath}/try/score", new { answers })).StatusCode);
+        using var anonymous = app.Client();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"{examPath}/try")).StatusCode);
+    }
+
     [Fact]
     public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
     {

@@ -56,13 +56,17 @@ public static class CurriculumEndpoints
 }
 
 /// <summary>Shared access rule of Learning routes: reads need CanRead (expired accounts keep history); writes need CanWrite.</summary>
+/// <summary>Marks a POST that writes nothing (Xem thử, #86): allowed whenever the teacher may read, like a GET.</summary>
+internal sealed class ReadsOnly;
+
 internal static class LearningAccess
 {
     public static async ValueTask<object?> Require(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         var access = await http.RequestServices.GetRequiredService<IAccountAccess>().GetAsync(Owner(http), http.RequestAborted);
-        return (HttpMethods.IsGet(http.Request.Method) ? access.CanRead : access.CanWrite) ? await next(context)
+        var reads = HttpMethods.IsGet(http.Request.Method) || http.GetEndpoint()?.Metadata.GetMetadata<ReadsOnly>() is not null;
+        return (reads ? access.CanRead : access.CanWrite) ? await next(context)
             : Results.Json(new { message = "Tài khoản không có quyền thực hiện thao tác này.", status = access.Status }, statusCode: 403);
     }
     public static string Owner(HttpContext http) => http.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
