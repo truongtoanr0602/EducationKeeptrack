@@ -10,7 +10,7 @@ import { href } from "./router";
 import { MonthStepper } from "./ui/month-stepper";
 import { Loading } from "./ui/loading";
 import { CashflowStatistics } from "./CashflowStatistics";
-import { change, hours, loadStats, type StatsView } from "./stats-api";
+import { change, collectedShare, hours, loadStats, shortMoney, type StatsView } from "./stats-api";
 
 const monthShort = (month: string) => `T${Number(month.slice(5, 7))}`;
 // Long lists (a big centre can have hundreds of new students in September) show the first few and a count.
@@ -46,7 +46,17 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
   const { data: debts } = useSwr<DebtsView>(`stats-debts:${month}:${filter}`, () => loadDebts(month, filter, 1, 5));
   const chosen = classes.find((c) => c.id === classId);
   const previous = data ? `tháng ${formatMonth(data.previousMonth.month)}` : "";
-  const top = data ? Math.max(1, ...data.months.map((m) => Number(m.receivedVnd)), ...data.months.map((m) => Number(m.feesVnd))) : 1;
+  const top = data ? Math.max(1, ...data.months.map((m) => Number(m.collectedVnd)), ...data.months.map((m) => Number(m.feesVnd))) : 1;
+  // The current month is not over: its fees are only the sessions taught so far.
+  const ongoing = month === today().slice(0, 7);
+  const split = data?.receivedSplit;
+  const parts = split
+    ? [
+        { vnd: split.earlierVnd, label: "trả tháng trước" },
+        { vnd: split.thisMonthVnd, label: `cho tháng ${formatMonth(month)}` },
+        { vnd: split.laterVnd, label: "tiền dư, trả trước" },
+      ].filter((p) => Number(p.vnd) > 0)
+    : [];
 
   return (
     <section className="stats-screen" aria-labelledby="stats-title">
@@ -86,12 +96,21 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
             <li>
               <span>Học phí tháng {formatMonth(month)}</span>
               <strong>{money(data.thisMonth.feesVnd)}</strong>
-              <Delta now={data.thisMonth.feesVnd} before={data.previousMonth.feesVnd} label={previous} />
+              {ongoing ? (
+                <span className="money-note">Tính tới hôm nay: các buổi đã dạy</span>
+              ) : (
+                <Delta now={data.thisMonth.feesVnd} before={data.previousMonth.feesVnd} label={previous} />
+              )}
             </li>
             <li>
               <span>Đã nhận trong tháng {formatMonth(month)}</span>
               <strong className="is-in">{money(data.thisMonth.receivedVnd)}</strong>
-              <Delta now={data.thisMonth.receivedVnd} before={data.previousMonth.receivedVnd} label={previous} />
+              {/* Early in a month most money received is last month's fees, so say what it paid. */}
+              {parts.length > 0 && (
+                <span className="money-note">
+                  {parts.map((p) => `${p.label[0].toUpperCase()}${p.label.slice(1)} ${shortMoney(p.vnd, money)}`).join(" · ")}
+                </span>
+              )}
             </li>
             <li>
               <span>Còn nợ đến hôm nay</span>
@@ -104,15 +123,15 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
             <section className="stats-card" aria-labelledby="stats-months">
               <h2 id="stats-months">Thu 6 tháng gần đây</h2>
               <p className="stats-legend" aria-hidden="true">
-                <span className="key fees" /> Học phí <span className="key received" /> Đã nhận
+                <span className="key fees" /> Học phí <span className="key received" /> Đã thu cho tháng đó
               </p>
               <table className="stats-bars">
-                <caption className="sr-only">Học phí và tiền đã nhận theo tháng</caption>
+                <caption className="sr-only">Học phí và tiền đã thu cho học phí của từng tháng</caption>
                 <thead className="sr-only">
                   <tr>
                     <th scope="col">Tháng</th>
                     <th scope="col">Học phí</th>
-                    <th scope="col">Đã nhận</th>
+                    <th scope="col">Đã thu cho tháng đó</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -124,8 +143,12 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
                         <span className="bar-value">{money(m.feesVnd)}</span>
                       </td>
                       <td>
-                        <span className="bar received" style={{ width: `${(Number(m.receivedVnd) / top) * 70}%` }} />
-                        <span className="bar-value">{money(m.receivedVnd)}</span>
+                        <span className="bar received" style={{ width: `${(Number(m.collectedVnd) / top) * 70}%` }} />
+                        <span className="bar-value">
+                          {money(m.collectedVnd)}
+                          {collectedShare(m) !== null && ` · ${collectedShare(m)}%`}
+                        </span>
+                        {Number(m.receivedVnd) > 0 && <span className="bar-note">Tiền nhận trong tháng: {money(m.receivedVnd)}</span>}
                       </td>
                     </tr>
                   ))}

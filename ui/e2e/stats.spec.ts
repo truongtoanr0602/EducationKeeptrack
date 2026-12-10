@@ -37,7 +37,7 @@ test("Thống kê shows the month across classes, one class on its own, and fits
   }
   await expect(page).toHaveURL(/#\/stats$/);
   await expect(page.getByRole("heading", { name: "Thu 6 tháng gần đây" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Học phí và tiền đã nhận theo tháng" }).locator("tbody tr")).toHaveCount(6);
+  await expect(page.getByRole("table", { name: "Học phí và tiền đã thu cho học phí của từng tháng" }).locator("tbody tr")).toHaveCount(6);
   const absent = page.getByRole("region", { name: "Chuyên cần" });
   await expect(absent.getByRole("listitem").filter({ hasText: student.name })).toContainText("Vắng 3/3 buổi");
 
