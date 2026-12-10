@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   CalendarCheck,
   CalendarDays,
@@ -18,6 +19,7 @@ const icons: Record<string, LucideIcon> = {
   classes: GraduationCap,
   billing: Wallet,
   reports: FileText,
+  stats: BarChart3,
   account: Settings,
   students: Users,
   sessions: CalendarCheck,

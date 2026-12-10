@@ -1,3 +1,4 @@
+import { href } from "./router";
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { reminderText, remindersPath, type ReminderSummary } from "./zalo-reminder";
@@ -14,7 +15,6 @@ import type { PaymentsReport } from "./payments-api";
 import { Popup } from "./ui/popup";
 import { toast } from "sonner";
 import { Reserve } from "./Reserve";
-import { CashflowStatistics } from "./CashflowStatistics";
 import {
   money,
   feeBasis,
@@ -527,20 +527,12 @@ export function Tuition({
             onChanged={() => void load(appliedMonth)}
           />
         )}
+        {/* The class's money over time moved to Thống kê (round 4, Q20); this screen keeps the rate, the amounts
+            and the payment details. */}
         {!activeStudent && (
-        <CashflowStatistics
-          key={`statistics:${classroom.id}`}
-          classId={classroom.id}
-          month={appliedMonth}
-          refreshToken={`${refreshToken}:${report?.version ?? 0}`}
-          onDenied={denied}
-          onSelectStudent={({ id, name }) => {
-            const found = report?.students.find((s) =>
-              id ? s.studentId === id : s.name === name,
-            );
-            if (found) setSelectedId(found.studentId);
-          }}
-        />
+          <p className="tuition-stats-link">
+            <a href={href({ name: "stats", classId: classroom.id })}>Xem thống kê lớp →</a>
+          </p>
         )}
       </div>
       {!access.canRead && !sessionExpired && (

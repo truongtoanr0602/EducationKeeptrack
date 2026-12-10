@@ -83,9 +83,12 @@ test("cashflow and period totals reconcile with details after correction and rel
   }
   const receipt = await receive("500000", "2026-11-05");
   await receive("100000", "2026-11-06");
+  // The class's money over time is on Thống kê of the class (round 4, Q20), reached from its fee screen.
   await page.goto(`/?tuitionMonth=2026-10#/classes/${classId}/tuition`, {
     waitUntil: "domcontentloaded",
   });
+  await page.getByRole("link", { name: "Xem thống kê lớp →" }).click();
+  expect(new URL(page.url()).hash).toBe(`#/stats/classes/${classId}`);
   const stats = page.getByRole("region", {
     name: "Thống kê thu tiền và công nợ",
     exact: true,
@@ -132,9 +135,10 @@ test("cashflow and period totals reconcile with details after correction and rel
   await stats
     .getByRole("button", { name: "Mở lịch sử khoản nhận tiền", exact: true })
     .click();
-  expect(new URL(page.url()).hash).toBe(`#/billing/classes/${classId}`);
-  // Picking the receipt's student opens their fee page; the statistics live on the class list.
-  await page.getByRole("button", { name: "Tất cả học sinh" }).click();
+  // From Thống kê the receipt opens its student's fee page.
+  await expect(page).toHaveURL(new RegExp(`tuitionStudent=${student.id}.*#/billing/classes/${classId}$`));
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(new RegExp(`#/stats/classes/${classId}$`));
   await stats
     .getByRole("button", { name: "Công nợ theo kỳ học", exact: true })
     .click();

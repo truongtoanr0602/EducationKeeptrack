@@ -296,7 +296,7 @@ export function CashflowStatistics({
           <button
             type="button"
             onClick={() =>
-              jump(receipt.receipt.id, { name: receipt.studentName })
+              jump(receipt.receipt.id, { id: receipt.receipt.studentId, name: receipt.studentName })
             }
           >
             Mở lịch sử khoản nhận tiền

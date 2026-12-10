@@ -89,7 +89,7 @@ test("a rate the server rejects shows its message under the amount, not under th
     (c) => (window.location.hash = `#/classes/${c}/tuition`),
     id,
   );
-  await page.getByRole("button", { name: "Thêm đơn giá", exact: true }).click();
+  await page.getByRole("button", { name: /^(Đặt|Đổi) đơn giá$/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Đơn giá áp dụng từ ngày").fill("2026-10-01");
   await dialog.getByLabel("Đơn giá mỗi buổi (đồng)").fill("150000");
