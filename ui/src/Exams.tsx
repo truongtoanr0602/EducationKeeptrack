@@ -8,6 +8,7 @@ import {
   type Blueprint, type Exam, type ExamPreview, type ExamSummary, type Question,
 } from "./bank-api";
 import { EssayGrading } from "./EssayGrading";
+import { ItemAnalysisCard, SeatWorkPopup } from "./ExamAnalysis";
 import { QuestionPreview } from "./QuestionBank";
 import { errorText, learningPath, viDate, type Curriculum } from "./personalization-api";
 import "./bank.css";
@@ -239,6 +240,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [trying, setTrying] = useState(false);
+  const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
   const path = `${learningPath(classroom.id)}/exams/${examId}`;
   const load = useCallback(async () => {
     try {
@@ -344,7 +346,9 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
           <EssayGrading path={path} onGraded={() => void load()} />
         </section>
       )}
-      {exam.status !== "draft" && <SeatsBoard exam={exam} canWrite={canWrite} busy={busy} onReset={(studentId) => void act(`seats/${studentId}/reset`, {})} />}
+      {exam.status !== "draft" && <SeatsBoard exam={exam} canWrite={canWrite} busy={busy} onReset={(studentId) => void act(`seats/${studentId}/reset`, {})} onView={setViewing} />}
+      {(exam.status === "closed" || exam.status === "confirmed") && <ItemAnalysisCard path={path} refreshKey={exam.version} />}
+      <SeatWorkPopup path={path} student={viewing} onClose={() => setViewing(null)} />
       <section className="card no-print" aria-label="Câu hỏi của đề">
         <h2>Câu hỏi</h2>
         <ol className="question-list">
@@ -366,7 +370,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   );
 }
 
-function SeatsBoard({ exam, canWrite, busy, onReset }: { exam: Exam; canWrite: boolean; busy: boolean; onReset: (studentId: string) => void }) {
+function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; canWrite: boolean; busy: boolean; onReset: (studentId: string) => void; onView: (student: { id: string; name: string }) => void }) {
   const finished = exam.status === "closed" || exam.status === "confirmed";
   return (
     <section className="card seats-board" aria-label="Học sinh và kết quả">
@@ -392,7 +396,11 @@ function SeatsBoard({ exam, canWrite, busy, onReset }: { exam: Exam; canWrite: b
           <tbody>
             {exam.seats.map((seat) => (
               <tr key={seat.studentId}>
-                <th scope="row">{seat.studentName}</th>
+                <th scope="row">
+                  {seat.attemptStatus === "submitted" || seat.attemptStatus === "auto_submitted" ? (
+                    <button className="link-button" title="Xem bài làm" onClick={() => onView({ id: seat.studentId, name: seat.studentName })}>{seat.studentName}</button>
+                  ) : seat.studentName}
+                </th>
                 {!finished && <td className="seat-code">{seat.code}</td>}
                 <td>{seat.locked ? "Khoá mã" : attemptStates[seat.attemptStatus]}{seat.attemptStatus === "in_progress" && ` · ${seat.answered}/${seat.total}`}</td>
                 <td>{seat.attemptStatus === "submitted" || seat.attemptStatus === "auto_submitted" ? `${seat.correct}/${seat.total}` : "—"}</td>

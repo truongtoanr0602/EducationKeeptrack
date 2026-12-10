@@ -201,6 +201,39 @@ public sealed class QuestionBankRuleTests
     private static readonly DateTimeOffset Due = DateTimeOffset.UnixEpoch.AddMinutes(30);
 
     [Fact]
+    public void Item_analysis_counts_submitted_attempts_and_names_the_common_wrong_answers()
+    {
+        var essay = new QuestionInput("C", QuestionType.Essay, QuestionLevel.Apply, E3, [], null, "Giải thích vì sao", null, [], [], false, 0, 2m);
+        var questions = new[] { Make(Blanks("A", "8 + 5 = [ ]", ["12", "13"], [["13"]])), Make(Choice("B", QuestionLevel.Recall, E2)), Make(essay) };
+        var exam = new Exam("owner", Guid.NewGuid(), "Đề 1", [2, 0, 1, 0], new(1, 2, []), 30, questions.Select(x => x.Snapshot()), DateTimeOffset.UnixEpoch);
+        var names = new[] { "An", "Bình", "Chi", "Dũng", "Em" };
+        exam.Open(Guid.NewGuid(), names.Select(n => (Guid.NewGuid(), n)), 1, DateTimeOffset.UnixEpoch);
+        var at = DateTimeOffset.UnixEpoch.AddMinutes(5);
+        foreach (var seat in exam.Seats) seat.Join(exam, seat.Code, DateTimeOffset.UnixEpoch);
+        var seats = exam.Seats.OrderBy(s => s.StudentName).ToList();
+        // An: all right; Bình and Chi: 12 and A; Dũng: 14 and C, essay blank; Em still working (not counted).
+        Assert.Equal(200, seats[0].SubmitByStudent(exam, [(1, ["13"]), (2, ["B"]), (3, ["Vì…"])], at).Status);
+        Assert.Equal(200, seats[1].SubmitByStudent(exam, [(1, ["12"]), (2, ["A"]), (3, ["Không biết"])], at).Status);
+        Assert.Equal(200, seats[2].SubmitByStudent(exam, [(1, ["12"]), (2, ["A"])], at).Status);
+        Assert.Equal(200, seats[3].SubmitByStudent(exam, [(1, ["14"]), (2, ["C"])], at).Status);
+        Assert.Equal(200, seats[4].SaveAnswer(exam, 1, ["12"], at).Status);
+        Assert.Equal(200, seats[0].Grade(exam, 3, 2m, null, at).Status);
+
+        var items = ItemAnalyses.Of(exam);
+        Assert.Equal([1, 2, 3], items.Select(x => x.Order));
+        var fill = items[0];
+        Assert.Equal((4, 1, 3, 0, 0), (fill.Submitted, fill.Right, fill.Wrong, fill.Blank, fill.Pending));
+        Assert.Equal([(["12"], 2), (["14"], 1)], fill.CommonWrong.Select(x => (x.Values, x.Count)));
+        var choice = items[1];
+        Assert.Equal((1, 3), (choice.Right, choice.Wrong));
+        Assert.Equal("A", choice.CommonWrongOption);
+        Assert.Equal([("A", 2, false), ("B", 1, true), ("C", 1, false)], choice.Options.Select(o => (o.Key, o.Count, o.Correct)));
+        var open = items[2];
+        Assert.Equal((1, 0, 2, 1), (open.Right, open.Wrong, open.Blank, open.Pending));
+        Assert.Empty(open.Options);
+    }
+
+    [Fact]
     public void Submitting_again_changes_nothing_and_keeps_the_first_submit_time()
     {
         var (exam, seat) = Running();

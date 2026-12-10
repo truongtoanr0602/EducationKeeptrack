@@ -106,6 +106,9 @@ Mã bốn số riêng của từng học sinh trong một đề kiểm tra, dùn
 **Lượt làm bài**:
 Lần làm bài online duy nhất của một học sinh trong một đề kiểm tra: tự lưu sau mỗi câu (câu chưa lưu được giữ trong máy và tự gửi lại), tự nộp khi hết giờ hoặc khi giáo viên đóng đề; giáo viên có thể cho em làm lại, và mỗi lần làm lại là một lượt mới có số lượt riêng.
 
+**Phân tích câu**:
+Với mỗi câu của một đề kiểm tra đã đóng: số bài làm đúng (đủ điểm), sai, bỏ trống và chờ chấm, chỉ tính các bài đã nộp. Câu chọn đáp án cho biết mỗi phương án được chọn bao nhiêu lần và phương án sai hay chọn nhất; câu điền cho biết ba câu trả lời sai hay gặp nhất. Giáo viên lọc theo kỹ năng chính và mở xem bài làm của từng em.
+
 **Xem thử**:
 Giáo viên làm thử một đề kiểm tra bằng đúng giao diện của học sinh, theo thứ tự gốc của đề, ở bất kỳ trạng thái nào của đề. "Nộp thử" chấm như một lượt làm bài thật và hiện đáp án, nhưng không tạo chỗ ngồi, lượt làm bài hay kết quả nào, và không ghi gì.
 

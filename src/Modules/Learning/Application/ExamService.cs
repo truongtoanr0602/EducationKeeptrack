@@ -102,6 +102,17 @@ public sealed class ExamService(IQuestionBankRepository repository, IClassroomLe
         return new(new(found, seat));
     }
 
+    /// <summary>What one student answered (#89), once submitted. The teacher reads it; the student routes never reach it.</summary>
+    public async Task<LearningResult<ExamTrial>> SeatAnswersAsync(string owner, Guid classId, Guid id, Guid studentId, CancellationToken ct)
+    {
+        var detail = await DetailAsync(owner, classId, id, ct);
+        if (detail.Value is not { } found) return new(null, detail.Status);
+        var seat = found.Exam.Seats.SingleOrDefault(x => x.StudentId == studentId);
+        if (seat is null) return new(null, 404);
+        if (!AttemptStatus.IsDone(seat.AttemptStatus)) return new(null, 400, new() { ["studentId"] = ["Học sinh chưa nộp bài."] });
+        return new(new(found, seat));
+    }
+
     /// <summary>Replaces one question of a draft by another of the same level and scope that is not in the exam yet.</summary>
     public async Task<LearningResult<ExamDetail>> SwapAsync(string owner, Guid classId, Guid id, ExamSwapInput input, CancellationToken ct)
     {

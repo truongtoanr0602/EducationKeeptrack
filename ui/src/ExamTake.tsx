@@ -1099,3 +1099,22 @@ export function ExamTry({ path, onClose }: { path: string; onClose: () => void }
     </section>
   );
 }
+
+type SeatAnswers = { studentId: string; studentName: string; attemptStatus: string; submittedAt: string | null; result: NonNullable<Attempt["result"]> };
+
+/** One student's submitted work for the teacher (#89): the student's result view, in the order the student met the questions. */
+export function SeatWork({ path }: { path: string }) {
+  const [work, setWork] = useState<SeatAnswers | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    setWork(null);
+    api<SeatAnswers>(path).then(setWork, (e) => setError(message(e, "Không tải được bài làm.")));
+  }, [path]);
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!work) return <p role="status">Đang tải…</p>;
+  return (
+    <div className="take seat-work">
+      <ResultList result={work.result} />
+    </div>
+  );
+}
