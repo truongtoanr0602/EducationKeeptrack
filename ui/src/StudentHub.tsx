@@ -46,7 +46,8 @@ export function StudentHub({ studentId, classId }: { studentId: string; classId:
   const review = skills.filter((s) => s.state === "not_mastered");
   return (
     <section className="student-hub panel" aria-label="Tình hình của em trong lớp">
-      <div className="filter-chips hub-tabs" role="tablist" aria-label="Mục của học sinh">
+      {/* Tabs look like the class tabs (round 4): text, the open one filled; not like buttons. */}
+      <div className="hub-tabs" role="tablist" aria-label="Mục của học sinh">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -55,8 +56,7 @@ export function StudentHub({ studentId, classId }: { studentId: string; classId:
             id={`hub-${id}`}
             aria-selected={tab === id}
             aria-controls="hub-panel"
-            className="filter-chip"
-            aria-pressed={tab === id}
+            className="hub-tab"
             onClick={() => setTab(id)}
           >
             {label}

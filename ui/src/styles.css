@@ -1761,3 +1761,11 @@
 .today-stats-tile small { color: var(--color-muted-foreground); }
 .tuition-stats-link a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .stats-bars th { background: none; border: 0; }
+/* Student page (round 4): the hub's tabs read as tabs, and its figures are not a card inside the card. */
+.hub-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--color-border); padding-bottom: 6px; }
+.hub-tabs .hub-tab { flex-shrink: 0; white-space: nowrap; background: transparent; border: 0; color: var(--color-muted-foreground); font-weight: 600; border-radius: 10px; }
+.hub-tabs .hub-tab:hover { background: var(--color-muted); color: var(--color-primary); }
+.hub-tabs .hub-tab[aria-selected="true"] { background: var(--color-primary); color: #fff; }
+.hub-figures { border: 0; border-radius: 0; }
+.hub-figures div { padding: 8px 0; }
+.stats-row .stats-name a { min-height: 44px; }
