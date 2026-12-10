@@ -141,8 +141,8 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   const onEarly = () => (early = true);
   page.on("popup", onEarly);
   const zaloDownload = page.waitForEvent("download");
-  await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
-  await card.getByRole("button", { name: "Gửi qua Zalo" }).click();
+  // Gửi Zalo sits on the row, next to Thu tiền (round 4).
+  await card.getByRole("button", { name: `Gửi Zalo cho phụ huynh ${studentName}` }).click();
   expect((await zaloDownload).suggestedFilename()).toBe(
     `bao-cao-2026-10-${studentName.replace(/\s+/g, "-")}.png`,
   );
@@ -155,10 +155,10 @@ test("Hóa đơn downloads or sends via Zalo the up-to-date monthly report PDF o
   await open.click();
   await expect.poll(async () => (await zaloTab).url()).toBe("https://zalo.me/0901234567");
 
-  // The preview lives on the monthly report screen, reached from the row.
+  // The report lives on the monthly report screen, reached from the row's menu.
   await card.locator(`summary[aria-label="Thêm cho ${studentName}"]`).click();
   await expect(
-    card.getByRole("link", { name: "Xem trước PDF" }),
+    card.getByRole("link", { name: "Xem báo cáo tháng" }),
   ).toHaveAttribute(
     "href",
     new RegExp(`reportStudent=${student.id}&reportMonth=2026-10`),

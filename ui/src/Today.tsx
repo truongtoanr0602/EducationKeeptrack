@@ -1,4 +1,6 @@
-import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { Menu } from "./ui/menu";
+import { CancelSession } from "./CancelSession";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SetupCard } from "./SetupCard";
@@ -96,6 +98,25 @@ function SessionCard({
   }, []);
   const [version, setVersion] = useState(session.version);
   const [status, setStatus] = useState(session.status);
+  const [cancelling, setCancelling] = useState(false);
+  // A mistaken cancel can be put back while the day has not passed (the server also refuses once a make-up exists).
+  const restorable = status === "cancelled" && session.date >= todayDate();
+  async function restore() {
+    setBusy(true);
+    setError("");
+    try {
+      const back = await api<ClassSession>(base, "PUT", { status: "planned", version });
+      setVersion(back.version);
+      setStatus("planned");
+      notify.success(`Đã khôi phục buổi ${item.className}`);
+      onChanged();
+    } catch (e) {
+      setError(message(e));
+      onDenied(e);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     setVersion(session.version);
     setStatus(session.status);
@@ -242,20 +263,61 @@ function SessionCard({
   const marked = item.present + item.absent;
   return (
     <li className={`today-card status-${status}`}>
+      {canWrite && (status !== "cancelled" || restorable) && (
+        <Menu
+          label={`Thêm cho buổi ${item.className}`}
+          className="today-more"
+          trigger={<MoreHorizontal size={20} aria-hidden="true" />}
+        >
+          {status !== "cancelled" ? (
+            <button type="button" aria-haspopup="dialog" onClick={() => setCancelling(true)}>
+              Cho nghỉ buổi này
+            </button>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => void restore()}>
+              Khôi phục buổi học
+            </button>
+          )}
+        </Menu>
+      )}
+      {cancelling && (
+        <CancelSession
+          target={{
+            classId: item.classId,
+            className: item.className,
+            date: session.date,
+            startTime: session.startTime,
+            endTime: session.endTime,
+            session: { ...session, version, status },
+            marked,
+          }}
+          onClose={() => setCancelling(false)}
+          onCancelled={(s) => {
+            setVersion(s.version);
+            setStatus("cancelled");
+            setOpen(false);
+            onChanged();
+          }}
+        />
+      )}
       <button
         className="today-head"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="today-time">
-          {hhmm(session.startTime)}–{hhmm(session.endTime)}
-        </span>
         <span className="today-title">
           <strong>{item.className}</strong>
           <span>
+            <span className="today-time">
+              {hhmm(session.startTime)}–{hhmm(session.endTime)}
+            </span>
+            {" · "}
             {item.subject}
             {session.kind === "makeup" ? " · Học bù" : ""}
           </span>
+          {status === "cancelled" && session.reason && (
+            <span className="today-reason">Nghỉ: {session.reason}</span>
+          )}
         </span>
         <span className="today-meta">
           <span className="chip">{sessionStatusNames[status]}</span>
@@ -273,7 +335,9 @@ function SessionCard({
       {open && (
         <div className="today-body">
           {status === "cancelled" && (
-            <p className="notice">Buổi đã hủy: chỉ xem điểm danh cũ.</p>
+            <p className="notice">
+              Buổi đã nghỉ{session.reason ? ` (${session.reason})` : ""}: chỉ xem điểm danh cũ.
+            </p>
           )}
           {error && (
             <p role="alert" className="error">
@@ -428,7 +492,6 @@ export function Today({ me }: { me: Me }) {
           </button>
         )}
       </div>
-      <SetupCard me={me} />
       <div className="today-layout">
         <aside className="today-main" aria-label="Buổi học của ngày đang chọn">
           {error && (
@@ -471,6 +534,8 @@ export function Today({ me }: { me: Me }) {
             attention={attention}
             onJump={(d) => setDate(d === now ? undefined : d)}
           />
+          {/* Below the day's classes and the to-do list: taking attendance comes first (round 4, Q17). */}
+          <SetupCard me={me} />
           <Suspense fallback={null}>
             <TodayCalendar
               selected={current ?? date ?? now}

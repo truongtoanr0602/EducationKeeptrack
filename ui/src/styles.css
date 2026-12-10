@@ -979,13 +979,14 @@
     min-width: 44px;
     min-height: 44px;
     padding: 0 10px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-strong);
     border-radius: 12px;
-    background: var(--color-card);
+    background: var(--color-muted);
     color: var(--color-primary);
     font-weight: 600;
     cursor: pointer;
   }
+  .menu > summary:hover { background: #dfe6f1; }
   .menu > summary::-webkit-details-marker {
     display: none;
   }
@@ -1617,3 +1618,91 @@
   .fit-note { margin: -4px 0 8px; font-size: 13px; color: var(--color-muted-foreground, #4a5870); }
   .fit-note.over { color: #9a3412; font-weight: 600; }
 }
+
+/* Round 4: Học phí header in one place, a segmented Còn nợ / Tất cả, rows with Thu tiền + Gửi Zalo, a table on wide screens. */
+@layer components {
+  .billing-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+  .class-fee-strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+    margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-card);
+    background: var(--color-card);
+  }
+  .class-fee-strip span { color: var(--color-muted-foreground); }
+  .class-fee-strip strong { color: var(--color-foreground); }
+  /* A segmented toggle, so it does not look like the class chips above it. */
+  .segmented {
+    display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 12px;
+    border-radius: 12px; background: #e3e8f2; border: 1px solid var(--color-border);
+  }
+  .segmented > button {
+    min-height: 40px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--color-muted-foreground);
+  }
+  .segmented > button:hover:not(:disabled) { background: rgb(255 255 255 / 0.6); border: 0; }
+  .segmented > button[aria-pressed="true"] {
+    background: var(--color-card); color: var(--color-primary); box-shadow: 0 1px 3px rgb(15 23 42 / 0.15);
+  }
+  .billing-card .billing-who strong { text-decoration: none; }
+  .billing-card .billing-who:hover strong { text-decoration: underline; }
+  .billing-card .billing-who span { display: block; font-size: 0.875rem; color: var(--color-muted-foreground); }
+  .billing-split, .billing-head { display: none; }
+  /* Phone: name and total, then Thu tiền (wide), Gửi Zalo and ⋯ on one line. */
+  .billing-card .billing-row { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+  .billing-card .billing-who { grid-column: 2 / span 2; grid-row: 1; }
+  .billing-card .billing-debt { grid-column: 4 / span 2; grid-row: 1; align-self: start; font-weight: 700; }
+  .billing-card .billing-pay { grid-column: 2 / span 2; grid-row: 2; }
+  .billing-card .billing-zalo { grid-column: 4; grid-row: 2; white-space: nowrap; }
+  .billing-card .billing-more { grid-column: 5; grid-row: 2; }
+  .billing-card .billing-pick { grid-row: 1 / span 2; }
+  @media (min-width: 1024px) {
+    /* One table: Học sinh | Nợ tháng này | Nợ cũ | Tổng còn nợ | actions. */
+    .billing-head, .billing-card .billing-row {
+      display: grid; grid-template-columns: minmax(10rem, 1fr) 7.5rem 7.5rem 8rem 16.5rem; column-gap: 12px; align-items: center;
+    }
+    .billing-head {
+      padding: 6px 16px; font-size: 0.8rem; font-weight: 600; color: var(--color-muted-foreground);
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .billing-head span:nth-child(n + 2):nth-child(-n + 4) { text-align: right; }
+    .billing-list { gap: 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; background: var(--color-card); }
+    .billing-list > .billing-card { border: 0; border-radius: 0; box-shadow: none; margin: 0; padding: 6px 16px; }
+    .billing-list > .billing-card + .billing-card { border-top: 1px solid var(--color-border); }
+    .billing-list > .billing-card:hover { background: #f8fafd; }
+    .billing-card .billing-row > * { grid-row: 1; }
+    .billing-card .billing-pick { position: absolute; margin-left: -28px; }
+    .billing-card .billing-who { grid-column: 1; }
+    .billing-split { display: contents; }
+    .billing-split > span:first-child { grid-column: 2; text-align: right; }
+    .billing-split > span:last-child { grid-column: 3; text-align: right; color: var(--color-muted-foreground); }
+    .billing-card .billing-debt { grid-column: 4; text-align: right; align-self: center; justify-self: end; }
+    .billing-card .billing-actions { grid-column: 5; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+    .billing-card .billing-row { position: relative; }
+  }
+}
+@layer components {
+  .back-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+}
+/* Round 4, Q16: on a phone or tablet the top bar already names the screen, so a compact page heading keeps its title
+   for screen readers only; a heading with nothing else in it takes no room at all. */
+@media (max-width: 1023px) {
+  .page-heading.compact h1 {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .page-heading.compact:not(:has(button, a:not(.back-link), select)) { margin: 0; padding: 0; min-height: 0; border: 0; }
+  .page-heading.compact .back-link { min-height: 40px; }
+}
+/* Round 4, Q17: a session card reads class name, then time and subject, then status; the button spans the card. */
+.today-card .today-head { grid-template-columns: minmax(0, 1fr); }
+.today-card .today-title strong { font-size: 1.1rem; color: var(--color-primary); }
+.today-card .today-title > span { color: var(--color-muted-foreground); }
+.today-card .today-time { grid-row: auto; font-weight: 700; color: var(--color-foreground); }
+.sessions-more > summary { white-space: nowrap; }
+.sessions-bar { flex-wrap: wrap; } .sessions-bar .month-stepper { min-width: 0; }
+/* Round 4, Q8: the session card's "⋯" (Cho nghỉ / Khôi phục) sits in its top-right corner, outside the card's big button. */
+.today-card { position: relative; }
+.today-card > .today-more { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.today-card > .today-more ~ .today-head { padding-right: 64px; }
+.cancel-session fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.cancel-session legend { font-weight: 600; margin-bottom: 6px; }
+.cancel-message { margin: 8px 0 12px; padding: 10px 12px; border-left: 3px solid var(--color-primary); background: var(--color-muted); border-radius: 8px; }
+.cal-unplanned li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.today-card .today-title > .today-reason { color: #9a3412; font-weight: 600; }
