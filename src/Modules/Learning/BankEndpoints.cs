@@ -119,6 +119,11 @@ public static class BankEndpoints
                     result = ExamTakeEndpoints.Result(exam, seat, seat.PresentedItems(exam), Urls(t.Detail.Images, tokens, clock))
                 };
             }));
+        // Gia hạn (#87): one student, or every running attempt.
+        group.MapPost("/exams/{id:guid}/seats/{studentId:guid}/extend", async (Guid classId, Guid id, Guid studentId, ExamExtendInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
+            Respond(await service.ExtendAsync(LearningAccess.Owner(http), classId, id, studentId, input, http.RequestAborted), x => ExtendedView(x, tokens, clock)));
+        group.MapPost("/exams/{id:guid}/extend", async (Guid classId, Guid id, ExamExtendInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
+            Respond(await service.ExtendAsync(LearningAccess.Owner(http), classId, id, null, input, http.RequestAborted), x => ExtendedView(x, tokens, clock)));
         group.MapPost("/exams/{id:guid}/seats/{studentId:guid}/reset", async (Guid classId, Guid id, Guid studentId, ExamVersionInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
             Respond(await service.ResetSeatAsync(LearningAccess.Owner(http), classId, id, studentId, input, http.RequestAborted), d => ExamView(d, tokens, clock)));
 
@@ -229,6 +234,9 @@ public static class BankEndpoints
         };
     }
 
+    private static object ExtendedView(ExamExtended x, BankTokens tokens, TimeProvider clock) =>
+        new { exam = ExamView(x.Detail, tokens, clock), x.Extended, x.Skipped };
+
     private static object TrialView(ExamTrial trial, BankTokens tokens, TimeProvider clock)
     {
         var exam = trial.Detail.Exam;
@@ -315,7 +323,7 @@ public static class BankEndpoints
             {
                 seat.StudentId, seat.StudentName, seat.Code, seat.AttemptStatus, answered = seat.AnsweredCount, correct = seat.CorrectCount,
                 score = seat.Score, maxScore = seat.MaxScore(exam), seat.PendingEssays,
-                total = exam.ItemsFor(seat).Count, seat.StartedAt, seat.SubmittedAt, seat.Deadline, seat.Locked, seat.FailedTries,
+                total = exam.ItemsFor(seat).Count, seat.StartedAt, seat.SubmittedAt, seat.Deadline, seat.Locked, seat.FailedTries, seat.ExtraMinutes,
                 // Trạng thái phòng thi (#88): computed on the server's clock; the board reloads every 10 seconds.
                 connection = ExamConnection.Of(seat, now)?.State, minutesAway = ExamConnection.Of(seat, now)?.MinutesAway, seat.LastSeenAt,
                 secondsLeft = seat.AttemptStatus == AttemptStatus.InProgress && seat.Deadline is { } due ? (int?)Math.Max(0, (int)Math.Ceiling((due - now).TotalSeconds)) : null,

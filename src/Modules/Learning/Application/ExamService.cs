@@ -9,6 +9,9 @@ public record ExamSwapInput(int Order, int Version);
 public record ExamShowInput(bool Show, int Version);
 public record GradeInput(decimal? Points, string? Comment);
 public sealed record GradedSeat(ExamSeat Seat, decimal MaxScore);
+public record ExamExtendInput(int Minutes, int Version);
+/// <summary>The exam after Gia hạn (#87), with how many attempts got the minutes and how many were skipped.</summary>
+public sealed record ExamExtended(ExamDetail Detail, int Extended, int Skipped);
 /// <summary>The teacher's trial of an exam (#86): the exam as read, and a seat that lives only in memory.</summary>
 public sealed record ExamTrial(ExamDetail Detail, ExamSeat Seat);
 
@@ -194,6 +197,24 @@ public sealed class ExamService(IQuestionBankRepository repository, IClassroomLe
         if (!await repository.SaveAsync(ct)) return new(null, 409);
         var seat = exam.Seats.Single(x => x.StudentId == studentId);
         return new(new GradedSeat(seat, seat.MaxScore(exam)));
+    }
+
+    /// <summary>Gia hạn (#87) for one student, or for every running attempt when <paramref name="studentId"/> is null.</summary>
+    public async Task<LearningResult<ExamExtended>> ExtendAsync(string owner, Guid classId, Guid id, Guid? studentId, ExamExtendInput input, CancellationToken ct)
+    {
+        var exam = await repository.FindExamAsync(owner, classId, id, true, ct);
+        if (exam is null) return new(null, 404);
+        var (outcome, extended, skipped) = exam.Extend(studentId, input.Minutes, input.Version, owner, clock.GetUtcNow());
+        repository.Add(exam.TakeAdded());
+        // A refused extension may still have submitted an attempt past its time: keep that, then report the refusal.
+        if (outcome.Status != 200)
+        {
+            if (outcome.Status == 400 && !await repository.SaveAsync(ct)) return new(null, 409);
+            return new(null, outcome.Status, outcome.Errors);
+        }
+        if (!await repository.SaveAsync(ct)) return new(null, 409);
+        var detail = await DetailAsync(owner, classId, id, ct);
+        return detail.Value is { } d ? new(new(d, extended, skipped)) : new(null, detail.Status);
     }
 
     public async Task<LearningResult<ExamDetail>> ResetSeatAsync(string owner, Guid classId, Guid id, Guid studentId, ExamVersionInput input, CancellationToken ct)

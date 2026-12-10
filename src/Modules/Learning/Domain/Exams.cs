@@ -20,6 +20,8 @@ public record BlueprintInput(string? Name, int[]? Counts, int? LessonFrom, int? 
 public static class ExamRules
 {
     public const int MaxQuestions = 40, MaxPerLevel = 20, MaxDuration = 180, MaxFailedCodes = 5;
+    /// <summary>Gia hạn (#87): minutes per extension, and in all for one attempt.</summary>
+    public const int MinExtension = 1, MaxExtension = 30, MaxExtensionTotal = 60;
 
     public static Dictionary<string, string[]> ValidateStructure(int[]? counts, int? lessonFrom, int? lessonTo, Guid[]? skillIds)
     {
@@ -185,6 +187,42 @@ public sealed class Exam
         return CurriculumOutcome.Ok;
     }
 
+    /// <summary>
+    /// Gia hạn (#87): more minutes for one running attempt, or for every running attempt when <paramref name="studentId"/>
+    /// is null. One student refused is an error; for the class, the ineligible are skipped and counted.
+    /// </summary>
+    public (CurriculumOutcome Outcome, int Extended, int Skipped) Extend(Guid? studentId, int minutes, int version, string by, DateTimeOffset now)
+    {
+        if (version != Version) return (CurriculumOutcome.Conflict, 0, 0);
+        if (Status != ExamStatus.Open || DurationMinutes is null) return (CurriculumOutcome.Invalid("exam", "Chỉ thêm giờ khi đề đang mở và có thời lượng."), 0, 0);
+        if (minutes is < ExamRules.MinExtension or > ExamRules.MaxExtension)
+            return (CurriculumOutcome.Invalid("minutes", $"Mỗi lần thêm từ {ExamRules.MinExtension} đến {ExamRules.MaxExtension} phút."), 0, 0);
+        if (studentId is { } id)
+        {
+            var seat = Seats.SingleOrDefault(x => x.StudentId == id);
+            if (seat is null) return (CurriculumOutcome.NotFound, 0, 0);
+            var outcome = seat.Extend(this, minutes, by, now);
+            if (outcome.Status != 200)
+            {
+                // A refusal can still end an attempt past its time; that is kept, so the board is right.
+                if (seat.AttemptStatus != AttemptStatus.InProgress) Version++;
+                return (outcome, 0, 1);
+            }
+            Version++;
+            return (CurriculumOutcome.Ok, 1, 0);
+        }
+        int extended = 0, skipped = 0;
+        foreach (var seat in Seats)
+        {
+            // Not started, submitted, past the deadline or at the cap: skipped.
+            if (seat.AttemptStatus == AttemptStatus.InProgress && seat.Extend(this, minutes, by, now).Status == 200) extended++; else skipped++;
+        }
+        Version++;
+        return (CurriculumOutcome.Ok, extended, skipped);
+    }
+
+    internal void Added(object entity) => added.Add(entity);
+
     /// <summary>Items a seat answers: the common items plus, for personalised kinds later, the seat's own.</summary>
     public IReadOnlyList<ExamItem> ItemsFor(ExamSeat seat) => Items.Where(x => x.SeatId is null || x.SeatId == seat.Id).OrderBy(x => x.Order).ToList();
 
@@ -212,6 +250,19 @@ public sealed class ExamItem
 }
 
 public enum JoinOutcome { Ok, WrongCode, Locked }
+
+/// <summary>One Gia hạn (#87): who added how many minutes to which attempt, and when. Only ever appended.</summary>
+public sealed class ExamExtension
+{
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid ExamId { get; private set; }
+    public Guid SeatId { get; private set; }
+    public int Minutes { get; private set; }
+    public string ByOwnerId { get; private set; } = "";
+    public DateTimeOffset At { get; private set; }
+    private ExamExtension() { }
+    internal ExamExtension(Guid examId, Guid seatId, int minutes, string by, DateTimeOffset at) { ExamId = examId; SeatId = seatId; Minutes = minutes; ByOwnerId = by; At = at; }
+}
 
 /// <summary>
 /// Whether a running attempt's page is still in touch (#88), from the last time the server heard from it: any student
@@ -271,6 +322,8 @@ public sealed class ExamSeat
     /// <summary>Essays the student answered that the teacher has not scored yet.</summary>
     public int PendingEssays { get; private set; }
     public int Version { get; private set; } = 1;
+    /// <summary>Minutes added to this attempt by Gia hạn (#87), at most <see cref="ExamRules.MaxExtensionTotal"/>.</summary>
+    public int ExtraMinutes { get; private set; }
     /// <summary>When the server last heard from the student's page (#88). Kept apart from the version: being seen is not a change.</summary>
     public DateTimeOffset? LastSeenAt { get; private set; }
     private ExamSeat() { }
@@ -309,6 +362,28 @@ public sealed class ExamSeat
     public static readonly TimeSpan Grace = TimeSpan.FromSeconds(15);
 
     /// <summary>Submits the attempt once its time and the grace after it are over; returns true when that happened.</summary>
+    /// <summary>
+    /// Moves a running attempt's deadline (#87). Refused once the real deadline has passed, without the grace of #85;
+    /// such an attempt is then submitted as soon as its grace is over, like any request after time is up.
+    /// </summary>
+    internal CurriculumOutcome Extend(Exam exam, int minutes, string by, DateTimeOffset now)
+    {
+        if (AttemptStatus != Domain.AttemptStatus.InProgress || Deadline is not { } deadline)
+            return CurriculumOutcome.Invalid("studentId", "Học sinh này không có bài đang làm.");
+        if (now >= deadline)
+        {
+            ExpireIfDue(exam, now);
+            return CurriculumOutcome.Invalid("studentId", "Đã hết giờ, bài đã được nộp. Dùng Cho làm lại nếu cần.");
+        }
+        if (ExtraMinutes + minutes > ExamRules.MaxExtensionTotal)
+            return CurriculumOutcome.Invalid("minutes", $"Mỗi bài được thêm tổng cộng tối đa {ExamRules.MaxExtensionTotal} phút; bài này đã thêm {ExtraMinutes} phút.");
+        Deadline = deadline.AddMinutes(minutes);
+        ExtraMinutes += minutes;
+        Version++;
+        exam.Added(new ExamExtension(exam.Id, Id, minutes, by, now));
+        return CurriculumOutcome.Ok;
+    }
+
     public bool ExpireIfDue(Exam exam, DateTimeOffset now)
     {
         if (AttemptStatus != Domain.AttemptStatus.InProgress || Deadline is not { } deadline || now < deadline + Grace) return false;
@@ -416,7 +491,7 @@ public sealed class ExamSeat
 
     internal void Reset()
     {
-        AttemptStatus = Domain.AttemptStatus.None; StartedAt = null; Deadline = null; SubmittedAt = null; LastSeenAt = null;
+        AttemptStatus = Domain.AttemptStatus.None; StartedAt = null; Deadline = null; SubmittedAt = null; LastSeenAt = null; ExtraMinutes = 0;
         AnswersJson = "{}"; ManualJson = "{}"; AnsweredCount = 0; CorrectCount = 0; Score = 0; PendingEssays = 0; FailedTries = 0; Locked = false; Nonce = ""; Version++;
     }
 

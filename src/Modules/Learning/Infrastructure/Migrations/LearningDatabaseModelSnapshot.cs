@@ -380,6 +380,37 @@ namespace Learning.Infrastructure.Migrations
                     b.ToTable("ExamBlueprints", "learning");
                 });
 
+            modelBuilder.Entity("EducationKeeptrack.Learning.Domain.ExamExtension", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ByOwnerId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("ExamId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SeatId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExamId");
+
+                    b.HasIndex("SeatId");
+
+                    b.ToTable("ExamExtensions", "learning");
+                });
+
             modelBuilder.Entity("EducationKeeptrack.Learning.Domain.ExamItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -449,6 +480,9 @@ namespace Learning.Infrastructure.Migrations
 
                     b.Property<Guid>("ExamId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ExtraMinutes")
+                        .HasColumnType("integer");
 
                     b.Property<int>("FailedTries")
                         .HasColumnType("integer");
@@ -1292,6 +1326,21 @@ namespace Learning.Infrastructure.Migrations
                     b.HasOne("EducationKeeptrack.Learning.Domain.ClassCurriculum", null)
                         .WithMany("Lessons")
                         .HasForeignKey("CurriculumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationKeeptrack.Learning.Domain.ExamExtension", b =>
+                {
+                    b.HasOne("EducationKeeptrack.Learning.Domain.Exam", null)
+                        .WithMany()
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationKeeptrack.Learning.Domain.ExamSeat", null)
+                        .WithMany()
+                        .HasForeignKey("SeatId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

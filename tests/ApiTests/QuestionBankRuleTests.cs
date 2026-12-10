@@ -201,6 +201,61 @@ public sealed class QuestionBankRuleTests
     private static readonly DateTimeOffset Due = DateTimeOffset.UnixEpoch.AddMinutes(30);
 
     [Fact]
+    public void Gia_han_moves_one_deadline_before_it_passes_up_to_sixty_minutes_in_all()
+    {
+        var (exam, seat) = Running();
+        var t = DateTimeOffset.UnixEpoch.AddMinutes(10);
+        Assert.Equal(200, exam.Extend(seat.StudentId, 10, exam.Version, "owner", t).Outcome.Status);
+        Assert.Equal((Due.AddMinutes(10), 10), (seat.Deadline, seat.ExtraMinutes));
+        Assert.Single(exam.TakeAdded().OfType<ExamExtension>());
+        Assert.Equal(409, exam.Extend(seat.StudentId, 5, exam.Version - 1, "owner", t).Outcome.Status);
+        Assert.Equal(400, exam.Extend(seat.StudentId, 0, exam.Version, "owner", t).Outcome.Status);
+        Assert.Equal(400, exam.Extend(seat.StudentId, 31, exam.Version, "owner", t).Outcome.Status);
+        Assert.Equal(200, exam.Extend(seat.StudentId, 30, exam.Version, "owner", t).Outcome.Status);
+        var over = exam.Extend(seat.StudentId, 21, exam.Version, "owner", t).Outcome;
+        Assert.Equal(400, over.Status);
+        Assert.Contains("đã thêm 40 phút", over.Errors!["minutes"][0]);
+        Assert.Equal(200, exam.Extend(seat.StudentId, 20, exam.Version, "owner", t).Outcome.Status);
+        Assert.Equal(Due.AddMinutes(60), seat.Deadline);
+
+        // Past the real deadline (grace not counted): refused; once the grace is over the attempt is submitted.
+        (exam, seat) = Running();
+        var late = exam.Extend(seat.StudentId, 5, exam.Version, "owner", Due).Outcome;
+        Assert.Equal(400, late.Status);
+        Assert.Equal((AttemptStatus.InProgress, Due), (seat.AttemptStatus, seat.Deadline));
+        Assert.Equal(400, exam.Extend(seat.StudentId, 5, exam.Version, "owner", Due.AddSeconds(16)).Outcome.Status);
+        Assert.Equal(AttemptStatus.AutoSubmitted, seat.AttemptStatus);
+    }
+
+    [Fact]
+    public void Gia_han_for_the_class_extends_running_attempts_only_and_counts_the_skipped()
+    {
+        var questions = new[] { Make(Blanks("A", "8 + 5 = [ ]", ["12", "13"], [["13"]])), Make(Choice("B", QuestionLevel.Recall, E2)) };
+        var exam = new Exam("owner", Guid.NewGuid(), "Đề 1", [2, 0, 0, 0], new(1, 2, []), 30, questions.Select(x => x.Snapshot()), DateTimeOffset.UnixEpoch);
+        exam.Open(Guid.NewGuid(), new[] { "An", "Bình", "Chi", "Dũng", "Em" }.Select(n => (Guid.NewGuid(), n)), 1, DateTimeOffset.UnixEpoch);
+        var seats = exam.Seats.OrderBy(s => s.StudentName).ToList();
+        var start = DateTimeOffset.UnixEpoch;
+        seats[0].Join(exam, seats[0].Code, start);                        // An: running
+        seats[1].Join(exam, seats[1].Code, start.AddMinutes(20));        // Bình: running, joined later
+        seats[2].Join(exam, seats[2].Code, start);                        // Chi: submitted
+        Assert.Equal(200, seats[2].SubmitByStudent(exam, [], start.AddMinutes(5)).Status);
+        seats[3].Join(exam, seats[3].Code, start.AddMinutes(-5));         // Dũng: past the deadline at minute 25
+        // Em never joined.
+        var now = start.AddMinutes(26);
+        var (outcome, extended, skipped) = exam.Extend(null, 15, exam.Version, "owner", now);
+        Assert.Equal((200, 2, 3), (outcome.Status, extended, skipped));
+        Assert.Equal((Due.AddMinutes(15), start.AddMinutes(65)), (seats[0].Deadline, seats[1].Deadline));
+        Assert.Equal((0, 0, 0), (seats[2].ExtraMinutes, seats[3].ExtraMinutes, seats[4].ExtraMinutes));
+        Assert.Equal(AttemptStatus.None, seats[4].AttemptStatus);
+        Assert.Equal(AttemptStatus.AutoSubmitted, seats[3].AttemptStatus);
+
+        // An exam without a duration has nothing to extend.
+        var open = new Exam("owner", Guid.NewGuid(), "Đề 2", [2, 0, 0, 0], new(1, 2, []), null, questions.Select(x => x.Snapshot()), start);
+        open.Open(Guid.NewGuid(), [(Guid.NewGuid(), "An")], 1, start);
+        Assert.Equal(400, open.Extend(null, 5, open.Version, "owner", start).Outcome.Status);
+    }
+
+    [Fact]
     public void Connection_is_online_within_a_minute_of_being_seen_and_only_for_a_running_attempt()
     {
         var (exam, seat) = Running();

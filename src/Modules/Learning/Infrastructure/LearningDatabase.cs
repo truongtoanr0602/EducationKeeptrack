@@ -253,6 +253,13 @@ public sealed class LearningDatabase(DbContextOptions<LearningDatabase> options)
         exam.HasIndex(x => x.AssessmentId);
         exam.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.ExamId).OnDelete(DeleteBehavior.Restrict);
         exam.HasMany(x => x.Seats).WithOne().HasForeignKey(x => x.ExamId).OnDelete(DeleteBehavior.Restrict);
+        var extension = model.Entity<ExamExtension>();
+        extension.ToTable("ExamExtensions");
+        extension.HasKey(x => x.Id);
+        extension.Property(x => x.Id).ValueGeneratedNever();
+        extension.Property(x => x.ByOwnerId).HasMaxLength(450);
+        extension.HasOne<Exam>().WithMany().HasForeignKey(x => x.ExamId).OnDelete(DeleteBehavior.Restrict);
+        extension.HasOne<ExamSeat>().WithMany().HasForeignKey(x => x.SeatId).OnDelete(DeleteBehavior.Restrict);
         var item = model.Entity<ExamItem>();
         item.HasKey(x => x.Id);
         item.Property(x => x.Id).ValueGeneratedNever();

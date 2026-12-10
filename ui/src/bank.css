@@ -623,3 +623,8 @@ span.band {
 .seat-live.online .dot { background: #2e9d5b; }
 .seat-live.offline { color: #a12a2a; font-weight: 600; }
 .seat-live.offline .dot { background: #d64545; }
+/* Gia hạn (#87) */
+.extend-choices { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.extend-choices button.selected { background: var(--color-primary, #2f5bd3); color: white; border-color: transparent; }
+.seat-extra { margin-left: 4px; }
+.seat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
