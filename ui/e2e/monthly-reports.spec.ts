@@ -53,7 +53,8 @@ test("teacher edits the report on the page and exports only the selected student
   await expect(frame.getByText("Bình không được chọn")).toHaveCount(0);
   expect(await page.evaluate(() => Reflect.get(window, "reportInjected"))).toBeUndefined();
   await expect(frame.getByText("500.000 đ").first()).toBeAttached();
-  await expect(frame.getByText("Chưa cấu hình thông tin thanh toán. Vui lòng liên hệ giáo viên.")).toBeAttached();
+  // The payment box: the QR when the account has payment details (the local demo account), else the notice.
+  await expect(frame.getByText(/^(Chưa cấu hình thông tin thanh toán\. Vui lòng liên hệ giáo viên\.|Số tiền cần chuyển)$/).first()).toBeAttached();
   await region.getByRole("button", { name: "Xuất ảnh và PDF", exact: true }).click();
   const downloadEvent = page.waitForEvent("download");
   await region.getByRole("button", { name: "Tải PDF", exact: true }).first().click();
@@ -70,10 +71,12 @@ test("teacher edits the report on the page and exports only the selected student
   await region.getByRole("link", { name: "Đối chiếu học phí" }).click();
   await expect.poll(() => new URL(page.url()).hash).toBe(`#/billing/classes/${classroom.id}`);
   await page.goBack();
-  await expect.poll(() => new URL(page.url()).hash).toBe(`#/classes/${classroom.id}/reports`);
+  await expect.poll(() => new URL(page.url()).hash).toBe(`#/reports/classes/${classroom.id}`);
   await page.reload();
   editor = await openReportSlot(region, "comment");
   await expect(editor.getByLabel("Nhận xét báo cáo")).toHaveValue(comment);
+  // On a phone the editor is a sheet over the screen: close it before reading the rest.
+  await editor.getByRole("button", { name: "Xong" }).click();
   await expect(region.getByRole("group", { name: "Tháng báo cáo" })).toContainText("Tháng 10/2026");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
@@ -118,5 +121,5 @@ test("uncertain export retries the same command, and a later export takes the ch
   await expect(region.getByRole("button", { name: "Tải PDF", exact: true })).toHaveCount(2);
   const kept = await openReportSlot(region, "comment");
   await expect(kept.getByLabel("Nhận xét báo cáo")).toHaveValue("Giữ nội dung khi lỗi nguồn");
-  expect(new URL(page.url()).hash).toBe(`#/classes/${classroom.id}/reports`);
+  expect(new URL(page.url()).hash).toBe(`#/reports/classes/${classroom.id}`);
 });
