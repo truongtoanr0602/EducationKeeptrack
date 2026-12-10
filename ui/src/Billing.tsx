@@ -83,8 +83,10 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     if (failure) denied(failure);
   }, [failure, denied]);
 
-  async function prepare(item: DebtItem, key: string, zalo: boolean) {
-    setSharing(`${key}:${zalo ? "zalo" : "pdf"}`);
+  // "zalo" downloads the picture of page 1 and then offers the parent's chat; "image" and "pdf" only download.
+  async function prepare(item: DebtItem, key: string, kind: "pdf" | "image" | "zalo") {
+    const zalo = kind === "zalo";
+    setSharing(`${key}:${kind}`);
     setShareNote((n) => ({ ...n, [key]: "" }));
     setZaloFor(({ [key]: _, ...rest }) => rest);
     try {
@@ -93,7 +95,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         item.studentId,
         month,
         item.name,
-        zalo,
+        kind !== "pdf",
       );
       downloadFile(file);
       if (zalo)
@@ -107,7 +109,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           ? file.type === "image/png"
             ? "Đã tải ảnh báo cáo về máy. Mở Zalo của phụ huynh rồi gửi ảnh vừa tải."
             : "Đã tải PDF về máy. Mở Zalo của phụ huynh rồi đính kèm file vừa tải."
-          : "Đã tải PDF về máy.",
+          : file.type === "image/png"
+            ? "Đã tải ảnh báo cáo về máy."
+            : "Đã tải PDF về máy.",
       }));
     } catch (e) {
       setShareNote((n) => ({
@@ -120,6 +124,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
     }
   }
   const warnings = (view?.classes ?? []).filter((c) => c.status !== "ready");
+  const chosenClass = classes.find((c) => c.id === classId);
   const pages = view ? Math.max(1, Math.ceil(view.count / view.pageSize)) : 1;
   return (
     <>
@@ -159,28 +164,9 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         </label>
         )}
       </div>
-      {monthMoney && (
-        <ul className="money-figures" aria-label={`Học phí tháng ${formatMonth(month)}`}>
-          <li>
-            <span>Tiền học tháng {formatMonth(month)}</span>
-            <strong>{money(monthMoney.feesVnd)}</strong>
-            <small>Số phải đóng cho các buổi trong tháng</small>
-          </li>
-          <li>
-            <span>Đã thu</span>
-            <strong className="is-in">{money(monthMoney.receivedVnd)}</strong>
-            <small>Tiền nhận trong tháng</small>
-          </li>
-          <li>
-            <span>Còn nợ</span>
-            <strong className="is-owed">{money(monthMoney.debtVnd)}</strong>
-            <small>Tất cả các tháng, đến hôm nay</small>
-          </li>
-        </ul>
-      )}
       {classes.length > 1 && classes.length <= 8 && (
         <div className="filter-chips class-chips" role="group" aria-label="Lớp">
-          {[{ id: "", name: "Tất cả lớp" }, ...classes].map((c) => (
+          {[{ id: "", name: "Tất cả" }, ...classes].map((c) => (
             <button
               key={c.id}
               type="button"
@@ -196,7 +182,37 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           ))}
         </div>
       )}
-      <div className="filter-chips" role="group" aria-label="Hiển thị">
+      {/* The class's own fee settings (rate, reconciliation, payment details) belong to the class, not to one student. */}
+      {chosenClass && (
+        <div className="class-fee-strip">
+          <span>
+            <strong>{chosenClass.name}</strong>: đơn giá, đối chiếu và thông tin nhận tiền
+          </span>
+          <a className="button-link" href={classHref(chosenClass.id, "tuition")}>
+            Học phí cả lớp
+          </a>
+        </div>
+      )}
+      {monthMoney && (
+        <ul className="money-figures" aria-label={`Học phí tháng ${formatMonth(month)}`}>
+          <li>
+            <span>Học phí tháng {formatMonth(month)}</span>
+            <strong>{money(monthMoney.feesVnd)}</strong>
+            <small>Phải đóng cho các buổi trong tháng</small>
+          </li>
+          <li>
+            <span>Đã nhận trong tháng {formatMonth(month)}</span>
+            <strong className="is-in">{money(monthMoney.receivedVnd)}</strong>
+            <small>Gồm cả tiền trả nợ cũ</small>
+          </li>
+          <li>
+            <span>Còn nợ đến hôm nay</span>
+            <strong className="is-owed">{money(monthMoney.debtVnd)}</strong>
+            <small>Tất cả các tháng</small>
+          </li>
+        </ul>
+      )}
+      <div className="segmented" role="group" aria-label="Hiển thị">
         {(
           [
             ["owing", "Còn nợ"],
@@ -206,7 +222,6 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           <button
             key={value}
             type="button"
-            className="filter-chip"
             aria-pressed={show === value}
             onClick={() => {
               setShow(value);
@@ -302,6 +317,16 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
               )}
             </section>
           )}
+          {/* Column names of the table a wide screen draws from the rows (decorative: each cell is labelled). */}
+          {view.items.length > 0 && (
+            <div className="billing-head" aria-hidden="true">
+              <span>Học sinh</span>
+              <span>Nợ tháng này</span>
+              <span>Nợ cũ</span>
+              <span>Tổng còn nợ</span>
+              <span />
+            </div>
+          )}
           <ul
             className="billing-list"
             aria-label={show === "all" ? "Học sinh" : "Học sinh còn nợ"}
@@ -329,9 +354,15 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       <strong>{item.name}</strong>
                       <span>{item.className}</span>
                     </a>
+                    {/* Wide screens show the split as table columns; a phone shows the total only. */}
+                    <span className="billing-split" aria-label={`Nợ tháng này ${money(item.currentDebtVnd)}, nợ cũ ${money(item.oldDebtVnd)}`}>
+                      <span>{money(item.currentDebtVnd)}</span>
+                      <span>{item.oldDebtVnd === "0" ? "—" : money(item.oldDebtVnd)}</span>
+                    </span>
                     <span className={paid ? "billing-debt is-paid" : "billing-debt"}>
                       {paid ? "Đã đủ" : money(item.totalDebtVnd)}
                     </span>
+                    <div className="billing-actions">
                     {!paid && (
                       <button
                         aria-haspopup="dialog"
@@ -343,7 +374,15 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                         Thu tiền
                       </button>
                     )}
-                    {/* Everything else about this row, one tap away instead of five buttons on every row. */}
+                    <button
+                      className="billing-zalo"
+                      disabled={sharing !== null}
+                      aria-label={`Gửi Zalo cho phụ huynh ${item.name}`}
+                      onClick={() => void prepare(item, key, "zalo")}
+                    >
+                      {sharing === `${key}:zalo` ? "Đang chuẩn bị…" : "Gửi Zalo"}
+                    </button>
+                    {/* The rest is about this student only; the class's fee settings sit above the list. */}
                     <Menu
                       label={`Thêm cho ${item.name}`}
                       className="billing-more"
@@ -357,29 +396,24 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                     </button>
                     <button
                       disabled={sharing !== null}
-                      onClick={() => void prepare(item, key, false)}
+                      onClick={() => void prepare(item, key, "image")}
                     >
-                      {sharing === `${key}:pdf` ? "Đang chuẩn bị PDF…" : "Tải báo cáo PDF"}
+                      {sharing === `${key}:image` ? "Đang chuẩn bị ảnh…" : "Tải ảnh báo cáo"}
                     </button>
                     <button
                       disabled={sharing !== null}
-                      onClick={() => void prepare(item, key, true)}
+                      onClick={() => void prepare(item, key, "pdf")}
                     >
-                      {sharing === `${key}:zalo` ? "Đang chuẩn bị ảnh…" : "Gửi qua Zalo"}
+                      {sharing === `${key}:pdf` ? "Đang chuẩn bị PDF…" : "Tải báo cáo PDF"}
                     </button>
                     <a
                       className="button-link"
                       href={`${location.pathname}?reportClass=${item.classId}&reportStudent=${item.studentId}&reportMonth=${month}${classHref(item.classId, "reports")}`}
                     >
-                      Xem trước PDF
-                    </a>
-                    <a
-                      className="button-link"
-                      href={classHref(item.classId, "tuition")}
-                    >
-                      Học phí cả lớp
+                      Xem báo cáo tháng
                     </a>
                     </Menu>
+                    </div>
                   </div>
                   {shareNote[key] && <p role="status">{shareNote[key]}</p>}
                   {zaloFor[key] && (

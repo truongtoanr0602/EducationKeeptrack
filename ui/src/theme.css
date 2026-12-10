@@ -17,38 +17,6 @@
   --shadow-md: var(--shadow-card);
 }
 
-button {
-  min-height: 40px;
-  padding: 0.45rem 1rem;
-  border-color: var(--line);
-  border-radius: var(--radius);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-button:hover:not(:disabled) {
-  background: var(--surface-soft);
-  border-color: var(--line-strong);
-}
-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-button:disabled {
-  opacity: 0.55;
-  box-shadow: none;
-}
-.primary {
-  background: var(--brand);
-  border-color: var(--brand);
-  box-shadow: 0 1px 2px rgb(0 35 111 / 0.35);
-}
-.primary:hover:not(:disabled) {
-  background: var(--brand-hover);
-  border-color: var(--brand-hover);
-}
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -122,10 +90,6 @@ table tbody tr:hover td {
   border-radius: var(--radius);
 }
 
-/* 44px touch targets at every width (MASTER §10): a tablet or a touch laptop is still a finger. */
-button {
-  min-height: 44px;
-}
 
 /* Scrollable tables are focusable so the keyboard can scroll them; show where the focus is. */
 .table-wrap:focus-visible,
@@ -198,4 +162,70 @@ textarea[aria-invalid="true"],
 select[aria-invalid="true"] {
   border-color: var(--color-danger);
   box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+/* ---- Buttons: the only place their look is defined ----
+   Three tiers, so a button never looks like plain text on a white card:
+   - primary (.primary): filled brand, at most one per area;
+   - secondary (every other button and .button-link): brand-soft fill, brand border, brand text;
+   - icon (.icon-button and the "⋯" menu triggers): 44px square, light grey fill.
+   Disabled buttons turn grey instead of fading, so they do not read as a pale version of the same action.
+   Links inside text stay underlined links. Every button is a 44px touch target (MASTER §10). */
+button,
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  /* A little over 44px on its own, so a sheet's opening scale animation never measures a button under 44px. */
+  padding: 0.6rem 1rem;
+  border: 1px solid #a9b8dc;
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+button:hover:not(:disabled),
+.button-link:hover {
+  background: #d0dbf0;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.primary,
+button.primary,
+.button-link.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(0 35 111 / 0.35);
+}
+.primary:hover:not(:disabled),
+.button-link.primary:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: #fff;
+}
+button:disabled,
+button.primary:disabled {
+  background: #eef0f4;
+  border-color: #dde1e8;
+  color: #8a94a6;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.icon-button {
+  min-width: 44px;
+  padding: 0 10px;
+  background: var(--color-muted);
+  border-color: var(--color-border-strong);
 }

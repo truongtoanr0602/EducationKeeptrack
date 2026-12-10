@@ -247,12 +247,13 @@ function SessionCard({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="today-time">
-          {hhmm(session.startTime)}–{hhmm(session.endTime)}
-        </span>
         <span className="today-title">
           <strong>{item.className}</strong>
           <span>
+            <span className="today-time">
+              {hhmm(session.startTime)}–{hhmm(session.endTime)}
+            </span>
+            {" · "}
             {item.subject}
             {session.kind === "makeup" ? " · Học bù" : ""}
           </span>
@@ -428,7 +429,6 @@ export function Today({ me }: { me: Me }) {
           </button>
         )}
       </div>
-      <SetupCard me={me} />
       <div className="today-layout">
         <aside className="today-main" aria-label="Buổi học của ngày đang chọn">
           {error && (
@@ -471,6 +471,8 @@ export function Today({ me }: { me: Me }) {
             attention={attention}
             onJump={(d) => setDate(d === now ? undefined : d)}
           />
+          {/* Below the day's classes and the to-do list: taking attendance comes first (round 4, Q17). */}
+          <SetupCard me={me} />
           <Suspense fallback={null}>
             <TodayCalendar
               selected={current ?? date ?? now}

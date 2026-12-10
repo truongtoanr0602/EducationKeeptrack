@@ -21,6 +21,7 @@ import {
 import { formatDate, formatMonth } from "./format-date";
 import { CalendarPlus } from "lucide-react";
 import { Menu } from "./ui/menu";
+import { loadRange } from "./calendar-api";
 import { MonthStepper } from "./ui/month-stepper";
 
 /** The whole calendar month holding `date` (yyyy-MM-dd or yyyy-MM). */
@@ -79,6 +80,8 @@ export function Sessions({
     slots: [],
   });
   const [sessions, setSessions] = useState<ClassSession[]>([]);
+  // Attendance counts and class size per session, for the second line of each row (round 4, Q18).
+  const [counts, setCounts] = useState<Map<string, { present: number; students: number }>>(new Map());
   const [missing, setMissing] = useState<MissingAttendance[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<
@@ -110,11 +113,21 @@ export function Sessions({
       setError("");
       try {
         const query = `from=${encodeURIComponent(dates.from)}&to=${encodeURIComponent(dates.to)}`;
-        const [weekly, items, incomplete] = await Promise.all([
+        const [weekly, items, incomplete, range] = await Promise.all([
           api<WeeklySchedule>(`${path}/schedule`),
           api<ClassSession[]>(`${path}/sessions?${query}`),
           api<MissingAttendance[]>(`${path}/attendance-missing?${query}`),
+          // Only extra detail on the rows: the list still works without it.
+          loadRange(dates.from, dates.to).catch(() => null),
         ]);
+        setCounts(
+          new Map(
+            (range?.sessions ?? []).map((x) => [
+              x.session.id,
+              { present: x.present, students: x.students },
+            ]),
+          ),
+        );
         setSchedule(weekly);
         setSessions(items);
         setMissing(incomplete);
@@ -214,8 +227,13 @@ export function Sessions({
           <Menu
             label="Lịch tuần và tạo buổi"
             className="sessions-more"
-            // Not a second "⋯": the class header already has one for the class itself.
-            trigger={<CalendarPlus size={22} aria-hidden="true" />}
+            // A labelled button, not a second bare icon next to the class's "⋯" (round 4, Q18).
+            trigger={
+              <>
+                <CalendarPlus size={20} aria-hidden="true" />
+                <span>Tạo buổi</span>
+              </>
+            }
           >
             <button
               type="button"
@@ -353,7 +371,7 @@ export function Sessions({
                       <span className="si-time">
                         {s.startTime.slice(0, 5)}–{s.endTime.slice(0, 5)}
                       </span>
-                      <small>{formatMonth(s.date.slice(0, 7))}</small>
+                      <small>{rowDetail(s, counts.get(s.id))}</small>
                     </span>
                     <span className="si-badges">
                       {s.kind === "makeup" && (
@@ -364,7 +382,6 @@ export function Sessions({
                       </span>
                     </span>
                   </button>
-                  {s.reason && <p className="si-reason">{s.reason}</p>}
                 </li>
               ))}
             </ul>
@@ -466,4 +483,13 @@ export function Sessions({
               </section>
     );
   }
+}
+
+// What a row says under the time: who came for a held session, why a cancelled one did not happen, the class size otherwise.
+function rowDetail(s: ClassSession, count?: { present: number; students: number }) {
+  if (s.status === "cancelled") return s.reason ? `Nghỉ: ${s.reason}` : "Đã nghỉ";
+  if (!count) return "";
+  return s.status === "held"
+    ? `${count.present}/${count.students} có mặt`
+    : `${count.students} học sinh`;
 }

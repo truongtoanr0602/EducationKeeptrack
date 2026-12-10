@@ -589,8 +589,17 @@ export function App() {
                 }}
               />
             )}
-            {(route.name === "billing" || (route.name === "reports" && !route.classId)) && (
+            {route.name === "reports" && !route.classId && (
               <AreaViews route={route} classes={classes} />
+            )}
+            {/* Học phí is one list with class chips (round 4); a class's own fee settings open from its strip. */}
+            {route.name === "billing" && route.classId && (
+              <div className="page-heading compact">
+                <div>
+                  <a className="back-link" href={href({ name: "billing" })}>← Học phí</a>
+                  <h1>Học phí cả lớp: {classes.find((c) => c.id === route.classId)?.name ?? ""}</h1>
+                </div>
+              </div>
             )}
             {route.name === "reports" && route.classId && (
               <div className="page-heading compact">
