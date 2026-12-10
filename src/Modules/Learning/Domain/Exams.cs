@@ -279,10 +279,16 @@ public sealed class ExamSeat
         return JoinOutcome.Ok;
     }
 
-    /// <summary>Submits the attempt when its time is over; returns true when that happened.</summary>
+    /// <summary>
+    /// Time after the deadline in which a student's late requests still count (#85): a save retried over a slow network, or the
+    /// submit the page sends when its clock reaches zero with answers still waiting. The student's clock shows the real deadline.
+    /// </summary>
+    public static readonly TimeSpan Grace = TimeSpan.FromSeconds(15);
+
+    /// <summary>Submits the attempt once its time and the grace after it are over; returns true when that happened.</summary>
     public bool ExpireIfDue(Exam exam, DateTimeOffset now)
     {
-        if (AttemptStatus != Domain.AttemptStatus.InProgress || Deadline is not { } deadline || now < deadline) return false;
+        if (AttemptStatus != Domain.AttemptStatus.InProgress || Deadline is not { } deadline || now < deadline + Grace) return false;
         Submit(exam, true, now);
         return true;
     }
@@ -293,15 +299,22 @@ public sealed class ExamSeat
         if (ExpireIfDue(exam, now)) return CurriculumOutcome.Invalid("attempt", "Đã hết giờ làm bài. Bài đã được nộp.");
         var item = exam.ItemsFor(this).SingleOrDefault(x => x.Order == order);
         if (item is null) return CurriculumOutcome.NotFound;
-        var snapshot = item.Snapshot;
-        var clean = (values ?? []).Select(x => (x ?? "").Trim()).ToArray();
-        if (!ValidResponse(snapshot, clean)) return CurriculumOutcome.Invalid("value", "Câu trả lời không hợp lệ.");
-        var answers = Answers;
-        if (clean.All(x => x.Length == 0)) answers.Remove(order); else answers[order] = clean;
-        AnswersJson = JsonSerializer.Serialize(answers, Question.Json);
-        AnsweredCount = answers.Count;
+        var clean = Clean(values);
+        if (!ValidResponse(item.Snapshot, clean)) return CurriculumOutcome.Invalid("value", "Câu trả lời không hợp lệ.");
+        Store(new() { [order] = clean });
         Version++;
         return CurriculumOutcome.Ok;
+    }
+
+    private static string[] Clean(string[]? values) => (values ?? []).Select(x => (x ?? "").Trim()).ToArray();
+
+    private void Store(Dictionary<int, string[]> given)
+    {
+        var answers = Answers;
+        foreach (var (order, clean) in given)
+            if (clean.All(x => x.Length == 0)) answers.Remove(order); else answers[order] = clean;
+        AnswersJson = JsonSerializer.Serialize(answers, Question.Json);
+        AnsweredCount = answers.Count;
     }
 
     /// <summary>One key per chosen option for multiple choice, one value for single choice and essay, one per blank for a fill-in.</summary>
@@ -321,14 +334,30 @@ public sealed class ExamSeat
         }
     }
 
-    public CurriculumOutcome SubmitByStudent(Exam exam, DateTimeOffset now)
+    /// <summary>
+    /// The student's submit (#85), with the answers the page still held. Safe to repeat: a finished attempt is returned as it is,
+    /// with its first submit time. The answers count until the deadline plus <see cref="Grace"/>; one malformed answer refuses
+    /// the whole submit. Before the deadline it is "submitted", within the grace "auto_submitted"; after the grace only what was
+    /// saved is scored.
+    /// </summary>
+    public CurriculumOutcome SubmitByStudent(Exam exam, IReadOnlyList<(int Order, string[]? Values)>? answers, DateTimeOffset now)
     {
-        if (AttemptStatus != Domain.AttemptStatus.InProgress) return CurriculumOutcome.Invalid("attempt", "Bài làm đã nộp.");
-        Submit(exam, ExpireIfDueOnly(now), now);
+        if (Domain.AttemptStatus.IsDone(AttemptStatus)) return CurriculumOutcome.Ok;
+        if (AttemptStatus != Domain.AttemptStatus.InProgress) return CurriculumOutcome.Invalid("attempt", "Bài làm chưa bắt đầu.");
+        if (ExpireIfDue(exam, now)) return CurriculumOutcome.Ok;
+        var given = new Dictionary<int, string[]>();
+        var items = exam.ItemsFor(this).ToDictionary(x => x.Order);
+        foreach (var (order, values) in answers ?? [])
+        {
+            var clean = Clean(values);
+            if (!items.TryGetValue(order, out var item) || !ValidResponse(item.Snapshot, clean))
+                return CurriculumOutcome.Invalid("answers", "Câu trả lời không hợp lệ.");
+            given[order] = clean;
+        }
+        if (given.Count > 0) Store(given);
+        Submit(exam, Deadline is { } deadline && now >= deadline, now);
         return CurriculumOutcome.Ok;
     }
-
-    private bool ExpireIfDueOnly(DateTimeOffset now) => Deadline is { } deadline && now >= deadline;
 
     internal void Submit(Exam exam, bool automatic, DateTimeOffset now)
     {

@@ -189,6 +189,77 @@ public sealed class QuestionBankRuleTests
         Assert.Equal(400, seat.SaveAnswer(exam, 2, ["A"], DateTimeOffset.UnixEpoch.AddMinutes(32)).Status);
     }
 
+    private static (Exam Exam, ExamSeat Seat) Running()
+    {
+        var questions = new[] { Make(Blanks("A", "8 + 5 = [ ]", ["12", "13"], [["13"]])), Make(Choice("B", QuestionLevel.Recall, E2)) };
+        var exam = new Exam("owner", Guid.NewGuid(), "Đề 1", [2, 0, 0, 0], new(1, 2, []), 30, questions.Select(x => x.Snapshot()), DateTimeOffset.UnixEpoch);
+        exam.Open(Guid.NewGuid(), [(Guid.NewGuid(), "Nguyễn Văn An")], 1, DateTimeOffset.UnixEpoch);
+        var seat = exam.Seats.Single();
+        seat.Join(exam, seat.Code, DateTimeOffset.UnixEpoch);
+        return (exam, seat);
+    }
+    private static readonly DateTimeOffset Due = DateTimeOffset.UnixEpoch.AddMinutes(30);
+
+    [Fact]
+    public void Submitting_again_changes_nothing_and_keeps_the_first_submit_time()
+    {
+        var (exam, seat) = Running();
+        Assert.Equal(200, seat.SubmitByStudent(exam, [(1, ["13"])], DateTimeOffset.UnixEpoch.AddMinutes(5)).Status);
+        Assert.Equal(AttemptStatus.Submitted, seat.AttemptStatus);
+        var (version, at, answers) = (seat.Version, seat.SubmittedAt, seat.AnswersJson);
+        Assert.Equal(200, seat.SubmitByStudent(exam, [(2, ["A"])], DateTimeOffset.UnixEpoch.AddMinutes(6)).Status);
+        Assert.Equal((version, at, answers), (seat.Version, seat.SubmittedAt, seat.AnswersJson));
+        Assert.Equal(AttemptStatus.Submitted, seat.AttemptStatus);
+    }
+
+    [Fact]
+    public void Answers_sent_with_the_submit_count_until_the_deadline_plus_the_grace()
+    {
+        // Before the deadline: submitted, with the answers.
+        var (exam, seat) = Running();
+        Assert.Equal(200, seat.SubmitByStudent(exam, [(1, ["13"])], Due.AddSeconds(-1)).Status);
+        Assert.Equal((AttemptStatus.Submitted, 1, 1), (seat.AttemptStatus, seat.AnsweredCount, seat.CorrectCount));
+
+        // Within the grace: auto-submitted, the answers still count.
+        (exam, seat) = Running();
+        Assert.Equal(200, seat.SubmitByStudent(exam, [(1, ["13"])], Due.AddSeconds(14)).Status);
+        Assert.Equal((AttemptStatus.AutoSubmitted, 1, 1), (seat.AttemptStatus, seat.AnsweredCount, seat.CorrectCount));
+
+        // After the grace: only what was saved is scored.
+        (exam, seat) = Running();
+        Assert.Equal(200, seat.SaveAnswer(exam, 2, ["A"], DateTimeOffset.UnixEpoch).Status);
+        Assert.Equal(200, seat.SubmitByStudent(exam, [(1, ["13"])], Due.AddSeconds(16)).Status);
+        Assert.Equal(AttemptStatus.AutoSubmitted, seat.AttemptStatus);
+        Assert.False(seat.Answers.ContainsKey(1));
+        Assert.Equal(1, seat.AnsweredCount);
+    }
+
+    [Fact]
+    public void A_save_within_the_grace_does_not_submit_and_a_malformed_answer_refuses_the_submit()
+    {
+        var (exam, seat) = Running();
+        Assert.False(seat.ExpireIfDue(exam, Due.AddSeconds(10)));
+        Assert.Equal(200, seat.SaveAnswer(exam, 1, ["13"], Due.AddSeconds(10)).Status);
+        Assert.Equal(AttemptStatus.InProgress, seat.AttemptStatus);
+        var version = seat.Version;
+        Assert.Equal(400, seat.SubmitByStudent(exam, [(2, ["A"]), (1, ["13", "1"])], Due.AddSeconds(11)).Status);
+        Assert.Equal(400, seat.SubmitByStudent(exam, [(1, [new string('9', 101)])], Due.AddSeconds(11)).Status);
+        Assert.Equal(400, seat.SubmitByStudent(exam, [(9, ["A"])], Due.AddSeconds(11)).Status);
+        Assert.Equal((AttemptStatus.InProgress, version), (seat.AttemptStatus, seat.Version));
+        Assert.False(seat.Answers.ContainsKey(2));
+        Assert.True(seat.ExpireIfDue(exam, Due.AddSeconds(15)));
+        Assert.Equal(AttemptStatus.AutoSubmitted, seat.AttemptStatus);
+    }
+
+    [Fact]
+    public void Closing_the_exam_submits_running_attempts_at_once_without_grace()
+    {
+        var (exam, seat) = Running();
+        Assert.Equal(200, exam.Close(exam.Version, DateTimeOffset.UnixEpoch.AddMinutes(1)).Status);
+        Assert.Equal(AttemptStatus.AutoSubmitted, seat.AttemptStatus);
+        Assert.Equal(DateTimeOffset.UnixEpoch.AddMinutes(1), seat.SubmittedAt);
+    }
+
     [Fact]
     public void Five_wrong_codes_lock_the_seat_until_the_teacher_resets_it()
     {

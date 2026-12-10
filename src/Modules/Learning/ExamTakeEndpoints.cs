@@ -39,10 +39,10 @@ public static class ExamTakeEndpoints
         group.MapPut("/attempt/answers/{order:int}", async (string token, int order, AnswerInput input, HttpContext http, ExamTakeService service, BankTokens tokens, TimeProvider clock) =>
             BankEndpoints.Respond(await service.AnswerAsync(token, http.Request.Cookies[Cookie], order, input, http.RequestAborted), a => new
             {
-                a.Seat.AttemptStatus, answered = a.Seat.AnsweredCount, deadline = a.Seat.Deadline
+                a.Seat.AttemptStatus, answered = a.Seat.AnsweredCount, deadline = a.Seat.Deadline, a.Seat.AttemptNo
             }));
-        group.MapPost("/attempt/submit", async (string token, HttpContext http, ExamTakeService service, BankTokens tokens, TimeProvider clock) =>
-            BankEndpoints.Respond(await service.SubmitAsync(token, http.Request.Cookies[Cookie], http.RequestAborted), a => View(a, tokens, clock)));
+        group.MapPost("/attempt/submit", async (string token, SubmitInput? input, HttpContext http, ExamTakeService service, BankTokens tokens, TimeProvider clock) =>
+            BankEndpoints.Respond(await service.SubmitAsync(token, http.Request.Cookies[Cookie], input, http.RequestAborted), a => View(a, tokens, clock)));
     }
 
     /// <summary>
@@ -60,6 +60,8 @@ public static class ExamTakeEndpoints
         return new
         {
             exam.Title, examStatus = exam.Status, seat.AttemptStatus, studentName = ExamTakeService.DisplayName(seat.StudentName),
+            // Which attempt this is (#85): the page keeps unsaved answers on the device under it, and drops them for another one.
+            seat.StudentId, seat.AttemptNo,
             seat.Deadline, now = clock.GetUtcNow(), total = presented.Count, answered = seat.AnsweredCount,
             items = running ? presented.Select((item, index) =>
             {

@@ -301,6 +301,58 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
     }
 
     [Fact]
+    public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
+    {
+        var (client, classId, students) = await Teacher("Phạm Hoa");
+        await ImportSample(client, classId);
+        var preview = await Json(await Post(client, Learning(classId, "/exams/preview"), new { counts = new[] { 2, 0, 0, 0 }, lessonFrom = 1, lessonTo = 2 }), HttpStatusCode.OK);
+        var exam = await Json(await Post(client, Learning(classId, "/exams"), new
+        {
+            title = "Nộp an toàn", counts = new[] { 2, 0, 0, 0 }, lessonFrom = 1, lessonTo = 2,
+            questionIds = preview.GetProperty("questions").EnumerateArray().Select(x => x.GetProperty("id").GetString()).ToArray()
+        }), HttpStatusCode.Created);
+        var examPath = Learning(classId, $"/exams/{exam.GetProperty("id").GetString()}");
+        exam = await Json(await Post(client, $"{examPath}/open", new { version = exam.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        var token = exam.GetProperty("publicToken").GetString()!;
+        var code = exam.GetProperty("seats")[0].GetProperty("code").GetString()!;
+
+        using var student = app.Client();
+        var attempt = await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = students[0], code }), HttpStatusCode.OK);
+        Assert.Equal(1, attempt.GetProperty("attemptNo").GetInt32());
+        Assert.Equal(students[0], attempt.GetProperty("studentId").GetString());
+        var item = attempt.GetProperty("items")[0];
+        var order = item.GetProperty("order").GetInt32();
+        var good = item.GetProperty("type").GetString() == "fill_blanks"
+            ? Enumerable.Repeat("1", item.GetProperty("blanks").GetInt32()).ToArray()
+            : [item.GetProperty("options")[0].GetProperty("key").GetString()!];
+
+        // One malformed answer (a value over 100 characters) refuses the whole submit.
+        var bad = good.Select(_ => new string('9', 101)).ToArray();
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post(student, $"/api/exam-take/{token}/attempt/submit", new { answers = new[] { new { order, values = bad } } })).StatusCode);
+        Assert.Equal("in_progress", (await Json(await student.GetAsync($"/api/exam-take/{token}/attempt"), HttpStatusCode.OK)).GetProperty("attemptStatus").GetString());
+
+        var first = await Json(await Post(student, $"/api/exam-take/{token}/attempt/submit", new { answers = new[] { new { order, values = good } } }), HttpStatusCode.OK);
+        Assert.Equal("submitted", first.GetProperty("attemptStatus").GetString());
+        Assert.Equal(1, first.GetProperty("answered").GetInt32());
+        var seat = (await Json(await client.GetAsync(examPath), HttpStatusCode.OK)).GetProperty("seats")[0];
+        var submittedAt = seat.GetProperty("submittedAt").GetString();
+
+        // The answer to the first submit was lost; the page submits again: same attempt, nothing changes.
+        var again = await Json(await Post(student, $"/api/exam-take/{token}/attempt/submit", new { }), HttpStatusCode.OK);
+        Assert.Equal("submitted", again.GetProperty("attemptStatus").GetString());
+        var after = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal(submittedAt, after.GetProperty("seats")[0].GetProperty("submittedAt").GetString());
+        // A late save after submitting is still refused, so the page stops sending it.
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(student, $"/api/exam-take/{token}/attempt/answers/{order}", new { values = good })).StatusCode);
+
+        // "Cho làm lại": the next attempt has another number, so the device drops what it kept for the first.
+        await Json(await Post(client, $"{examPath}/seats/{students[0]}/reset", new { version = after.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        var next = await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = students[0], code }), HttpStatusCode.OK);
+        Assert.Equal(2, next.GetProperty("attemptNo").GetInt32());
+        Assert.Empty(next.GetProperty("answers").EnumerateObject());
+    }
+
+    [Fact]
     public async Task A_student_who_is_locked_out_gets_back_in_after_the_teacher_resets_the_seat()
     {
         var (client, classId, students) = await Teacher("Phạm Hoa");

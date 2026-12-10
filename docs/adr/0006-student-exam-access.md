@@ -15,6 +15,12 @@ Giáo viên muốn học sinh lớp 2 tự làm đề kiểm tra online. Hệ th
 - **Chống dò mã**: nhập sai năm lần thì mã bị khóa, giáo viên mở lại. Mọi route `/api/exam-take/*` có giới hạn 300 yêu cầu mỗi phút cho mỗi địa chỉ IP (ASP.NET Core rate limiting).
 - API học sinh **không bao giờ trả đáp án** khi đề đang mở. Đáp án chỉ hiện sau khi giáo viên đóng đề và bật "cho xem kết quả".
 - Tài khoản giáo viên không còn quyền ghi (hết hạn hoặc bị khóa) thì học sinh không vào làm bài được.
+- Bổ sung 11/12/2026 (#85), **làm bài bền vững**:
+  - Trang làm bài giữ câu chưa lưu trong `localStorage` của máy, theo link đề, học sinh và **số lượt**. Trang tự gửi lại câu đó (chờ 1, 2, 4… giây, tối đa 30 giây; lỗi 429 thì chờ đúng `Retry-After`).
+  - Lệnh nộp mang theo các câu còn chờ. Nếu có một câu sai dạng thì cả lệnh nộp bị từ chối (400) và bài chưa nộp.
+  - Nộp lại khi lượt đã nộp thì trả 200, không đổi gì; thời điểm nộp vẫn là lần đầu.
+  - **Ân hạn 15 giây** sau hạn nộp: câu lưu và câu đi kèm lệnh nộp trong khoảng này vẫn được tính. Lượt chỉ tự nộp từ hạn nộp + 15 giây. Lệnh nộp trong ân hạn cho trạng thái `auto_submitted`.
+  - Đồng hồ của học sinh vẫn hiện hạn nộp thật. Đóng đề thì nộp ngay, không có ân hạn.
 
 ## Hệ quả
 
