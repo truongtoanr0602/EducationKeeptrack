@@ -1,7 +1,8 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Phân tích câu (#89): after closing, the teacher sees how each question went and opens one student's work.
+// Phân tích câu (#89) and Xuất kết quả (#90): after closing, the teacher sees how each question went, downloads the
+// results and opens one student's work.
 
 async function write(page: Page, path: string, data: unknown, method = "POST") {
   const csrf = await (await page.request.get("/api/auth/csrf")).json();
@@ -68,6 +69,10 @@ test("the teacher reads the item analysis and opens one student's work", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   const axe = await new AxeBuilder({ page }).include(".item-analysis").include(".seats-board").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+
+  // Xuất kết quả (#90).
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Xuất Excel" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^de-phan-tich-ket-qua-\d{4}-\d{2}-\d{2}\.xlsx$/);
 
   await page.getByRole("button", { name: names[1] }).click();
   const work = page.getByRole("dialog", { name: `Bài làm của ${names[1]}` });

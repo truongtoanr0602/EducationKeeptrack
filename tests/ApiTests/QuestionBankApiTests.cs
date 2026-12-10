@@ -406,6 +406,43 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
     }
 
     [Fact]
+    public async Task Results_export_to_excel_once_the_exam_is_closed()
+    {
+        var (client, examPath, items, exam, students) = await DraftExam(3, "Nguyễn Văn An", "Trần Thị Bình");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{examPath}/results.xlsx")).StatusCode);
+        var opened = await Json(await Post(client, $"{examPath}/open", new { version = exam.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{examPath}/results.xlsx")).StatusCode);
+        var token = opened.GetProperty("publicToken").GetString()!;
+        var seat = opened.GetProperty("seats").EnumerateArray().Single(s => s.GetProperty("studentName").GetString() == "Nguyễn Văn An");
+        using (var student = app.Client())
+        {
+            await Json(await Post(student, $"/api/exam-take/{token}/join", new { studentId = seat.GetProperty("studentId").GetString(), code = seat.GetProperty("code").GetString() }), HttpStatusCode.OK);
+            var answers = items.Take(2).Select(x => new { order = x.GetProperty("order").GetInt32(), values = Key(x) }).ToArray();
+            await Json(await Post(student, $"/api/exam-take/{token}/attempt/submit", new { answers }), HttpStatusCode.OK);
+        }
+        var current = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        await Json(await Post(client, $"{examPath}/close", new { version = current.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+
+        var response = await client.GetAsync($"{examPath}/results.xlsx");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Matches(@"^de-thu-ket-qua-\d{4}-\d{2}-\d{2}\.xlsx$", response.Content.Headers.ContentDisposition!.FileName!.Trim('"'));
+        using var book = new ClosedXML.Excel.XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var results = book.Worksheet("Kết quả");
+        Assert.Equal("Đề thử", results.Cell(1, 1).GetString());
+        Assert.Equal("Học sinh", results.Cell(4, 2).GetString());
+        Assert.Equal(("Nguyễn Văn An", "Đã nộp", 2, 3), (results.Cell(5, 2).GetString(), results.Cell(5, 3).GetString(), results.Cell(5, 4).GetValue<int>(), results.Cell(5, 5).GetValue<int>()));
+        Assert.Equal(("Trần Thị Bình", "Chưa vào", ""), (results.Cell(6, 2).GetString(), results.Cell(6, 3).GetString(), results.Cell(6, 4).GetString()));
+        var byItem = book.Worksheet("Từng câu");
+        Assert.Equal($"Câu {items[0].GetProperty("order").GetInt32()}", byItem.Cell(1, 2).GetString());
+        Assert.Equal("Nguyễn Văn An", byItem.Cell(4, 1).GetString());
+        Assert.Equal("—", byItem.Cell(4, 4).GetString());
+        Assert.True(byItem.Cell(5, 1).IsEmpty());
+
+        var (other, _, _) = await LearningHttp.Teacher(app, "bank-other");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{examPath}/results.xlsx")).StatusCode);
+    }
+
+    [Fact]
     public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
     {
         var (client, classId, students) = await Teacher("Phạm Hoa");

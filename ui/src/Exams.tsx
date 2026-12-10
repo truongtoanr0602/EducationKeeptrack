@@ -1,5 +1,5 @@
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Download, Eye } from "lucide-react";
 import { confirmAction } from "./ui/confirm";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
@@ -337,6 +337,8 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
             )}
             {exam.status === "closed" && waiting > 0 && <span id="confirm-waits" className="hint">Chấm xong {waiting} bài tự luận rồi mới xác nhận được.</span>}
             {exam.status === "confirmed" && <span className="success-text">Kết quả đã vào bài đánh giá và hồ sơ năng lực.</span>}
+            {/* Xuất kết quả (#90): a read, so it stays available when the account cannot write. */}
+            <a className="button-link" href={`/api${path}/results.xlsx`} download><Download size={18} aria-hidden="true" /> Xuất Excel</a>
           </div>
         )}
       </section>
