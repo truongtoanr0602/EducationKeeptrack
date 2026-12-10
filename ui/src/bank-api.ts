@@ -191,6 +191,11 @@ export type ExamSeat = {
   deadline: string | null;
   locked: boolean;
   failedTries: number;
+  /** Trạng thái phòng thi (#88), for a running attempt only. */
+  connection: "online" | "offline" | null;
+  minutesAway: number | null;
+  /** Seconds to the deadline when the board was read; null without a duration or when not running. */
+  secondsLeft: number | null;
   skills:
     | {
         skillId: string;

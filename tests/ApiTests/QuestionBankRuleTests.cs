@@ -201,6 +201,18 @@ public sealed class QuestionBankRuleTests
     private static readonly DateTimeOffset Due = DateTimeOffset.UnixEpoch.AddMinutes(30);
 
     [Fact]
+    public void Connection_is_online_within_a_minute_of_being_seen_and_only_for_a_running_attempt()
+    {
+        var (exam, seat) = Running();
+        var start = DateTimeOffset.UnixEpoch;
+        Assert.Equal((ExamConnection.Online, 0), ExamConnection.Of(seat, start.AddSeconds(60)));
+        Assert.Equal((ExamConnection.Offline, 1), ExamConnection.Of(seat, start.AddSeconds(61)));
+        Assert.Equal((ExamConnection.Offline, 4), ExamConnection.Of(seat, start.AddMinutes(4.5)));
+        Assert.Equal(200, seat.SubmitByStudent(exam, [], start.AddMinutes(5)).Status);
+        Assert.Null(ExamConnection.Of(seat, start.AddMinutes(5)));
+    }
+
+    [Fact]
     public void Item_analysis_counts_submitted_attempts_and_names_the_common_wrong_answers()
     {
         var essay = new QuestionInput("C", QuestionType.Essay, QuestionLevel.Apply, E3, [], null, "Giải thích vì sao", null, [], [], false, 0, 2m);

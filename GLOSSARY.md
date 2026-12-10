@@ -106,6 +106,9 @@ Mã bốn số riêng của từng học sinh trong một đề kiểm tra, dùn
 **Lượt làm bài**:
 Lần làm bài online duy nhất của một học sinh trong một đề kiểm tra: tự lưu sau mỗi câu (câu chưa lưu được giữ trong máy và tự gửi lại), tự nộp khi hết giờ hoặc khi giáo viên đóng đề; giáo viên có thể cho em làm lại, và mỗi lần làm lại là một lượt mới có số lượt riêng.
 
+**Mất kết nối**:
+Trạng thái của một lượt làm bài đang diễn ra khi máy chủ không nghe thấy trang làm bài của học sinh quá 60 giây. Trang làm bài gửi một **nhịp tim** mỗi 30 giây khi đang hiện; mọi yêu cầu khác của trang cũng tính. Ngược lại là **Đang kết nối**. Nhịp tim không đổi bài làm, không đổi version và không bao giờ tự nộp bài.
+
 **Xuất kết quả**:
 Tệp Excel của một đề kiểm tra đã đóng: trang "Kết quả" có điểm và số câu đúng theo kỹ năng chính của từng học sinh; trang "Từng câu" có câu trả lời của từng em cho từng câu, kèm đáp án, tô xanh khi đúng và đỏ khi sai. Đề nháp hoặc đang mở thì chưa xuất được.
 

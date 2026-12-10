@@ -213,6 +213,26 @@ public sealed class ExamItem
 
 public enum JoinOutcome { Ok, WrongCode, Locked }
 
+/// <summary>
+/// Whether a running attempt's page is still in touch (#88), from the last time the server heard from it: any student
+/// request or the page's heartbeat every 30 seconds while it shows.
+/// </summary>
+public static class ExamConnection
+{
+    public const string Online = "online", Offline = "offline";
+    public static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
+
+    /// <summary>Null when the attempt is not running; otherwise online, or offline with the whole minutes since last seen.</summary>
+    public static (string State, int MinutesAway)? Of(ExamSeat seat, DateTimeOffset now)
+    {
+        if (seat.AttemptStatus != AttemptStatus.InProgress) return null;
+        var seen = seat.LastSeenAt ?? seat.StartedAt;
+        if (seen is not { } at) return (Offline, 0);
+        var away = now - at;
+        return away <= Window ? (Online, 0) : (Offline, (int)away.TotalMinutes);
+    }
+}
+
 /// <summary>What the teacher gave one essay: points, a short remark and when.</summary>
 public sealed record ManualGrade(decimal Points, string? Comment, DateTimeOffset GradedAt);
 
@@ -251,6 +271,8 @@ public sealed class ExamSeat
     /// <summary>Essays the student answered that the teacher has not scored yet.</summary>
     public int PendingEssays { get; private set; }
     public int Version { get; private set; } = 1;
+    /// <summary>When the server last heard from the student's page (#88). Kept apart from the version: being seen is not a change.</summary>
+    public DateTimeOffset? LastSeenAt { get; private set; }
     private ExamSeat() { }
     internal ExamSeat(Exam exam, Guid studentId, string name, string code) { ExamId = exam.Id; StudentId = studentId; StudentName = name; Code = code; }
 
@@ -275,6 +297,7 @@ public sealed class ExamSeat
             Seed = RandomNumberGenerator.GetInt32(1, int.MaxValue);
         }
         Nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+        LastSeenAt = now;
         Version++;
         return JoinOutcome.Ok;
     }
@@ -393,7 +416,7 @@ public sealed class ExamSeat
 
     internal void Reset()
     {
-        AttemptStatus = Domain.AttemptStatus.None; StartedAt = null; Deadline = null; SubmittedAt = null;
+        AttemptStatus = Domain.AttemptStatus.None; StartedAt = null; Deadline = null; SubmittedAt = null; LastSeenAt = null;
         AnswersJson = "{}"; ManualJson = "{}"; AnsweredCount = 0; CorrectCount = 0; Score = 0; PendingEssays = 0; FailedTries = 0; Locked = false; Nonce = ""; Version++;
     }
 

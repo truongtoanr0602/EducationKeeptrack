@@ -443,6 +443,56 @@ public sealed class QuestionBankApiTests(TestApplication app) : IClassFixture<Te
     }
 
     [Fact]
+    public async Task Heartbeat_keeps_a_seat_connected_without_changing_versions_and_the_board_shows_who_dropped()
+    {
+        var (client, examPath, _, exam, _) = await DraftExam(2, "Nguyễn Văn An");
+        var opened = await Json(await Post(client, $"{examPath}/open", new { version = exam.GetProperty("version").GetInt32() }), HttpStatusCode.OK);
+        var token = opened.GetProperty("publicToken").GetString()!;
+        var seat = opened.GetProperty("seats")[0];
+        var join = new { studentId = seat.GetProperty("studentId").GetString(), code = seat.GetProperty("code").GetString() };
+        using var student = app.Client();
+        await Json(await Post(student, $"/api/exam-take/{token}/join", join), HttpStatusCode.OK);
+
+        static JsonElement Seat(JsonElement board) => board.GetProperty("seats")[0];
+        var board = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal("online", Seat(board).GetProperty("connection").GetString());
+        Assert.Equal(20 * 60, Seat(board).GetProperty("secondsLeft").GetInt32());
+        var version = board.GetProperty("version").GetInt32();
+
+        // 50 seconds on a heartbeat keeps it connected; it changes no version and tells the deadline and the server's time.
+        app.Clock.Advance(TimeSpan.FromSeconds(50));
+        var beat = await Json(await Post(student, $"/api/exam-take/{token}/attempt/heartbeat", new { }), HttpStatusCode.OK);
+        Assert.Equal("in_progress", beat.GetProperty("attemptStatus").GetString());
+        Assert.Equal(app.Clock.GetUtcNow(), beat.GetProperty("now").GetDateTimeOffset());
+        Assert.Equal(Seat(board).GetProperty("deadline").GetDateTimeOffset(), beat.GetProperty("deadline").GetDateTimeOffset());
+        app.Clock.Advance(TimeSpan.FromSeconds(50));
+        board = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal(("online", version), (Seat(board).GetProperty("connection").GetString(), board.GetProperty("version").GetInt32()));
+        Assert.Equal(20 * 60 - 100, Seat(board).GetProperty("secondsLeft").GetInt32());
+
+        // Quiet for over a minute: offline, with the minutes away; any request brings it back.
+        app.Clock.Advance(TimeSpan.FromSeconds(140));
+        board = await Json(await client.GetAsync(examPath), HttpStatusCode.OK);
+        Assert.Equal(("offline", 3), (Seat(board).GetProperty("connection").GetString(), Seat(board).GetProperty("minutesAway").GetInt32()));
+        await Json(await student.GetAsync($"/api/exam-take/{token}/attempt"), HttpStatusCode.OK);
+        Assert.Equal("online", Seat(await Json(await client.GetAsync(examPath), HttpStatusCode.OK)).GetProperty("connection").GetString());
+
+        // Past the deadline a heartbeat still does not submit.
+        app.Clock.Advance(TimeSpan.FromMinutes(25));
+        beat = await Json(await Post(student, $"/api/exam-take/{token}/attempt/heartbeat", new { }), HttpStatusCode.OK);
+        Assert.Equal("in_progress", beat.GetProperty("attemptStatus").GetString());
+
+        // A session replaced by a later join is refused.
+        using var other = app.Client();
+        await Json(await Post(other, $"/api/exam-take/{token}/join", join), HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post(student, $"/api/exam-take/{token}/attempt/heartbeat", new { })).StatusCode);
+
+        // Heartbeats never got in the way of the teacher: closing with the version read before them works.
+        Assert.Equal(version, (await Json(await client.GetAsync(examPath), HttpStatusCode.OK)).GetProperty("version").GetInt32());
+        await Json(await Post(client, $"{examPath}/close", new { version }), HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Submit_carries_unsaved_answers_refuses_a_malformed_one_and_is_safe_to_repeat()
     {
         var (client, classId, students) = await Teacher("Phạm Hoa");

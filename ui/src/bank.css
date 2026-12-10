@@ -616,3 +616,10 @@ span.band {
 .seat-work { padding: 0; font-size: 1rem; }
 .seats-board button.link-button { all: unset; cursor: pointer; color: var(--color-primary, #2f5bd3); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
 .seats-board button.link-button:focus-visible { outline: 2px solid var(--color-primary, #2f5bd3); outline-offset: 2px; border-radius: 4px; }
+/* Trạng thái phòng thi (#88): a second line under a running attempt's status. */
+.seat-live { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; margin-top: 2px; white-space: nowrap; }
+.seat-live .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.seat-live.online { color: #1d6b3c; }
+.seat-live.online .dot { background: #2e9d5b; }
+.seat-live.offline { color: #a12a2a; font-weight: 600; }
+.seat-live.offline .dot { background: #d64545; }

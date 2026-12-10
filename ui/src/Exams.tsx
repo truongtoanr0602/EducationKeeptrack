@@ -374,6 +374,20 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
 
 function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; canWrite: boolean; busy: boolean; onReset: (studentId: string) => void; onView: (student: { id: string; name: string }) => void }) {
   const finished = exam.status === "closed" || exam.status === "confirmed";
+  // Time left counts down between the 10-second reloads, from what the server said when the board was read.
+  const [read, setRead] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => setRead(Date.now()), [exam]);
+  const counting = !finished && exam.seats.some((s) => s.secondsLeft !== null);
+  useEffect(() => {
+    if (!counting) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [counting]);
+  const leftText = (seconds: number) => {
+    const left = Math.max(0, seconds - Math.floor((now - read) / 1000));
+    return left === 0 ? "hết giờ" : `còn ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  };
   return (
     <section className="card seats-board" aria-label="Học sinh và kết quả">
       <h2>{finished ? "Kết quả theo kỹ năng" : "Bảng mã vào bài"}</h2>
@@ -404,7 +418,16 @@ function SeatsBoard({ exam, canWrite, busy, onReset, onView }: { exam: Exam; can
                   ) : seat.studentName}
                 </th>
                 {!finished && <td className="seat-code">{seat.code}</td>}
-                <td>{seat.locked ? "Khoá mã" : attemptStates[seat.attemptStatus]}{seat.attemptStatus === "in_progress" && ` · ${seat.answered}/${seat.total}`}</td>
+                <td>
+                  {seat.locked ? "Khoá mã" : attemptStates[seat.attemptStatus]}{seat.attemptStatus === "in_progress" && ` · ${seat.answered}/${seat.total}`}
+                  {!finished && seat.connection && (
+                    <span className={`seat-live ${seat.connection}`}>
+                      <span className="dot" aria-hidden="true" />
+                      {seat.connection === "online" ? "Đang kết nối" : `Mất kết nối${seat.minutesAway ? ` ${seat.minutesAway} phút` : ""}`}
+                      {seat.secondsLeft !== null && <span className="seat-left"> · {leftText(seat.secondsLeft)}</span>}
+                    </span>
+                  )}
+                </td>
                 <td>{seat.attemptStatus === "submitted" || seat.attemptStatus === "auto_submitted" ? `${seat.correct}/${seat.total}` : "—"}</td>
                 {finished && (
                   <td>
