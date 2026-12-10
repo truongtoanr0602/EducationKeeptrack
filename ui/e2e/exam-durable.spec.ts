@@ -126,3 +126,33 @@ test("when time runs out, the answer still waiting goes with the automatic submi
   expect([done.attemptStatus, done.answered]).toEqual(["auto_submitted", 1]);
   await phone.close();
 });
+
+test("a refused answer is dropped without reloading, and an answer refused for too many requests (429) is sent again", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { token, code, student, seat } = await setup(page, 30);
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const kid = await phone.newPage();
+  await join(kid, token, student.name, code);
+  let reloads = 0;
+  kid.on("request", (r) => r.method() === "GET" && r.url().endsWith("/attempt") && reloads++);
+
+  // The server refuses this one answer as malformed: no reload loop, and the next answer still saves.
+  await kid.route("**/attempt/answers/**", (route) => route.fulfill({ status: 400, json: { errors: { value: ["Câu trả lời không hợp lệ."] } } }), { times: 1 });
+  await kid.getByRole("radio").first().click();
+  await kid.waitForTimeout(3000);
+  expect(reloads).toBe(0);
+
+  // The class network is over the limit once: the answer waits as long as asked, then is saved.
+  await kid.getByRole("button", { name: "Câu sau" }).click();
+  await kid.route("**/attempt/answers/**", (route) => route.fulfill({ status: 429, json: { retryAfterSeconds: 1 } }), { times: 1 });
+  await kid.getByRole("radio").first().click();
+  await expect.poll(async () => (await seat()).answered, { timeout: 30_000 }).toBe(1);
+  await expect(kid.getByText("Đã lưu")).toBeVisible();
+  expect(reloads).toBe(0);
+
+  await kid.getByRole("button", { name: "Nộp bài" }).click();
+  await kid.getByRole("alertdialog").getByRole("button", { name: "Nộp bài" }).click();
+  await expect(kid.getByRole("heading", { name: /Em đã nộp bài/ })).toBeVisible();
+  expect((await seat()).attemptStatus).toBe("submitted");
+  await phone.close();
+});

@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { api, ApiError } from "./api";
 import { stemParts, type FillMode, type QuestionType } from "./bank-api";
 import { sanitizeStem } from "./rich-stem";
-import { retryable, TakeQueue, type SaveState } from "./take-queue";
+import { attemptOver, retryable, TakeQueue, type SaveState } from "./take-queue";
 import "./bank.css";
 import "./rich-stem.css";
 
@@ -93,7 +93,7 @@ export function ExamTake({ token }: { token: string }) {
   const [error, setError] = useState("");
   // Lives above the attempt view, which a reload replaces, so the answers waiting to be sent are not lost with it.
   const [queue] = useState(() => new TakeQueue(base, token));
-  useEffect(() => () => queue.dispose(), [queue]);
+  useEffect(() => queue.start(), [queue]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -405,7 +405,7 @@ function AttemptView({
     queue.keep(order, values);
   }
   // Submitting takes the waiting answers along and is safe to repeat. When time ran out it keeps trying on its own.
-  async function submit(automatic = false, delay = 1000): Promise<void> {
+  async function submit(automatic = false, delay = 1000, dropped = false): Promise<void> {
     setBusy(true);
     queue.pause();
     try {
@@ -414,8 +414,13 @@ function AttemptView({
       setConfirming(false);
       onChange(done);
     } catch (e) {
+      // A waiting answer the server refuses as malformed would refuse every submit: drop it and submit what was saved.
+      if (!dropped && e instanceof ApiError && e.errors?.answers) {
+        queue.drop();
+        return submit(automatic, delay, true);
+      }
       const { again, after } = retryable(e);
-      if (!again) {
+      if (!again || attemptOver(e)) {
         queue.resume();
         setConfirming(false);
         onExpired();

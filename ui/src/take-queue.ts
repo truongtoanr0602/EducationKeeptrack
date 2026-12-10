@@ -35,6 +35,9 @@ function write(token: string, value: Stored | null) {
   }
 }
 
+/** The attempt itself is over or no longer ours (submitted, time up, exam closed, session ended): stop and reload. */
+export const attemptOver = (e: unknown) => e instanceof ApiError && (e.status === 401 || !!e.errors?.attempt);
+
 /** Whether a failed request is worth sending again, and after how long the server asked for (429). */
 export function retryable(e: unknown): { again: boolean; after?: number } {
   if (!(e instanceof ApiError)) return { again: true }; // network error: fetch rejected
@@ -62,13 +65,16 @@ export class TakeQueue {
   constructor(
     private base: string,
     private token: string,
-  ) {
-    window.addEventListener("online", this.wake);
-  }
+  ) {}
 
-  dispose() {
-    window.removeEventListener("online", this.wake);
-    if (this.timer !== null) window.clearTimeout(this.timer);
+  /** Listens for the network coming back while the page is shown; returns the cleanup. */
+  start() {
+    window.addEventListener("online", this.wake);
+    return () => {
+      window.removeEventListener("online", this.wake);
+      if (this.timer !== null) window.clearTimeout(this.timer);
+      this.timer = null;
+    };
   }
 
   subscribe(listener: () => void) {
@@ -90,6 +96,7 @@ export class TakeQueue {
     this.stored = { student, attemptNo, pending: mine };
     this.pending = { ...mine };
     this.closed = false;
+    this.paused = false;
     if (Object.keys(mine).length > 0) write(this.token, this.stored);
     else write(this.token, null);
     this.kick();
@@ -131,6 +138,16 @@ export class TakeQueue {
     this.kick();
   }
 
+  /** Drops what waits (the server refused it as malformed): it would be refused again, and with the submit too. */
+  drop(order?: number) {
+    if (order === undefined) this.pending = {};
+    else delete this.pending[String(order)];
+    if (this.stored) {
+      this.stored.pending = this.pending;
+      write(this.token, this.has() ? this.stored : null);
+    }
+  }
+
   /** The attempt is over and stored: nothing is kept for it any more. */
   clear() {
     this.pending = {};
@@ -160,13 +177,7 @@ export class TakeQueue {
     try {
       const saved = await api<{ attemptStatus: string }>(`${this.base}/attempt/answers/${order}`, "PUT", { values });
       // Only what was sent is done: a change made while it travelled stays waiting.
-      if (same(this.pending[String(order)], values)) {
-        delete this.pending[String(order)];
-        if (this.stored) {
-          this.stored.pending = this.pending;
-          write(this.token, this.has() ? this.stored : null);
-        }
-      }
+      if (same(this.pending[String(order)], values)) this.drop(order);
       this.delay = 0;
       this.sending = false;
       if (saved.attemptStatus !== "in_progress") return this.close();
@@ -174,8 +185,14 @@ export class TakeQueue {
       this.kick();
     } catch (e) {
       this.sending = false;
+      if (attemptOver(e)) return this.close();
       const { again, after } = retryable(e);
-      if (!again) return this.close();
+      if (!again) {
+        // Only this answer was refused (malformed, unknown question): drop it and go on, never reload for it.
+        if (same(this.pending[String(order)], values)) this.drop(order);
+        this.set(this.has() ? "saving" : "idle");
+        return this.kick();
+      }
       this.delay = Math.min(30_000, this.delay ? this.delay * 2 : 1000);
       this.set("retrying");
       if (this.paused) return;
