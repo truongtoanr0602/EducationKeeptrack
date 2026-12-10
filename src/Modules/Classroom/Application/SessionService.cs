@@ -82,7 +82,9 @@ public sealed class SessionService(ISessionRepository repository, TimeProvider c
         {
             var item = await repository.FindSessionAsync(owner, classId, id, ct);
             if (item is null) return new(null, ClassroomFailure.NotFound);
-            var problem = item.TryChangeStatus(input);
+            var replaced = item.Status == "cancelled" && await repository.HasReplacementAsync(owner, classId, id, ct);
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(ClassSession.TimeZone)).DateTime);
+            var problem = item.TryChangeStatus(input, replaced, today);
             if (problem is not null) return new(null, problem.IsConflict ? ClassroomFailure.Conflict : ClassroomFailure.Invalid, problem.Message, problem.Errors);
             repository.Add(new SessionChange(item, "session.statusChanged", clock.GetUtcNow()));
             await repository.SaveAsync(ct);

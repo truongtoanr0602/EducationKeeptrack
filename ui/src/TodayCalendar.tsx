@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CancelSession, type CancelTarget } from "./CancelSession";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import "./calendar.css";
 import { BulkCreate } from "./BulkCreate";
@@ -125,6 +126,7 @@ export default function TodayCalendar({
       onSelect(shiftMonth(selected, e.key === "PageDown" ? 1 : -1));
     }
   }
+  const [cancelSlot, setCancelSlot] = useState<CancelTarget | null>(null);
   const unplannedToday = (days.get(selected) ?? []).filter(
     (e): e is Extract<DayEntry, { kind: "unplanned" }> =>
       e.kind === "unplanned",
@@ -219,12 +221,30 @@ export default function TodayCalendar({
           <ul>
             {unplannedToday.map((e) => (
               <li key={e.key}>
-                {hhmm(e.slot.startTime)}–{hhmm(e.slot.endTime)} ·{" "}
-                {e.slot.className}
+                <span>
+                  {hhmm(e.slot.startTime)}–{hhmm(e.slot.endTime)} ·{" "}
+                  {e.slot.className}
+                </span>
+                {/* A schedule slot can be called off before it exists: it is created, then cancelled (round 4, Q8). */}
+                {canWrite && (
+                  <button type="button" aria-haspopup="dialog" onClick={() => setCancelSlot({ ...e.slot })}>
+                    Cho nghỉ
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         </div>
+      )}
+      {cancelSlot && (
+        <CancelSession
+          target={cancelSlot}
+          onClose={() => setCancelSlot(null)}
+          onCancelled={() => {
+            void reload();
+            onCreated();
+          }}
+        />
       )}
       {canWrite && (
         <BulkCreate

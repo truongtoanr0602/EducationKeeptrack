@@ -1697,3 +1697,12 @@
 .today-card .today-time { grid-row: auto; font-weight: 700; color: var(--color-foreground); }
 .sessions-more > summary { white-space: nowrap; }
 .sessions-bar { flex-wrap: wrap; } .sessions-bar .month-stepper { min-width: 0; }
+/* Round 4, Q8: the session card's "⋯" (Cho nghỉ / Khôi phục) sits in its top-right corner, outside the card's big button. */
+.today-card { position: relative; }
+.today-card > .today-more { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.today-card > .today-more ~ .today-head { padding-right: 64px; }
+.cancel-session fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.cancel-session legend { font-weight: 600; margin-bottom: 6px; }
+.cancel-message { margin: 8px 0 12px; padding: 10px 12px; border-left: 3px solid var(--color-primary); background: var(--color-muted); border-radius: 8px; }
+.cal-unplanned li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.today-card .today-title > .today-reason { color: #9a3412; font-weight: 600; }

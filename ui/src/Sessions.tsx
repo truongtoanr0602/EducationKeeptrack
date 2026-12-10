@@ -83,7 +83,8 @@ export function Sessions({
   // Attendance counts and class size per session, for the second line of each row (round 4, Q18).
   const [counts, setCounts] = useState<Map<string, { present: number; students: number }>>(new Map());
   const [missing, setMissing] = useState<MissingAttendance[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // "Xếp buổi học bù" after cancelling on Hôm nay opens this screen with the cancelled session selected.
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("session"));
   const [form, setForm] = useState<
     { kind: "schedule" } | { kind: "session"; source?: ClassSession } | null
   >(null);

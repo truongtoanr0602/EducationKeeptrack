@@ -57,6 +57,38 @@ public sealed class AttendanceTests(TestApplication app) : IClassFixture<TestApp
     }
 
     [Fact]
+    public async Task A_cancelled_session_comes_back_as_planned_only_before_its_day_passes_and_without_a_makeup()
+    {
+        var (client, classId, _) = await Setup();
+        using (client)
+        {
+            var path = $"/api/classes/{classId}";
+            var day = DateOnly.FromDateTime(app.Clock.GetUtcNow().UtcDateTime).AddDays(7);
+            async Task<string> Cancelled(DateOnly date)
+            {
+                var created = await (await TestApplication.Post(client, $"{path}/sessions", new { date = date.ToString("yyyy-MM-dd"), startTime = "18:00:00", endTime = "19:00:00", kind = "regular" })).Content.ReadFromJsonAsync<JsonElement>();
+                var id = created.GetProperty("id").GetString()!;
+                Assert.Equal(HttpStatusCode.OK, (await Put(client, $"{path}/sessions/{id}", new { status = "cancelled", reason = "Nghỉ lễ", version = 1 })).StatusCode);
+                return id;
+            }
+            var upcoming = await Cancelled(day);
+            Assert.Equal(HttpStatusCode.Conflict, (await Put(client, $"{path}/sessions/{upcoming}", new { status = "held", version = 2 })).StatusCode);
+            var restored = await Put(client, $"{path}/sessions/{upcoming}", new { status = "planned", version = 2 });
+            Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+            var back = await restored.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("planned", back.GetProperty("status").GetString());
+            Assert.Equal(JsonValueKind.Null, back.GetProperty("reason").ValueKind);
+
+            var past = await Cancelled(day.AddDays(-30));
+            Assert.Equal(HttpStatusCode.Conflict, (await Put(client, $"{path}/sessions/{past}", new { status = "planned", version = 2 })).StatusCode);
+
+            var replaced = await Cancelled(day.AddDays(1));
+            Assert.Equal(HttpStatusCode.Created, (await TestApplication.Post(client, $"{path}/sessions", new { date = day.AddDays(2).ToString("yyyy-MM-dd"), startTime = "18:00:00", endTime = "19:00:00", kind = "makeup", replacesSessionId = replaced })).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await Put(client, $"{path}/sessions/{replaced}", new { status = "planned", version = 2 })).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Attendance_is_unique_rejects_stale_tabs_and_missing_list_excludes_cancelled_sessions()
     {
         var (client, classId, studentId) = await Setup();

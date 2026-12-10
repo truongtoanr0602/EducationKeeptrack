@@ -50,9 +50,19 @@ public sealed class ClassSession
         if (Status != "held") throw new InvalidOperationException("Chỉ điểm danh buổi đã diễn ra.");
         Version++;
     }
-    public EnrollmentTransitionProblem? TryChangeStatus(SessionStatusInput input)
+    /// <param name="hasReplacement">A make-up session points at this one and is not cancelled.</param>
+    /// <param name="today">Today's date in Vietnam.</param>
+    public EnrollmentTransitionProblem? TryChangeStatus(SessionStatusInput input, bool hasReplacement = false, DateOnly? today = null)
     {
-        if (input.Version != Version || Status == "cancelled") return new(true, "Buổi học đã thay đổi hoặc đã hủy. Vui lòng tải lại; tạo buổi học bù nếu cần.");
+        if (input.Version != Version) return new(true, "Buổi học đã thay đổi hoặc đã hủy. Vui lòng tải lại; tạo buổi học bù nếu cần.");
+        // A cancelled session can be put back (a mistaken tap on a phone) only as planned, only while its day has not
+        // passed, and only when no make-up session replaces it; otherwise the make-up is the way to teach it.
+        if (Status == "cancelled")
+        {
+            if (input.Status != "planned") return new(true, "Buổi học đã hủy. Khôi phục buổi trước, hoặc tạo buổi học bù.");
+            if (hasReplacement) return new(true, "Buổi này đã có buổi học bù, không khôi phục được.");
+            if (today is { } day && Date < day) return new(true, "Buổi đã qua ngày, không khôi phục được. Hãy tạo buổi học bù nếu cần.");
+        }
         if (input.Status == Status) return new(true, "Buổi học đang ở trạng thái này.");
         var errors = new Dictionary<string, string[]>();
         if (input.Status is not ("planned" or "held" or "cancelled")) errors["status"] = ["Trạng thái buổi học không hợp lệ."];
