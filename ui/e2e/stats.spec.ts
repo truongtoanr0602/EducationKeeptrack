@@ -38,14 +38,15 @@ test("Thống kê shows the month across classes, one class on its own, and fits
   await expect(page).toHaveURL(/#\/stats$/);
   await expect(page.getByRole("heading", { name: "Thu 6 tháng gần đây" })).toBeVisible();
   await expect(page.getByRole("table", { name: "Học phí và tiền đã thu cho học phí của từng tháng" }).locator("tbody tr")).toHaveCount(6);
-  const absent = page.getByRole("region", { name: "Chuyên cần" });
-  await expect(absent.getByRole("listitem").filter({ hasText: student.name })).toContainText("Vắng 3/3 buổi");
+  // All classes: the list shows the first few (earlier runs on the demo account add more), so only that it is there.
+  await expect(page.getByRole("region", { name: "Chuyên cần" }).getByRole("listitem").first()).toContainText("Vắng");
 
   // One class: its row, its teaching time and the detailed reconciliation.
   await page.getByRole("region", { name: "Theo lớp" }).getByRole("link", { name, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/stats/classes/${classroom.id}$`));
   await expect(page.getByRole("heading", { name: `Thống kê lớp ${name}` })).toBeAttached();
   await expect(page.getByRole("region", { name: "Giờ dạy" })).toContainText("4 giờ 30 phút");
+  await expect(page.getByRole("region", { name: "Chuyên cần" }).getByRole("listitem").filter({ hasText: student.name })).toContainText("Vắng 3/3 buổi");
   await expect(page.getByRole("region", { name: "Học sinh vào và nghỉ" })).toContainText(student.name);
   await expect(page.getByRole("region", { name: "Đối soát chi tiết" })).toBeVisible();
 
