@@ -1,5 +1,5 @@
 import { MonthStepper } from "./ui/month-stepper";
-import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { Menu } from "./ui/menu";
 import { loadMonth } from "./reports-api";
 import { formatMonth } from "./format-date";
@@ -132,6 +132,10 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
         <div>
           <h1>Học phí</h1>
         </div>
+        {/* On a phone Thống kê has no tab of its own (round 4, Q5): it opens from here and from Hôm nay. */}
+        <a className="button-link" href={href({ name: "stats" })}>
+          <BarChart3 size={18} aria-hidden="true" /> Thống kê
+        </a>
       </div>
       <div className="billing-filters">
         <MonthStepper

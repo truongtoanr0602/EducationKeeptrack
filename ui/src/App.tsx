@@ -44,6 +44,9 @@ const Tuition = lazy(() =>
 const Learning = lazy(() =>
   import("./Learning").then((m) => ({ default: m.Learning })),
 );
+const Stats = lazy(() =>
+  import("./Stats").then((m) => ({ default: m.Stats })),
+);
 const Billing = lazy(() =>
   import("./Billing").then((m) => ({ default: m.Billing })),
 );
@@ -94,17 +97,20 @@ const emptyDraft: CreateClassDraft = { name: "", subject: "", description: "" };
 
 // Five task-centred areas (design-system MASTER §7): one entry point per job, bottom tabs on a phone and a tablet,
 // a left sidebar from 1024px.
-type MainTab = "today" | "classes" | "billing" | "reports" | "account";
+type MainTab = "today" | "classes" | "billing" | "stats" | "reports" | "account";
 const mainTabs: { name: MainTab; label: string; short: string }[] = [
   { name: "today", label: "Hôm nay", short: "Hôm nay" },
   { name: "classes", label: "Lớp học", short: "Lớp" },
   { name: "billing", label: "Học phí", short: "Học phí" },
+  { name: "stats", label: "Thống kê", short: "Thống kê" },
   { name: "reports", label: "Báo cáo", short: "Báo cáo" },
   { name: "account", label: "Tài khoản & dịch vụ", short: "Tôi" },
 ];
 // Four tabs on the bar (round 3, Q2): reports are reached from the class (its Báo cáo tab), the student page and
 // Hôm nay; the month's money is on top of Học phí. #/reports still opens and keeps its title.
 const navTabs = mainTabs.filter((tab) => tab.name !== "reports");
+// The phone keeps four tabs (round 4, Q5): Thống kê opens from the top of Học phí and from Hôm nay.
+const bottomTabs = navTabs.filter((tab) => tab.name !== "stats");
 
 export function App() {
   const route = useRoute();
@@ -223,7 +229,7 @@ export function App() {
   // Học phí and Báo cáo also open one class (#/billing/classes/<id>, #/reports/classes/<id>).
   const routeClass =
     route.name === "class" ||
-    ((route.name === "billing" || route.name === "reports") && route.classId)
+    ((route.name === "billing" || route.name === "reports" || route.name === "stats") && route.classId)
       ? (route.classId ?? null)
       : null;
   const missing =
@@ -611,6 +617,9 @@ export function App() {
             {route.name === "billing" && !route.classId && (
               <Billing me={me} classes={classes} />
             )}
+            {route.name === "stats" && (
+              <Stats key={route.classId ?? "all"} me={me} classes={classes} classId={route.classId} />
+            )}
             {route.name === "reports" && !route.classId && (
               <MonthReport me={me} classes={classes} />
             )}
@@ -684,7 +693,7 @@ export function App() {
         </main>
       </div>
       <nav className="bottom-tabs" aria-label="Điều hướng nhanh">
-        {navTabs.map((tab) => (
+        {bottomTabs.map((tab) => (
           <a
             key={tab.name}
             href={href({ name: tab.name })}

@@ -55,9 +55,10 @@ public sealed class ClassroomBillingSource(IServiceScopeFactory scopes) : IClass
                     sessionMarks.TryGetValue(id, out var mark);
                     return new BillingAttendanceSource(id, mark?.Status ?? "unmarked", mark?.Version ?? 0);
                 }).ToArray();
-                return new BillingSessionSource(session.Id, session.Date, session.StartTime, session.Status, session.Kind, session.Version, attendance);
+                return new BillingSessionSource(session.Id, session.Date, session.StartTime, session.Status, session.Kind, session.Version, attendance, session.EndTime);
             }).ToArray();
-            return new BillingClassSource(classroom.Id, classroom.Name, classStudents, result);
+            return new BillingClassSource(classroom.Id, classroom.Name, classStudents, result,
+                own.Where(x => known.Contains(x.StudentId)).Select(x => new BillingEnrollmentSource(x.StudentId, x.StartDate, x.EndDate)).ToArray());
         }).ToArray();
     }
 
@@ -84,9 +85,10 @@ public sealed class ClassroomBillingSource(IServiceScopeFactory scopes) : IClass
                 var mark = marks.SingleOrDefault(x => x.SessionId == session.Id && x.StudentId == id);
                 return new BillingAttendanceSource(id, mark?.Status ?? "unmarked", mark?.Version ?? 0);
             }).ToArray();
-            return new BillingSessionSource(session.Id, session.Date, session.StartTime, session.Status, session.Kind, session.Version, attendance);
+            return new BillingSessionSource(session.Id, session.Date, session.StartTime, session.Status, session.Kind, session.Version, attendance, session.EndTime);
         }).ToArray();
         await transaction.CommitAsync(ct);
-        return new(classId, classroom.Name, students, result);
+        return new(classId, classroom.Name, students, result,
+            enrollments.Where(x => students.Any(s => s.Id == x.StudentId)).Select(x => new BillingEnrollmentSource(x.StudentId, x.StartDate, x.EndDate)).ToArray());
     }
 }

@@ -16,6 +16,12 @@ test.describe("routes (phase 4)", () => {
     expect(to("#/billing/classes/not-a-guid")).toBe("#/billing");
   });
 
+  test("Thống kê opens for every class or for one class (round 4)", () => {
+    expect(to("#/stats")).toBe("#/stats");
+    expect(to(`#/stats/classes/${id}`)).toBe(`#/stats/classes/${id}`);
+    expect(to("#/stats/classes/not-a-guid")).toBe("#/stats");
+  });
+
   test("the class keeps Lịch, Học sinh and Học tập, and opens on Lịch", () => {
     expect(to(`#${id}`)).toBe(`#/classes/${id}/sessions`);
     expect(to(`#/classes/${id}/students`)).toBe(`#/classes/${id}/students`);

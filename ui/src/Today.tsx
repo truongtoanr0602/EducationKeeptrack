@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, MoreHorizontal, TriangleAlert } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, MoreHorizontal, TriangleAlert } from "lucide-react";
 import { Menu } from "./ui/menu";
 import { CancelSession } from "./CancelSession";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -534,6 +534,13 @@ export function Today({ me }: { me: Me }) {
             attention={attention}
             onJump={(d) => setDate(d === now ? undefined : d)}
           />
+          <a className="today-stats-tile" href={href({ name: "stats" })}>
+            <BarChart3 size={22} aria-hidden="true" />
+            <span>
+              <strong>Thống kê tháng này</strong>
+              <small>Học phí, tiền đã nhận, giờ dạy, chuyên cần</small>
+            </span>
+          </a>
           {/* Below the day's classes and the to-do list: taking attendance comes first (round 4, Q17). */}
           <SetupCard me={me} />
           <Suspense fallback={null}>

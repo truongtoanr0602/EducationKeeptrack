@@ -22,6 +22,8 @@ export type Route =
   | { name: "today" }
   | { name: "billing"; classId?: string }
   | { name: "reports"; classId?: string }
+  // Thống kê (round 4, Q5): every class, or one (#/stats/classes/<id>).
+  | { name: "stats"; classId?: string }
   | { name: "student"; studentId: string }
   | { name: "classes" }
   | {
@@ -96,7 +98,7 @@ export function parse(hash: string): Route {
   if (first === "students" && classId && guid.test(classId))
     return { name: "student", studentId: classId };
   // #/billing/classes/<id> and #/reports/classes/<id>: one class's fee or report screen.
-  if (first === "billing" || first === "reports")
+  if (first === "billing" || first === "reports" || first === "stats")
     return classId === "classes" && section && guid.test(section)
       ? { name: first, classId: section }
       : { name: first };
@@ -142,7 +144,7 @@ export function parse(hash: string): Route {
 export function href(route: Route): string {
   if (route.name === "student") return `#/students/${route.studentId}`;
   if (route.name === "today") return "#/today";
-  if (route.name === "billing" || route.name === "reports")
+  if (route.name === "billing" || route.name === "reports" || route.name === "stats")
     return route.classId
       ? `#/${route.name}/classes/${route.classId}`
       : `#/${route.name}`;

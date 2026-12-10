@@ -16,7 +16,7 @@ public static class BillingModule
     {
         services.AddDbContext<BillingDatabase>(o => o.UseNpgsql(connection, p => p.MigrationsHistoryTable("__EFMigrationsHistory", "billing")));
         services.AddScoped<IBillingRepository, BillingRepository>(); services.AddScoped<BillingService>();
-        services.AddScoped<PaymentService>(); services.AddScoped<DebtService>(); services.AddScoped<MonthSummaryService>(); services.AddScoped<AdjustmentService>();
+        services.AddScoped<PaymentService>(); services.AddScoped<DebtService>(); services.AddScoped<MonthSummaryService>(); services.AddScoped<StatsService>(); services.AddScoped<AdjustmentService>();
         services.AddScoped<StatisticsService>(); services.AddScoped<ReserveService>();
         services.AddScoped<IBillingReportSource, BillingReportSource>();
         services.AddScoped<PaymentQrService>(); services.AddScoped<ReminderService>();
@@ -93,6 +93,17 @@ public static class BillingModule
             Results.Ok(await service.FirstUnpricedAsync(Owner(http), http.RequestAborted)));
         summary.MapGet("/", async (string month, HttpContext http, MonthSummaryService service) =>
             Respond(await service.MonthAsync(Owner(http), month, http.RequestAborted)));
+        // Thống kê (round 4, Q6): one month across every class, or one class with ?classId=.
+        var stats = endpoints.MapGroup("/api/billing/stats").RequireAuthorization(policy => policy.RequireRole("Teacher"));
+        stats.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var access = await http.RequestServices.GetRequiredService<IAccountAccess>().GetAsync(Owner(http), http.RequestAborted);
+            return access.CanRead ? await next(context)
+                : Results.Json(new { message = "Tài khoản hiện không được truy cập học phí.", status = access.Status }, statusCode: 403);
+        });
+        stats.MapGet("/", async (string month, Guid? classId, HttpContext http, StatsService service) =>
+                Respond(await service.MonthAsync(Owner(http), month, classId, http.RequestAborted)));
         var recipient = endpoints.MapGroup("/api/billing/recipient").RequireAuthorization(policy => policy.RequireRole("Teacher"));
         recipient.AddEndpointFilter(async (context, next) =>
         {
