@@ -597,3 +597,8 @@ span.band {
 .rich-stem input.blank-input { min-height: 44px; }
 /* #85: the browser says it is offline; the answers stay on the device and go when it is back. */
 .take-offline { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: #fff4e5; color: #7a4100; font-weight: 600; }
+/* Xem thử (#86): the student's page inside the teacher's screen, under a banner that says nothing is kept. */
+.take-try { padding-top: 0; }
+.take-try-banner { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: #fff4e5; color: #7a4100; font-weight: 700; font-size: 1rem; }
+.take-try-title { font-size: 1.3rem; margin: 0 0 8px; }
+.take-try-skills { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0 0 8px; font-size: 1rem; }

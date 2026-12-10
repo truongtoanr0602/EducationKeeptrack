@@ -1,7 +1,7 @@
 import { useRefreshOnReturn } from "./ui/use-refresh-on-return";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import { confirmAction } from "./ui/confirm";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api, ApiError, type TeacherClass } from "./api";
 import {
   attemptStates, examLink, examStates, levelLabel, levels, pointsText, skillBand,
@@ -12,6 +12,8 @@ import { QuestionPreview } from "./QuestionBank";
 import { errorText, learningPath, viDate, type Curriculum } from "./personalization-api";
 import "./bank.css";
 import { Loading } from "./ui/loading";
+// The student page is loaded only when the teacher tries an exam (#86).
+const ExamTry = lazy(() => import("./ExamTake").then((m) => ({ default: m.ExamTry })));
 
 type Props = { classroom: TeacherClass; curriculum: Curriculum; canWrite: boolean; denied: (e: unknown) => void };
 
@@ -236,6 +238,7 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [trying, setTrying] = useState(false);
   const path = `${learningPath(classroom.id)}/exams/${examId}`;
   const load = useCallback(async () => {
     try {
@@ -269,6 +272,12 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
       setBusy(false);
     }
   }
+  if (trying)
+    return (
+      <Suspense fallback={<Loading />}>
+        <ExamTry path={path} onClose={() => setTrying(false)} />
+      </Suspense>
+    );
   if (!exam) return <div className="stack"><button onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Danh sách đề</button>{error ? <p className="error" role="alert">{error}</p> : <Loading />}</div>;
   const link = examLink(exam.publicToken);
   const done = exam.seats.filter((s) => s.attemptStatus === "submitted" || s.attemptStatus === "auto_submitted").length;
@@ -278,6 +287,8 @@ function ExamDetail({ classroom, examId, canWrite, denied, onBack }: { classroom
     <div className="stack exam-detail">
       <div className="form-actions no-print">
         <button onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Danh sách đề</button>
+        {/* Xem thử (#86): in any state, writes nothing, so it stays available when the account cannot write. */}
+        <button onClick={() => setTrying(true)}><Eye size={18} aria-hidden="true" /> Xem thử như học sinh</button>
       </div>
       <section className="card">
         <div className="card-heading">

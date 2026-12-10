@@ -950,3 +950,152 @@ function ResultList({ result }: { result: NonNullable<Attempt["result"]> }) {
     </div>
   );
 }
+
+type TrialExam = { title: string; status: string; durationMinutes: number | null; total: number; items: TakeItem[] };
+type TrialScore = { result: NonNullable<Attempt["result"]>; skills: { skillId: string; code: string | null; tasks: number; correct: number }[] };
+
+/**
+ * Xem thử (#86): the teacher takes the exam with the student's own question views, in the exam's order, before or after
+ * opening it. Nothing is stored: the answers stay in the page, "Nộp thử" asks the server to score them and shows the keys.
+ * With a duration the clock counts the time used and never submits.
+ */
+export function ExamTry({ path, onClose }: { path: string; onClose: () => void }) {
+  const [exam, setExam] = useState<TrialExam | null>(null);
+  const [error, setError] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const [index, setIndex] = useState(0);
+  const [score, setScore] = useState<TrialScore | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    api<TrialExam>(`${path}/try`).then(setExam, (e) => setError(message(e, "Không tải được đề để xem thử.")));
+  }, [path]);
+  useEffect(() => {
+    if (!exam?.durationMinutes || score) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [exam?.durationMinutes, score]);
+  const banner = (
+    <p className="take-try-banner" role="note">
+      <span>Đang xem thử — không lưu gì</span>
+      <button type="button" onClick={onClose}>
+        <X size={18} aria-hidden="true" /> Thoát xem thử
+      </button>
+    </p>
+  );
+  if (!exam)
+    return (
+      <section className="take take-try" aria-label="Xem thử như học sinh">
+        {banner}
+        {error ? <p className="error" role="alert">{error}</p> : <p role="status">Đang tải…</p>}
+      </section>
+    );
+  const items = exam.items;
+  const item = items[index];
+  const answered = items.filter((x) => (answers[String(x.order)] ?? []).some((v) => v)).length;
+  const used = Math.floor((now - started) / 1000);
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const waiting = Object.entries(answers).map(([order, values]) => ({ order: Number(order), values }));
+      setScore(await api<TrialScore>(`${path}/try/score`, "POST", { answers: waiting }));
+    } catch (e) {
+      setError(message(e, "Không chấm thử được. Thử lại nhé."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="take take-try" aria-label="Xem thử như học sinh">
+      {banner}
+      <h2 className="take-try-title">{exam.title}</h2>
+      {score ? (
+        <div className="take-card take-done">
+          <h3>Kết quả nộp thử</h3>
+          <ul className="take-try-skills" aria-label="Đúng theo kỹ năng chính">
+            {score.skills.map((s) => (
+              <li key={s.skillId}>
+                {s.code ?? "?"}: {s.correct}/{s.tasks}
+              </li>
+            ))}
+          </ul>
+          <ResultList result={score.result} />
+          <div className="take-actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                setScore(null);
+                setAnswers({});
+                setIndex(0);
+                setStarted(Date.now());
+                setNow(Date.now());
+              }}
+            >
+              Làm lại thử
+            </button>
+            <button type="button" onClick={onClose}>
+              Thoát xem thử
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="take-card">
+          <div className="take-status">
+            <span>Giáo viên xem thử</span>
+            <span>
+              Đã làm {answered}/{items.length}
+            </span>
+            {exam.durationMinutes && (
+              <span className="take-timer" role="timer" aria-live="off">
+                ⏱ {Math.floor(used / 60)}:{String(used % 60).padStart(2, "0")} / {exam.durationMinutes} phút
+              </span>
+            )}
+          </div>
+          <nav className="take-dots" aria-label="Chọn câu">
+            {items.map((x, i) => (
+              <button
+                key={x.order}
+                type="button"
+                aria-current={i === index ? "step" : undefined}
+                className={(answers[String(x.order)] ?? []).some((v) => v) ? "done" : undefined}
+                onClick={() => setIndex(i)}
+              >
+                {x.number}
+              </button>
+            ))}
+          </nav>
+          {item && (
+            <QuestionView
+              key={item.order}
+              item={item}
+              value={answers[String(item.order)] ?? []}
+              onChange={(values) => setAnswers((a) => ({ ...a, [String(item.order)]: values }))}
+            />
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="take-actions">
+            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+              <ChevronLeft size={18} aria-hidden="true" /> Câu trước
+            </button>
+            {index < items.length - 1 ? (
+              <button type="button" className="primary" onClick={() => setIndex(index + 1)}>
+                Câu sau <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="button" className="primary" disabled={busy} onClick={() => void submit()}>
+                Nộp thử
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

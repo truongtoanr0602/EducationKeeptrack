@@ -106,6 +106,9 @@ Mã bốn số riêng của từng học sinh trong một đề kiểm tra, dùn
 **Lượt làm bài**:
 Lần làm bài online duy nhất của một học sinh trong một đề kiểm tra: tự lưu sau mỗi câu (câu chưa lưu được giữ trong máy và tự gửi lại), tự nộp khi hết giờ hoặc khi giáo viên đóng đề; giáo viên có thể cho em làm lại, và mỗi lần làm lại là một lượt mới có số lượt riêng.
 
+**Xem thử**:
+Giáo viên làm thử một đề kiểm tra bằng đúng giao diện của học sinh, theo thứ tự gốc của đề, ở bất kỳ trạng thái nào của đề. "Nộp thử" chấm như một lượt làm bài thật và hiện đáp án, nhưng không tạo chỗ ngồi, lượt làm bài hay kết quả nào, và không ghi gì.
+
 **Ân hạn nộp bài**:
 15 giây sau hạn nộp của một lượt làm bài, chỉ để bù độ trễ mạng: câu trả lời tới trong khoảng này vẫn được chấm, và lượt chưa bị tự nộp. Học sinh không thấy ân hạn; đóng đề thì không có ân hạn.
 

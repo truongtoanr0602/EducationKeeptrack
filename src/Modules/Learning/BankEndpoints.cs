@@ -91,6 +91,12 @@ public static class BankEndpoints
             Respond(await service.DetailAsync(LearningAccess.Owner(http), classId, id, http.RequestAborted), d => GradingView(d, tokens, clock)));
         group.MapPut("/exams/{id:guid}/seats/{studentId:guid}/grades/{order:int}", async (Guid classId, Guid id, Guid studentId, int order, GradeInput input, HttpContext http, ExamService service) =>
             Respond(await service.GradeAsync(LearningAccess.Owner(http), classId, id, studentId, order, input, http.RequestAborted), GradedView));
+        // Xem thử (#86): the exam as a student meets it, and its scoring; nothing is written, so an expired account may use it.
+        group.MapGet("/exams/{id:guid}/try", async (Guid classId, Guid id, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
+            Respond(await service.TrialAsync(LearningAccess.Owner(http), classId, id, null, http.RequestAborted), t => TrialView(t, tokens, clock)));
+        group.MapPost("/exams/{id:guid}/try/score", async (Guid classId, Guid id, SubmitInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
+            Respond(await service.TrialAsync(LearningAccess.Owner(http), classId, id, input, http.RequestAborted), t => TrialScoreView(t, tokens, clock)))
+            .WithMetadata(new ReadsOnly());
         group.MapPost("/exams/{id:guid}/seats/{studentId:guid}/reset", async (Guid classId, Guid id, Guid studentId, ExamVersionInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
             Respond(await service.ResetSeatAsync(LearningAccess.Owner(http), classId, id, studentId, input, http.RequestAborted), d => ExamView(d, tokens, clock)));
 
@@ -183,6 +189,27 @@ public static class BankEndpoints
     private static object SkillView(Skill s) => new { s.Id, s.Code, s.Name, s.Strand };
 
     private static object BlueprintsView(IReadOnlyList<ExamBlueprint> list) => list.Select(x => new { x.Id, x.Name, x.Counts, x.LessonFrom, x.LessonTo, x.SkillIds, x.UpdatedAt });
+
+    private static object TrialView(ExamTrial trial, BankTokens tokens, TimeProvider clock)
+    {
+        var exam = trial.Detail.Exam;
+        var url = Urls(trial.Detail.Images, tokens, clock);
+        var items = exam.ItemsFor(trial.Seat);
+        return new { exam.Title, exam.Status, exam.DurationMinutes, total = items.Count, items = ExamTakeEndpoints.TakeItems(items, x => x.Snapshot.Options, url) };
+    }
+
+    private static object TrialScoreView(ExamTrial trial, BankTokens tokens, TimeProvider clock)
+    {
+        var (exam, seat) = (trial.Detail.Exam, trial.Seat);
+        var url = Urls(trial.Detail.Images, tokens, clock);
+        var codes = trial.Detail.Skills.ToDictionary(x => x.Id, x => x.Code);
+        return new
+        {
+            result = ExamTakeEndpoints.Result(exam, seat, exam.ItemsFor(seat), url),
+            skills = seat.SkillBreakdown(exam).Select(x => new { skillId = x.Key, code = codes.GetValueOrDefault(x.Key), x.Value.Tasks, correct = x.Value.CorrectEquivalent })
+                .OrderBy(x => x.code, StringComparer.OrdinalIgnoreCase).ToList()
+        };
+    }
 
     private static object GradedView(GradedSeat graded) => new
     {
