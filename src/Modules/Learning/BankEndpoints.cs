@@ -97,6 +97,14 @@ public static class BankEndpoints
         group.MapPost("/exams/{id:guid}/try/score", async (Guid classId, Guid id, SubmitInput input, HttpContext http, ExamService service, BankTokens tokens, TimeProvider clock) =>
             Respond(await service.TrialAsync(LearningAccess.Owner(http), classId, id, input, http.RequestAborted), t => TrialScoreView(t, tokens, clock)))
             .WithMetadata(new ReadsOnly());
+        // Xuất kết quả (#90): the closed exam as an Excel workbook.
+        group.MapGet("/exams/{id:guid}/results.xlsx", async (Guid classId, Guid id, HttpContext http, ExamService service) =>
+        {
+            var found = await service.ExportAsync(LearningAccess.Owner(http), classId, id, http.RequestAborted);
+            return found.Value is { } detail
+                ? Results.File(ExamResultsWorkbook.Build(detail.Exam, detail.Skills), ExamResultsWorkbook.ContentType, ExamResultsWorkbook.FileName(detail.Exam))
+                : Respond(found, x => x);
+        });
         // Phân tích câu and one student's answers (#89): reads only, for the class owner.
         group.MapGet("/exams/{id:guid}/analysis", async (Guid classId, Guid id, HttpContext http, ExamService service) =>
             Respond(await service.DetailAsync(LearningAccess.Owner(http), classId, id, http.RequestAborted), AnalysisView));

@@ -113,6 +113,16 @@ public sealed class ExamService(IQuestionBankRepository repository, IClassroomLe
         return new(new(found, seat));
     }
 
+    /// <summary>Xuất kết quả (#90): only once the exam is closed, so the sheet does not change under the teacher.</summary>
+    public async Task<LearningResult<ExamDetail>> ExportAsync(string owner, Guid classId, Guid id, CancellationToken ct)
+    {
+        var detail = await DetailAsync(owner, classId, id, ct);
+        if (detail.Value is not { } found) return detail;
+        if (found.Exam.Status is not (ExamStatus.Closed or ExamStatus.Confirmed))
+            return new(null, 400, new() { ["status"] = ["Đóng bài kiểm tra rồi mới xuất kết quả được."] });
+        return detail;
+    }
+
     /// <summary>Replaces one question of a draft by another of the same level and scope that is not in the exam yet.</summary>
     public async Task<LearningResult<ExamDetail>> SwapAsync(string owner, Guid classId, Guid id, ExamSwapInput input, CancellationToken ct)
     {
