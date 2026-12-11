@@ -1,6 +1,10 @@
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
+// Sonner's layout comes from its stylesheet in our bundle: the <style> tag it injects at runtime is blocked by the
+// production policy "style-src 'self'" (ui/nginx.conf), and without it the toasts push the page down. Before our own
+// styles, which restyle the toasts.
+import "sonner/dist/styles.css";
 import "./styles.css";
 import { trackChromeSize } from "./chrome-size";
 import { Toaster } from "sonner";
