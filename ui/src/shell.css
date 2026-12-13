@@ -927,3 +927,16 @@ label.inline input {
   gap: 4px;
   box-shadow: none;
 }
+
+/* Wide screens: a main screen (Hôm nay, Học phí…) already has its name as the page heading right below, so the top
+   bar does not repeat it. It stays for screen readers, as the breadcrumb's current page. */
+@media (min-width: 1024px) {
+  .breadcrumb .crumb-main {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
+
+/* A bottom sheet on a phone: the form's main button spans the sheet, easy to reach with a thumb. */
+@media (max-width: 767px) {
+  [data-vaul-drawer] .form-actions > button.primary { flex: 1 1 100%; }
+}

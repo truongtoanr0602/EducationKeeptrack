@@ -119,7 +119,13 @@ test("calendar shows the week, marks an unplanned slot and an overdue session, a
     "data-date",
     shift(pickedDate!, 1),
   );
-  await calendar.getByRole("button", { name: "Về hôm nay" }).click();
+  // The picked day was yesterday, so that is today: one more day, then back. One "Về hôm nay", beside the day
+  // stepper; the calendar has none of its own.
+  await calendar.locator('[aria-pressed="true"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(calendar.locator('[aria-pressed="true"]')).toHaveAttribute("data-date", shift(pickedDate!, 2));
+  await expect(calendar.getByRole("button", { name: "Về hôm nay" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Về hôm nay" }).click();
   await expect(todayCell).toHaveAttribute("aria-pressed", "true");
   await expect(sessions.filter({ hasText: name })).toContainText("18:00");
   // The existing day buttons keep their accessible names.

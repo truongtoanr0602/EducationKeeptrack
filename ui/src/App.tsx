@@ -506,7 +506,8 @@ export function App() {
                 <span className="crumb-text">Lớp học</span>
               </a>
             ) : (
-              <span aria-current="page">
+              // A main screen's name: the phone's only title; on a wide screen the page's own heading says it.
+              <span aria-current="page" className="crumb-main">
                 {mainTabs.find((tab) => tab.name === activeTab)?.label}
               </span>
             )}

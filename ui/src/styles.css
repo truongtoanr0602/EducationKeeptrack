@@ -1501,7 +1501,9 @@
   .money-figures strong.is-in { color: var(--color-success-fg); }
   .money-figures strong.is-owed { color: var(--color-danger); }
   .money-figures small { font-size: 0.75rem; color: var(--color-muted-foreground); }
-  @media (max-width: 480px) { .money-figures small { display: none; } }
+  /* On a phone the figures become rows; the note wraps under its row instead of going: "Đã nhận" is often several
+     times "Học phí" and only the note says why. */
+  @media (max-width: 480px) { .money-figures li { flex-wrap: wrap; } .money-figures small { flex-basis: 100%; } }
   .class-chips { flex-wrap: nowrap; overflow-x: auto; }
   .billing-total-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   /* Two tiers: name and debt, then class and the buttons; the tick box (in "Chọn nhiều") sits in front. */
@@ -1527,6 +1529,14 @@
   .billing-card .billing-who strong { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
   .billing-card .billing-debt { white-space: nowrap; }
   .billing-card .billing-pay { min-height: 44px; white-space: nowrap; }
+  /* One filled button per area (theme.css): "Thu tiền" is secondary on every row, and fills on the row the pointer or
+     the keyboard is on, so a list of 13 debts no longer shows 13 primary buttons. */
+  @media (hover: hover) {
+    .billing-card .billing-row:hover .billing-pay:not(:disabled),
+    .billing-card .billing-row:focus-within .billing-pay:not(:disabled) {
+      background: var(--color-primary); border-color: var(--color-primary); color: #fff;
+    }
+  }
   .billing-card .billing-more summary { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .billing-card .billing-more .menu-panel { display: grid; gap: 4px; min-width: 220px; }
   .billing-card .billing-actions { display: contents; }
@@ -1629,8 +1639,9 @@
   }
   .class-fee-strip span { color: var(--color-muted-foreground); }
   .class-fee-strip strong { color: var(--color-foreground); }
-  /* A segmented toggle, so it does not look like the class chips above it. */
-  .segmented {
+  /* A segmented toggle, so it does not look like the class chips above it. Buttons only: the fieldset form of
+     .segmented (radio tiles under a legend) keeps its own layout above. */
+  div.segmented {
     display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 12px;
     border-radius: 12px; background: #e3e8f2; border: 1px solid var(--color-border);
   }
@@ -1732,6 +1743,8 @@
 .stats-bars tbody td { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
 .stats-bars tbody td .bar { flex: 0 0 auto; max-width: 70%; }
 .stats-bars tbody td .bar-value { margin: 0; white-space: nowrap; }
+/* A long value ("21.400.000 đ · 100%") goes under its bar rather than past the card's edge on a phone. */
+.stats-bars tbody td { flex-wrap: wrap; row-gap: 2px; }
 .stats-list { list-style: none; margin: 0; padding: 0; }
 .stats-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-border); }
 .stats-list li:first-child { border-top: 0; }
@@ -1797,3 +1810,8 @@
 @media (max-width: 1023px) { .money-figures li { flex-wrap: wrap; } }
 .stats-bars tbody td:has(.bar-note) { flex-wrap: wrap; row-gap: 0; }
 .stats-bars .bar-note { flex-basis: 100%; font-size: .75rem; color: var(--color-muted-foreground); }
+
+.stats-foot { margin: 10px 0 0; font-size: .8rem; }
+
+/* Attendance hint above a not yet saved list (Today.tsx). */
+.today-hint { margin: 0 0 8px; font-size: .85rem; color: var(--color-muted-foreground); }

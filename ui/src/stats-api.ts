@@ -46,6 +46,19 @@ export function shortMoney(vnd: string, full: (v: string) => string): string {
 export const collectedShare = (m: StatsMoney): number | null =>
   Number(m.feesVnd) > 0 ? Math.floor((Number(m.collectedVnd) / Number(m.feesVnd)) * 100) : null;
 
+/** What a month's "Học phí" counts, said the same way on Học phí and Thống kê: fees arise per session held with the
+ * student present (GLOSSARY "Phí buổi học"), so the current month grows as it goes. */
+export const feesBasis = (ongoing: boolean) =>
+  ongoing ? "Buổi đã học có mặt, tính tới hôm nay" : "Buổi đã học có mặt trong tháng";
+/** Cash received in a month pays any month, so it can exceed that month's fees. */
+export const receivedBasis = "Gồm cả tiền trả nợ cũ và trả trước";
+
+/** Months before the first one with any money are dropped: a new account's chart would otherwise open on empty rows. */
+export const fromFirstMoney = <T extends StatsMoney>(months: T[]): T[] => {
+  const first = months.findIndex((m) => Number(m.feesVnd) > 0 || Number(m.receivedVnd) > 0 || Number(m.collectedVnd) > 0);
+  return first < 0 ? months.slice(-1) : months.slice(first);
+};
+
 export const loadStats = (month: string, classId: string) =>
   api<StatsView>(`/billing/stats?month=${month}${classId ? `&classId=${classId}` : ""}`);
 

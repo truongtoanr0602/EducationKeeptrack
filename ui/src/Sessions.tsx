@@ -199,6 +199,15 @@ export function Sessions({
     setSessionExpired(false);
     await load(appliedRange);
   }
+  // On a wide screen the right half would otherwise say "Chọn một buổi…": open today's session, else the next one,
+  // else the month's last. A phone opens a session as a popup, so nothing is chosen for it.
+  useEffect(() => {
+    if (phone || selectedId || sessions.length === 0) return;
+    const now = today();
+    const sorted = [...sessions].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+    const pick = sorted.find((s) => s.date >= now) ?? sorted[sorted.length - 1];
+    setSelectedId(pick.id);
+  }, [phone, selectedId, sessions]);
   const selected = sessions.find((s) => s.id === selectedId);
   return (
     <section
@@ -447,8 +456,9 @@ export function Sessions({
                   {sessionLabel(selected)}
                   {selected.kind === "makeup" ? " · Học bù" : ""}
                 </h3>
+                {/* Sibling keys must differ: with one shared key, switching sessions kept the old form beside the new one. */}
                 <SessionStatusForm
-                  key={selected.id}
+                  key={`status:${selected.id}`}
                   classId={classroom.id}
                   session={selected}
                   canWrite={access.canWrite}
@@ -471,7 +481,7 @@ export function Sessions({
                   </button>
                 )}
                 <AttendanceBoard
-                  key={selected.id}
+                  key={`board:${selected.id}`}
                   classId={classroom.id}
                   session={selected}
                   canWrite={access.canWrite}

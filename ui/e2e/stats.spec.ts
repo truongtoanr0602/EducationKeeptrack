@@ -37,7 +37,10 @@ test("Thống kê shows the month across classes, one class on its own, and fits
   }
   await expect(page).toHaveURL(/#\/stats$/);
   await expect(page.getByRole("heading", { name: "Thu 6 tháng gần đây" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Học phí và tiền đã thu cho học phí của từng tháng" }).locator("tbody tr")).toHaveCount(6);
+  // Up to six months, from the first one with any money (empty months before it are dropped), ending on this month.
+  const months = page.getByRole("table", { name: "Học phí và tiền đã thu cho học phí của từng tháng" }).locator("tbody tr");
+  await expect(months.last()).toHaveAttribute("aria-current", "true");
+  expect(await months.count()).toBeLessThanOrEqual(6);
   // All classes: the list shows the first few (earlier runs on the demo account add more), so only that it is there.
   await expect(page.getByRole("region", { name: "Chuyên cần" }).getByRole("listitem").first()).toContainText("Vắng");
 
