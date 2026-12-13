@@ -11,6 +11,7 @@ import { useSwr } from "./swr";
 import { ReceiptForm } from "./ReceiptForm";
 import { today, type Student } from "./roster-api";
 import { money } from "./tuition-api";
+import { feesBasis, receivedBasis } from "./stats-api";
 import { classHref, href } from "./router";
 import { downloadFile, monthlyReportFile, zaloUrl } from "./share-report";
 import { Popup } from "./ui/popup";
@@ -202,12 +203,12 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
           <li>
             <span>Học phí tháng {formatMonth(month)}</span>
             <strong>{money(monthMoney.feesVnd)}</strong>
-            <small>Phải đóng cho các buổi trong tháng</small>
+            <small>{feesBasis(month === today().slice(0, 7))}</small>
           </li>
           <li>
             <span>Đã nhận trong tháng {formatMonth(month)}</span>
             <strong className="is-in">{money(monthMoney.receivedVnd)}</strong>
-            <small>Gồm cả tiền trả nợ cũ</small>
+            <small>{receivedBasis}</small>
           </li>
           <li>
             <span>Còn nợ đến hôm nay</span>
@@ -370,7 +371,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                     {!paid && (
                       <button
                         aria-haspopup="dialog"
-                        className="primary billing-pay"
+                        className="billing-pay"
                         disabled={!canWrite || !ready}
                         aria-label={`Thu tiền ${item.name}`}
                         onClick={() => setReceiptFor(item)}
@@ -379,7 +380,7 @@ export function Billing({ me, classes }: { me: Me; classes: TeacherClass[] }) {
                       </button>
                     )}
                     <button
-                      className="billing-zalo"
+                      className="quiet billing-zalo"
                       disabled={sharing !== null}
                       aria-label={`Gửi Zalo cho phụ huynh ${item.name}`}
                       onClick={() => void prepare(item, key, "zalo")}

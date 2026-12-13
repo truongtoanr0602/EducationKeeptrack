@@ -10,7 +10,7 @@ import { href } from "./router";
 import { MonthStepper } from "./ui/month-stepper";
 import { Loading } from "./ui/loading";
 import { CashflowStatistics } from "./CashflowStatistics";
-import { change, collectedShare, hours, loadStats, shortMoney, type StatsView } from "./stats-api";
+import { change, collectedShare, feesBasis, fromFirstMoney, hours, loadStats, receivedBasis, shortMoney, type StatsView } from "./stats-api";
 
 const monthShort = (month: string) => `T${Number(month.slice(5, 7))}`;
 // Long lists (a big centre can have hundreds of new students in September) show the first few and a count.
@@ -97,7 +97,7 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
               <span>Học phí tháng {formatMonth(month)}</span>
               <strong>{money(data.thisMonth.feesVnd)}</strong>
               {ongoing ? (
-                <span className="money-note">Tính tới hôm nay: các buổi đã dạy</span>
+                <span className="money-note">{feesBasis(true)}</span>
               ) : (
                 <Delta now={data.thisMonth.feesVnd} before={data.previousMonth.feesVnd} label={previous} />
               )}
@@ -135,7 +135,7 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
                   </tr>
                 </thead>
                 <tbody>
-                  {data.months.map((m) => (
+                  {fromFirstMoney(data.months).map((m) => (
                     <tr key={m.month} aria-current={m.month === month ? "true" : undefined}>
                       <th scope="row">{monthShort(m.month)}</th>
                       <td>
@@ -146,7 +146,8 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
                         <span className="bar received" style={{ width: `${(Number(m.collectedVnd) / top) * 70}%` }} />
                         <span className="bar-value">
                           {money(m.collectedVnd)}
-                          {collectedShare(m) !== null && ` · ${collectedShare(m)}%`}
+                          {/* A share of a month still under way reads as a poor collection rate; it is only said once the month is over. */}
+                          {collectedShare(m) !== null && !(ongoing && m.month === month) && ` · ${collectedShare(m)}%`}
                         </span>
                         {Number(m.receivedVnd) > 0 && <span className="bar-note">Tiền nhận trong tháng: {money(m.receivedVnd)}</span>}
                       </td>
@@ -296,6 +297,7 @@ export function Stats({ me, classes, classId }: { me: Me; classes: TeacherClass[
                 </div>
               ))}
             </div>
+            <p className="muted stats-foot">Đã nhận: tiền nhận trong tháng, {receivedBasis.toLowerCase()}, nên có thể lớn hơn học phí.</p>
           </section>
 
           {chosen && (

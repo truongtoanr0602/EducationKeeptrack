@@ -153,7 +153,7 @@ export default function TodayCalendar({
         <button className="icon-button" aria-label={`Xem ${unit} sau`} onClick={() => step(1)}>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
-        <button onClick={() => onSelect(today)}>Về hôm nay</button>
+        {/* "Về hôm nay" lives once, beside the day stepper at the top of Hôm nay: moving the week moves the chosen day. */}
         <button aria-expanded={month} onClick={() => setMonth(!month)}>
           {month ? "Thu về tuần" : "Xem tháng"}
         </button>

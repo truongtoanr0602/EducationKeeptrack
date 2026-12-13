@@ -345,6 +345,10 @@ function SessionCard({
             </p>
           )}
           {notice && <p role="status">{notice}</p>}
+          {/* Everyone starts as present (round 3, Q4) while the header still says 0/N: say so, and how to change it. */}
+          {writable && unmarked && rows.length > 0 && (
+            <p className="today-hint">Mọi em đang để sẵn Có mặt. Chạm vào tên em vắng, rồi bấm Lưu điểm danh.</p>
+          )}
           <ul
             className="today-students"
             aria-label={`Điểm danh ${item.className}`}

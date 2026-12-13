@@ -26,6 +26,8 @@
   background: var(--surface-soft); color: var(--ink); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .cal-chip.unplanned { border-left-style: dashed; background: transparent; }
+/* A week cell is narrow: the label wraps (time, then class) instead of ending in "17:30 To…". */
+.cal-grid.week .cal-chip { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .cal-chip::after { content: attr(data-label); }
 .cal-chip.cancelled { text-decoration: line-through; }
 .cal-alert {

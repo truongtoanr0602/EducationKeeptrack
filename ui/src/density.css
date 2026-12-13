@@ -140,7 +140,9 @@
 .stats-toolbar .stats-filter {
   margin: 0;
 }
-.segmented {
+/* A row of buttons (div.segmented). A form's choice, fieldset.segmented (a legend over radio tiles, as in "Hình thức
+   nhận"), is laid out in styles.css: as a bordered flex box its legend sat on the track's edge. */
+div.segmented {
   display: inline-flex;
   border: 1px solid #c5c9d6;
   border-radius: 8px;

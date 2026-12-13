@@ -165,9 +165,10 @@ select[aria-invalid="true"] {
 }
 
 /* ---- Buttons: the only place their look is defined ----
-   Three tiers, so a button never looks like plain text on a white card:
+   Four tiers, so a button never looks like plain text on a white card:
    - primary (.primary): filled brand, at most one per area;
    - secondary (every other button and .button-link): brand-soft fill, brand border, brand text;
+   - quiet (.quiet): white fill, grey border, brand text, for the second action of a repeated row;
    - icon (.icon-button and the "⋯" menu triggers): 44px square, light grey fill.
    Disabled buttons turn grey instead of fading, so they do not read as a pale version of the same action.
    Links inside text stay underlined links. Every button is a 44px touch target (MASTER §10). */
@@ -222,6 +223,13 @@ button.primary:disabled {
   box-shadow: none;
   cursor: not-allowed;
   opacity: 1;
+}
+/* Quiet: a secondary action beside another one in a repeated row (Học phí's "Gửi Zalo" next to "Thu tiền"). Still a
+   bordered box, so it reads as a button, but white, so the row's main action is the one that stands out. */
+button.quiet,
+.button-link.quiet {
+  background: var(--color-card);
+  border-color: var(--color-border-strong);
 }
 .icon-button {
   min-width: 44px;

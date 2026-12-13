@@ -5,6 +5,8 @@ import { App } from "./App";
 // production policy "style-src 'self'" (ui/nginx.conf), and without it the toasts push the page down. Before our own
 // styles, which restyle the toasts.
 import "sonner/dist/styles.css";
+// The same for vaul, the bottom sheet behind every popup on a phone (see the file's header).
+import "./vaul.css";
 import "./styles.css";
 import { trackChromeSize } from "./chrome-size";
 import { Toaster } from "sonner";
