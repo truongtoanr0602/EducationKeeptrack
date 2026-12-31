@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 340" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Log loss của các phương pháp (càng ngắn càng tốt)">
+<rect width="750" height="340" fill="#fff"/>
+<text x="16" y="22" font-size="16" fill="#191919" font-weight="600">Log loss của các phương pháp (càng ngắn càng tốt)</text>
+<text x="16" y="40" font-size="12" fill="#666666">Trung bình và độ lệch chuẩn trên các hạt giống. Xanh: hai biến thể BKT. Dữ liệu mô phỏng.</text>
+<text x="190" y="70" font-size="13" fill="#191919" font-weight="600">Bộ sinh đúng giả định</text>
+<path d="M190 84V288" stroke="#e4e4e4"/>
+<text x="190" y="306" font-size="11" fill="#666666" text-anchor="middle">0.00</text>
+<path d="M245 84V288" stroke="#e4e4e4"/>
+<text x="245" y="306" font-size="11" fill="#666666" text-anchor="middle">0.25</text>
+<path d="M300 84V288" stroke="#e4e4e4"/>
+<text x="300" y="306" font-size="11" fill="#666666" text-anchor="middle">0.50</text>
+<path d="M355 84V288" stroke="#e4e4e4"/>
+<text x="355" y="306" font-size="11" fill="#666666" text-anchor="middle">0.75</text>
+<path d="M410 84V288" stroke="#e4e4e4"/>
+<text x="410" y="306" font-size="11" fill="#666666" text-anchor="middle">1.00</text>
+<text x="182" y="105" font-size="12" fill="#191919" text-anchor="end">Hằng số</text>
+<path d="M190 92H332.5q4 0 4 4v10q0 4 -4 4H190z" fill="#9a9a9a"/>
+<path d="M333.5 101H339.6" stroke="#191919" stroke-width="1.5"/>
+<text x="345.6" y="105" font-size="12" fill="#191919">0.67</text>
+<text x="182" y="139" font-size="12" fill="#191919" text-anchor="end">Lần gần nhất</text>
+<path d="M190 126H336.3q4 0 4 4v10q0 4 -4 4H190z" fill="#9a9a9a"/>
+<path d="M332.7 135H347.9" stroke="#191919" stroke-width="1.5"/>
+<text x="353.9" y="139" font-size="12" fill="#191919">0.68</text>
+<text x="182" y="173" font-size="12" fill="#191919" text-anchor="end">Trung bình các lần</text>
+<path d="M190 160H383.8q4 0 4 4v10q0 4 -4 4H190z" fill="#9a9a9a"/>
+<path d="M376.2 169H399.3" stroke="#191919" stroke-width="1.5"/>
+<text x="405.3" y="173" font-size="12" fill="#191919">0.90</text>
+<text x="182" y="207" font-size="12" fill="#191919" text-anchor="end">Quy tắc hiện tại</text>
+<path d="M190 194H306.7q4 0 4 4v10q0 4 -4 4H190z" fill="#9a9a9a"/>
+<path d="M307.6 203H313.8" stroke="#191919" stroke-width="1.5"/>
+<text x="319.8" y="207" font-size="12" fill="#191919">0.55</text>
+<text x="182" y="241" font-size="12" fill="#191919" text-anchor="end">BKT mặc định</text>
+<path d="M190 228H293.1q4 0 4 4v10q0 4 -4 4H190z" fill="#257de0"/>
+<path d="M291.5 237H302.8" stroke="#191919" stroke-width="1.5"/>
+<text x="308.8" y="241" font-size="12" fill="#191919">0.49</text>
+<text x="182" y="275" font-size="12" fill="#191919" text-anchor="end">BKT học tham số</text>
+<path d="M190 262H289.1q4 0 4 4v10q0 4 -4 4H190z" fill="#257de0"/>
+<path d="M286.7 271H299.5" stroke="#191919" stroke-width="1.5"/>
+<text x="305.5" y="275" font-size="12" fill="#191919">0.47</text>
+<text x="480" y="70" font-size="13" fill="#191919" font-weight="600">Bộ sinh sai giả định</text>
+<path d="M480 84V288" stroke="#e4e4e4"/>
+<text x="480" y="306" font-size="11" fill="#666666" text-anchor="middle">0.00</text>
+<path d="M535 84V288" stroke="#e4e4e4"/>
+<text x="535" y="306" font-size="11" fill="#666666" text-anchor="middle">0.25</text>
+<path d="M590 84V288" stroke="#e4e4e4"/>
+<text x="590" y="306" font-size="11" fill="#666666" text-anchor="middle">0.50</text>
+<path d="M645 84V288" stroke="#e4e4e4"/>
+<text x="645" y="306" font-size="11" fill="#666666" text-anchor="middle">0.75</text>
+<path d="M700 84V288" stroke="#e4e4e4"/>
+<text x="700" y="306" font-size="11" fill="#666666" text-anchor="middle">1.00</text>
+<path d="M480 92H615.4q4 0 4 4v10q0 4 -4 4H480z" fill="#9a9a9a"/>
+<path d="M616.3 101H622.5" stroke="#191919" stroke-width="1.5"/>
+<text x="628.5" y="105" font-size="12" fill="#191919">0.63</text>
+<path d="M480 126H577.4q4 0 4 4v10q0 4 -4 4H480z" fill="#9a9a9a"/>
+<path d="M576.3 135H586.6" stroke="#191919" stroke-width="1.5"/>
+<text x="592.6" y="139" font-size="12" fill="#191919">0.46</text>
+<path d="M480 160H580.3q4 0 4 4v10q0 4 -4 4H480z" fill="#9a9a9a"/>
+<path d="M579.5 169H589.1" stroke="#191919" stroke-width="1.5"/>
+<text x="595.1" y="173" font-size="12" fill="#191919">0.47</text>
+<path d="M480 194H592.3q4 0 4 4v10q0 4 -4 4H480z" fill="#9a9a9a"/>
+<path d="M592.8 203H599.7" stroke="#191919" stroke-width="1.5"/>
+<text x="605.7" y="207" font-size="12" fill="#191919">0.53</text>
+<path d="M480 228H581.3q4 0 4 4v10q0 4 -4 4H480z" fill="#257de0"/>
+<path d="M578.9 237H591.6" stroke="#191919" stroke-width="1.5"/>
+<text x="597.6" y="241" font-size="12" fill="#191919">0.48</text>
+<path d="M480 262H572.9q4 0 4 4v10q0 4 -4 4H480z" fill="#257de0"/>
+<path d="M572.5 271H581.2" stroke="#191919" stroke-width="1.5"/>
+<text x="587.2" y="275" font-size="12" fill="#191919">0.44</text>
+</svg>
