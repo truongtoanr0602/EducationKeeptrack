@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 436" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Đường ROC: phân biệt lần tới đạt hay không đạt">
+<rect width="750" height="436" fill="#fff"/>
+<text x="16" y="22" font-size="16" fill="#191919" font-weight="600">Đường ROC: phân biệt lần tới đạt hay không đạt</text>
+<text x="16" y="40" font-size="12" fill="#666666">Trung bình các hạt giống. Đường càng sát góc trên bên trái càng tốt; đường đứt là đoán ngẫu nhiên. Dữ liệu mô phỏng.</text>
+<path d="M16 56h16" stroke="#257de0" stroke-width="3"/>
+<text x="38" y="60" font-size="12" fill="#191919">BKT (tham số mặc định)</text>
+<path d="M207.2 56h16" stroke="#f47230" stroke-width="3"/>
+<text x="229.2" y="60" font-size="12" fill="#191919">Lần gần nhất</text>
+<path d="M332.4 56h16" stroke="#00b894" stroke-width="3"/>
+<text x="354.4" y="60" font-size="12" fill="#191919">Trung bình các lần</text>
+<path d="M497.2 56h16" stroke="#9a9a9a" stroke-width="3"/>
+<text x="519.2" y="60" font-size="12" fill="#191919">Quy tắc hiện tại</text>
+<text x="56" y="78" font-size="13" fill="#191919" font-weight="600">Bộ sinh đúng giả định</text>
+<path d="M56 384h300" stroke="#e4e4e4"/>
+<text x="50" y="388" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<text x="56" y="400" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<path d="M56 309h300" stroke="#e4e4e4"/>
+<text x="50" y="313" font-size="11" fill="#666666" text-anchor="end">25%</text>
+<text x="131" y="400" font-size="11" fill="#666666" text-anchor="middle">25%</text>
+<path d="M56 234h300" stroke="#e4e4e4"/>
+<text x="50" y="238" font-size="11" fill="#666666" text-anchor="end">50%</text>
+<text x="206" y="400" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<path d="M56 159h300" stroke="#e4e4e4"/>
+<text x="50" y="163" font-size="11" fill="#666666" text-anchor="end">75%</text>
+<text x="281" y="400" font-size="11" fill="#666666" text-anchor="middle">75%</text>
+<path d="M56 84h300" stroke="#e4e4e4"/>
+<text x="50" y="88" font-size="11" fill="#666666" text-anchor="end">100%</text>
+<text x="356" y="400" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<path d="M56 384L356 84" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="206" y="422" font-size="12" fill="#666666" text-anchor="middle">Tỷ lệ báo đạt nhầm</text>
+<text x="14" y="234" font-size="12" fill="#666666" text-anchor="middle" transform="rotate(-90 14 234)">Tỷ lệ báo đạt đúng</text>
+<polyline points="56,384 71,277 86,224 101,216 116,208 131,200 146,192 161,185 176,177 191,169 206,161 221,153 236,145 251,138 266,130 281,122 296,114 311,107 326,99 341,92 356,84" fill="none" stroke="#9a9a9a" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="56,384 71,272 86,192 101,157 116,146 131,136 146,127 161,122 176,118 191,115 206,112 221,108 236,105 251,102 266,100 281,97 296,95 311,92 326,89 341,86 356,84" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="56,384 71,274 86,184 101,143 116,129 131,125 146,122 161,119 176,116 191,113 206,110 221,108 236,105 251,102 266,99 281,97 296,94 311,92 326,89 341,87 356,84" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="56,384 71,272 86,182 101,135 116,127 131,124 146,121 161,118 176,116 191,113 206,110 221,107 236,104 251,102 266,99 281,97 296,94 311,91 326,89 341,86 356,84" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<text x="426" y="78" font-size="13" fill="#191919" font-weight="600">Bộ sinh sai giả định</text>
+<path d="M426 384h300" stroke="#e4e4e4"/>
+<text x="420" y="388" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<text x="426" y="400" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<path d="M426 309h300" stroke="#e4e4e4"/>
+<text x="420" y="313" font-size="11" fill="#666666" text-anchor="end">25%</text>
+<text x="501" y="400" font-size="11" fill="#666666" text-anchor="middle">25%</text>
+<path d="M426 234h300" stroke="#e4e4e4"/>
+<text x="420" y="238" font-size="11" fill="#666666" text-anchor="end">50%</text>
+<text x="576" y="400" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<path d="M426 159h300" stroke="#e4e4e4"/>
+<text x="420" y="163" font-size="11" fill="#666666" text-anchor="end">75%</text>
+<text x="651" y="400" font-size="11" fill="#666666" text-anchor="middle">75%</text>
+<path d="M426 84h300" stroke="#e4e4e4"/>
+<text x="420" y="88" font-size="11" fill="#666666" text-anchor="end">100%</text>
+<text x="726" y="400" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<path d="M426 384L726 84" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="576" y="422" font-size="12" fill="#666666" text-anchor="middle">Tỷ lệ báo đạt nhầm</text>
+<polyline points="426,384 441,265 456,256 471,246 486,237 501,227 516,218 531,208 546,199 561,189 576,179 591,170 606,160 621,150 636,141 651,131 666,122 681,112 696,103 711,93 726,84" fill="none" stroke="#9a9a9a" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="426,384 441,245 456,192 471,167 486,145 501,134 516,126 531,116 546,109 561,104 576,100 591,97 606,95 621,93 636,91 651,89 666,88 681,87 696,86 711,85 726,84" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="426,384 441,259 456,203 471,176 486,155 501,136 516,129 531,122 546,115 561,108 576,104 591,101 606,98 621,96 636,93 651,91 666,89 681,88 696,86 711,85 726,84" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="426,384 441,235 456,186 471,158 486,140 501,129 516,120 531,113 546,107 561,104 576,101 591,98 606,96 621,93 636,91 651,89 666,88 681,87 696,86 711,85 726,84" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+</svg>
