@@ -1,5 +1,5 @@
 // Offline evaluation of the personalisation model on simulated students.
-//   dotnet run --project tools/MlEval -c Release -- [output.md] [seeds]
+//   dotnet run --project tools/MlEval -c Release -- [output.md] [seeds] [chart-directory]
 // Real data are far too few to train or test anything (a pilot class has one or two students), so the model is judged on
 // students drawn from a generator whose hidden truth is known. Two generators are used so the result is not only
 // "BKT recovers data that BKT produced": a well-specified one (two-state learning) and a misspecified one (gradual growth
@@ -12,6 +12,7 @@ const int Tasks = 5, Length = 6, Skills = 8;
 const double PassShare = 0.8;
 var outputPath = args.Length > 0 ? args[0] : null;
 var seeds = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 30;
+var charts = args.Length > 2 ? new Charts() : null;
 var inv = CultureInfo.InvariantCulture;
 var rule = new MasteryRule(80, 5, 2, 1);
 
@@ -161,6 +162,7 @@ foreach (var kind in new[] { "well-specified", "misspecified" })
         foreach (var (name, predict) in Predictors(train, fitted))
         {
             var pts = Points(test, predict);
+            charts?.Add(kind, name, pts);
             if (!perMethod.TryGetValue(name, out var list)) perMethod[name] = list = [];
             list.Add((Auc(pts), LogLoss(pts), Brier(pts), Accuracy(pts)));
         }
@@ -212,3 +214,10 @@ report.AppendLine("- Lợi thế đo được của BKT là xác suất được
 var text = report.ToString();
 if (outputPath is null) Console.Write(text);
 else { Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!); File.WriteAllText(outputPath, text, new UTF8Encoding(false)); Console.WriteLine($"Wrote {outputPath}"); }
+if (charts is not null)
+{
+    charts.Write(args[2], LogLoss);
+    foreach (var kind in new[] { "well-specified", "misspecified" })
+        foreach (var name in new[] { "BKT, tham số mặc định", "Lần gần nhất", "Trung bình các lần" })
+            Console.WriteLine($"ECE {kind} | {name}: {charts.CalibrationError(kind, name).ToString("0.000", inv)}");
+}
